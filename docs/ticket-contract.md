@@ -123,3 +123,14 @@ opened #<PR>
 draft #<PR>
 skipped: <reason on one line>
 ```
+
+### review (`<P> --unattended`)
+
+Another skill can run `review` on one PR without asking before posting. It requires a PR number or URL, never asks, posts the one review comment without confirmation, and ends with one of:
+
+```
+review: pass
+review: fail <n> not met
+```
+
+`review: pass` means every acceptance criterion is `met`. `review: fail <n> not met` counts both `not met` and `unclear` criteria in `<n>`. If a prerequisite fails (no PR number given, no closing ticket, no acceptance criteria, or posting fails), report the error without posting and do not emit `review: pass`.

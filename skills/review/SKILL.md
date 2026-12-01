@@ -1,7 +1,7 @@
 ---
 name: review
 description: Review a GitHub pull request against the acceptance criteria of the ticket it closes, flag work outside the ticket's scope and tests that would pass with the behavior broken, and post one review comment. Use when the user wants to review a PR, check a PR against its ticket, see if a PR does what the issue asked, check a PR's tests for tautological tests, or check the PRs that /spkstack:next opened.
-argument-hint: "[pr-number-or-url]"
+argument-hint: "[pr-number-or-url] [--unattended]"
 compatibility: Requires git and the GitHub CLI (gh). Run from a local clone of a GitHub repository, or pass a PR URL.
 ---
 
@@ -15,17 +15,23 @@ Tests are judged against `../../docs/tautological-tests.md` (same base): its two
 
 PR argument (may be empty): $ARGUMENTS
 
+- If `--unattended` is present, run in unattended mode (below).
+
 This is a ticket review, not a code review. For bugs and security, suggest `/code-review` and `/security-review`.
 
 ## Hard limits
 
-- Read-only except for one PR comment, posted only after the user says yes.
+- Read-only except for one PR comment, posted only after the user says yes (or without asking when `--unattended` is set).
 - Do not approve, request changes, merge, close, push, or edit the PR, the ticket, or the epic.
 - Do not check out the PR branch or change the working tree.
 - Do not hunt for bugs or style issues. Judge the criteria, the scope, and whether the PR's tests can fail.
 - Do not rewrite or suggest replacement tests. Name the problem; fixing it is the author's job.
 - Every verdict cites evidence: a file and line, a test, or a command and its output. No evidence means `unclear`, not `met`.
 - Write concisely. No em dashes. No emoji.
+
+## Unattended mode
+
+For another skill that runs this one without a user in the loop, such as `/spkstack:autopilot`. Follow the contract's Unattended runs section: it needs a PR number or URL, never asks the user anything, skips the confirmation step in step 5 and posts the one comment directly, and makes the last line of output `review: pass` or `review: fail <n> not met` (unclear criteria count as not met). Without `--unattended`, ignore this section.
 
 ## 1. Find the PR
 
@@ -71,7 +77,7 @@ Also flag a test that fails the doc's second edit (pinned to internals) only whe
 
 ## 5. Post
 
-Show the review to the user in this shape, then ask whether to post it:
+Without `--unattended`, show the review to the user in this shape, then ask whether to post it. With `--unattended`, skip asking and post it directly:
 
 ```markdown
 ## review
@@ -98,7 +104,7 @@ Checked against [tautological-tests.md](https://github.com/spkskx/spkstack/blob/
 Result: <all met | N not met | N unclear>, <N tautological tests | no tautological tests>. For bugs and security, run `/code-review`.
 ```
 
-On yes, write it to a temp file (`mktemp`) and run `gh pr comment <P> --body-file <file>`. Post one comment per run. If posting fails, show the error and do not retry.
+On yes (or when `--unattended` is set), write it to a temp file (`mktemp`) and run `gh pr comment <P> --body-file <file>`. Post one comment per run. If posting fails, show the error and do not retry.
 
 ## 6. Report
 
@@ -109,3 +115,5 @@ Tell the user, briefly:
 - Any scope findings.
 - Each tautological test flagged, with its cause.
 - Whether the comment was posted (with its URL).
+
+With `--unattended`, make the very last line of output `review: pass` (when every criterion is `met`) or `review: fail <n> not met` (where `<n>` is the count of `not met` plus `unclear` criteria).
