@@ -1,6 +1,6 @@
 # Grilling
 
-How a spkstack skill interviews the user when an idea is vague or a ticket is blocked on a decision. Derived from Matt Pocock's [grilling skill](https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling). `/spkstack:idea-to-tickets` grills the idea before the MVP cut. `/spkstack:ticket-to-pr` grills an ambiguous or `needs-info` ticket in an attended run. Change this file first when the protocol changes, then update both skills.
+How a spkstack skill interviews the user when an idea is vague or a ticket is blocked on a decision. Derived from Matt Pocock's [grilling skill](https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling). `/spkstack:idea-to-tickets` grills the idea before the MVP cut. `/spkstack:ticket-to-pr` grills an ambiguous or `needs-info` ticket in an attended run. `/spkstack:autopilot` grills a ticket that its unattended build returned as `needs-info`, in its main session. Change this file first when the protocol changes, then update those skills.
 
 ## When
 
@@ -9,6 +9,8 @@ How a spkstack skill interviews the user when an idea is vague or a ticket is bl
 - A breakdown or plan hits a choice the user has not made and that changes what gets built.
 
 Never in an unattended run. There, questions go on the ticket as the contract's Unattended runs section says, each with a recommended answer, so a later grill can settle them fast.
+
+A skill that keeps other work going while it grills (autopilot) asks without blocking where the harness allows: the round goes out as the numbered list below, and the work goes on until the answers arrive.
 
 ## Design tree
 
