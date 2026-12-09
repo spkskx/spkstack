@@ -1,6 +1,6 @@
 # Ticket contract
 
-The format of a GitHub issue that spkstack can work. `/spkstack:idea-to-tickets` writes issues in this format. `/spkstack:ticket-to-pr` reads them. `/spkstack:next` runs ticket-to-pr over an epic, using the Eligibility and Unattended runs sections. When an idea or a ticket needs the user's decisions, both skills grill the user as `grilling.md` describes. Change this file first when the format changes, then update both skills.
+The format of a GitHub issue that spkstack can work. `/spkstack:idea-to-tickets` writes issues in this format. `/spkstack:ticket-to-pr` reads them. `/spkstack:next` runs ticket-to-pr over an epic, using the Eligibility and Unattended runs sections. `/spkstack:autopilot` also merges, using the Merge gate section. When an idea or a ticket needs the user's decisions, both skills grill the user as `grilling.md` describes. Change this file first when the format changes, then update both skills.
 
 ## Labels
 
@@ -19,6 +19,7 @@ gh label create size:s      --color ededed --description "Under half a day" --fo
 gh label create size:m      --color bfdadc --description "About a day" --force
 gh label create epic        --color 3e4b9e --description "Tracking issue, not worked directly" --force
 gh label create needs-info  --color d876e3 --description "Waiting on input from the user" --force
+gh label create hold        --color 000000 --description "Do not merge automatically" --force
 ```
 
 Every ticket has exactly one type label, one priority label, and one size label. There is no `size:l`: a ticket that big gets split.
@@ -100,6 +101,19 @@ An open issue can be worked unless any of these is true (label matches are case-
 - A `Depends on #N` or `Blocked by #N` line in the body points at an issue that is still open. A dependency is met only when that issue is closed, or its closing PR is merged. Also parse a `Dependencies:` line that lists `#N`.
 
 Which eligible issue goes first is up to the skill that picks.
+
+## Merge gate
+
+`/spkstack:autopilot` merges a PR only when all of these hold at once, for its current head commit:
+
+- `/spkstack:review <P> --unattended` ended with `review: pass` on this head commit.
+- CI is green: every check passed or was skipped. A PR with no checks at all passes this line. A pending check means wait.
+- The wait has passed since the latest push to the PR. The default is 10 minutes. A repo sets its own with a line `autopilot wait: <minutes>` in the `## spkstack` section of its `CLAUDE.md`.
+- Every review thread is addressed: resolved, outdated by a later commit, or its latest comment is a reply from the PR author (a fix commit or an answer). Autopilot never resolves threads.
+- Neither the PR nor the ticket it closes has the `hold` label. `hold` is how the user stops a merge.
+- The PR is not a draft, and GitHub reports it mergeable (no conflicts).
+
+A PR that only waits (wait not over, checks pending, review not yet run on the head, mergeability not computed) is waiting. Any other unmet line means the gate failed.
 
 ## Unattended runs
 
