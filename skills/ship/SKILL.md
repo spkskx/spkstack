@@ -60,19 +60,22 @@ Read the repo's `README.md`, `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, and CI
      ```
 
    - Whether it is behind the base branch (`mergeStateStatus` `BEHIND`).
+   - Version bump: only when the repo bumps a version on every change. Whether the PR's diff changes the version file (`gh pr diff <P>`), and to what.
    - Failed review: the latest PR comment that starts with `## review` (`gh pr view <P> --json comments,commits`). It counts only when it was posted after the head commit's `committedDate` and its table has rows with the verdict `not met` or `unclear`. Keep those rows, and read the ticket it names for the full criterion text.
 
 ## 3. Approve the table
 
 Show the PRs in Tickets-list order:
 
-| PR | Ticket | CI | Conflicts | Open threads | Review | Plan |
-|---|---|---|---|---|---|---|
-| #20 | #12 | failing: test | yes | 2 | fail: 1 not met | merge base, fix test, address 2 threads, meet 1 criterion |
-| #21 | #13 | passing | no | 0 | pass | nothing to do |
-| #22 | #14 | - | - | - | - | skip: branch is on a fork |
+| PR | Ticket | CI | Conflicts | Open threads | Review | Version | Plan |
+|---|---|---|---|---|---|---|---|
+| #20 | #12 | failing: test | yes | 2 | fail: 1 not met | 0.9.0 | merge base, fix test, address 2 threads, meet 1 criterion, set 0.9.0 |
+| #21 | #13 | passing | no | 0 | pass | 0.10.0 | set 0.10.0 |
+| #22 | #14 | - | - | - | - | - | skip: branch is on a fork |
 
-Then say what approval covers: for each PR with work to do, ship checks out its branch, may add a merge commit from the base branch and fix commits, pushes to that branch (never force), replies on the review threads it addressed, and posts one comment on the PR saying what it did.
+Assign versions before showing the table. Among the PRs that will be in it (not skipped) and bump the version, in table order: the first gets the base branch's version plus one step, the second plus two steps, and so on. A single such PR gets one step above the base branch's version. A step is the kind of bump the repo's conventions give that change. A PR whose version differs from its assigned one has work to do: set the version. Re-assign if the user drops PRs.
+
+Then say what approval covers: for each PR with work to do, ship checks out its branch, may add a merge commit from the base branch and fix commits, pushes to that branch (never force), replies on the review threads it addressed, and posts one comment on the PR saying what it did. When more than one PR has an assigned version, also say that each gets the version in the table and that they should merge in table order.
 
 Ask once and wait. If the user drops PRs, remove them, show the table again, and ask again. If nothing has work to do, go to step 5.
 
@@ -81,12 +84,12 @@ Ask once and wait. If the user drops PRs, remove them, show the table again, and
 For each approved PR with work to do, in order:
 
 1. Tree clean. `gh pr checkout <P>`, then `git pull --ff-only` so the branch matches the remote.
-2. **Conflicts or behind**: `git merge origin/<base>`. Resolve each conflict by keeping the intent of both sides. Follow the repo's conventions: for example, if it bumps a version on every change, resolve a version conflict to one step above the base branch's version. If a conflict cannot be resolved with confidence, `git merge --abort` and record it as not fixed.
+2. **Conflicts or behind**: `git merge origin/<base>`. Resolve each conflict by keeping the intent of both sides. Follow the repo's conventions. If it bumps a version on every change, resolve a version conflict to the PR's assigned version from step 3, and set that version even when there is no conflict. If more than one PR in the approved table bumps the version, that is the base branch's version plus one step for the first, plus two for the second, and so on, in table order; a single one gets one step above the base branch's version. With `--unattended` there is no table, so `<P>` gets one step above the base branch's version. If a conflict cannot be resolved with confidence, `git merge --abort` and record it as not fixed.
 3. **Failing checks**: read the failure (`gh run view <run-id> --log-failed`, or run the same command locally). Fix the cause in this PR's code. Run the repo's own checks locally, the way CI does, until green.
 4. **Review threads**: for each unresolved, non-outdated thread, read it and the code it points at. If it asks for a change that fits the ticket, make it. If it does not (out of scope, a question, a disagreement), do not change code. Either way, reply in the thread afterwards saying what changed (with the commit) or why not.
 5. **Failed review**: for each `not met` row, read the full criterion on the ticket and the review's evidence. If the PR can meet it within the ticket's scope, change the code, and the tests that show it, until it does. For each `unclear` row, make the criterion checkable, for example with a test or a clearer name, if that fits the ticket. If a criterion needs the user, falls outside the ticket, or the review misread the code, do not change code; record it as left with the reason. Run the repo's checks again after these changes.
 6. Commit with clear messages. `git push` (no `--force`). If the push is rejected, stop work on this PR and record it.
-7. Post one PR comment headed `## ship`: what was fixed (conflicts, checks, threads, review criteria, each with its commit), and what was not, each with the problem and the command that shows it. Name each review criterion left, so the next review can confirm or the user can decide.
+7. Post one PR comment headed `## ship`: what was fixed (conflicts, checks, threads, review criteria, each with its commit), and what was not, each with the problem and the command that shows it. Name each review criterion left, so the next review can confirm or the user can decide. If the PR has an assigned version, state it; if more than one PR in the table has one, also say the PRs should merge in table order and name that order.
 8. Check out the base branch. Tell the user one line, for example `#20 (#12): merged main, fixed test, 2 threads (1 of 3)`.
 
 Do not retry a PR in the same pass. Do not re-read a finished PR's diff later in the pass.
