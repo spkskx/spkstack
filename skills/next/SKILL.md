@@ -19,7 +19,7 @@ Epic argument (may be empty): $ARGUMENTS
 
 - Do not merge. Do not push to the default branch.
 - Do nothing outward-facing (claims, comments, branches, pushes, PRs) before the user approves the queue in step 3.
-- Work only the tickets in the approved queue. Do not add tickets during a pass, and never work an issue outside the epic.
+- Work only the tickets in the approved queue. Do not add tickets during a pass, and never work an issue outside the epic. A resumed pass (step 2) works the same approved queue, nothing more.
 - Do not edit the epic: not its body, labels, or Tickets list. The only write to it is one pass report comment (step 5).
 - One ticket at a time, each from a clean, up-to-date base branch. No parallel runs, no stacked branches.
 - Write concisely. No em dashes. No emoji.
@@ -29,6 +29,14 @@ Epic argument (may be empty): $ARGUMENTS
 Run ticket-to-pr's preflight checks 1 to 5 yourself: git checkout, GitHub repo from `origin`, clean tree, `gh auth status` with write access, base branch, `git fetch origin`. If the base branch is missing on the remote, stop and tell the user to run `/spkstack:ticket-to-pr` once by hand. If any check fails, stop and say which: every ticket would be skipped for the same reason.
 
 ## 2. Find the epic and build the queue
+
+First check whether this is the same pass. It is when all of these hold:
+
+- Earlier in this session, the user approved a queue in step 3.
+- That queue is for the same epic (the number given now, or the only open epic when none is given).
+- No `## next pass` report was posted for it yet (step 5).
+
+If so, do not build a new queue and do not ask again: the earlier approval still covers it. Tell the user one line, for example `Resuming the approved pass on #10 at #13 (3 of 4)`, and go to step 4 from the first ticket in the approved queue that has no result yet. Otherwise, this is a new pass: build a fresh queue as below and ask in step 3.
 
 1. The epic:
    - A number was given (a leading `#` is fine): it must be open and labeled `epic`. Otherwise stop and say why.
@@ -55,7 +63,7 @@ Show the queue in Tickets-list order:
 
 Then say what approval covers. For each ticket that runs, ticket-to-pr will comment and assign itself, comment its plan, push a branch `<N>-<slug>`, and open a PR, or a draft PR when a check stays red or sources are missing. If it cannot proceed without the user, it comments numbered questions on the ticket and adds `needs-info` instead. At the end, next posts the pass report as one comment on the epic.
 
-Ask once and wait. If the user drops tickets, remove them, show the queue again, and ask again. If nothing runs, skip to step 5.
+Ask once and wait. A resumed pass (step 2) skips this step. If the user drops tickets, remove them, show the queue again, and ask again. If nothing runs, skip to step 5.
 
 ## 4. Run
 
