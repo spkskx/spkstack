@@ -159,6 +159,6 @@ nothing to do #<P>
 not fixed #<P>: <reason on one line>
 ```
 
-- `fixed #<P>`: there was work (conflicts, behind the base, failing checks, or unresolved review threads), and all of it was pushed or replied to.
-- `nothing to do #<P>`: no conflicts, not behind, no failing checks, and no unresolved, non-outdated threads. Nothing was pushed or posted. Pending checks are not waited on and do not count as failing.
-- `not fixed #<P>: <reason>`: anything is left, even after partial fixes, or the run could not start (dirty tree, `gh` cannot write, PR not open, PR from a fork, push rejected). The reason names what is left.
+- `fixed #<P>`: there was work (conflicts, behind the base, failing checks, unresolved review threads, or a failed review on the head), and all of it was pushed or replied to.
+- `nothing to do #<P>`: no conflicts, not behind, no failing checks, no unresolved, non-outdated threads, and no failed review on the head. A failed review on the head is the latest `## review` comment, posted after the head commit, with a `not met` or `unclear` row. Nothing was pushed or posted. Pending checks are not waited on and do not count as failing.
+- `not fixed #<P>: <reason>`: anything is left, even after partial fixes, or the run could not start (dirty tree, `gh` cannot write, PR not open, PR from a fork, push rejected). The reason names what is left, including each review criterion not met.
