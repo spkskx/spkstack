@@ -33,8 +33,8 @@ Epic argument (may be empty): $ARGUMENTS
 Read, when they exist:
 
 - **This session**: what the user corrected, steps that were skipped or done twice, questions a skill should have answered itself, workarounds, and anything a skill said that turned out wrong.
-- **The epic**: `gh issue view <E> --comments`. The `## next pass` comments (skipped and unclear tickets, stopped passes) and any spec edits that came late.
-- **Its tickets**: for each in the Tickets list, `needs-info` questions (what the spec should have said) and ticket edits made after filing.
+- **The epic**: `gh issue view <E> --json title,state,body,comments`, which returns the body (the spec as filed, with any late edits) and the comments. `--comments` alone can print only the comments. The `## next pass` comments (skipped and unclear tickets, stopped passes) and any spec edits that came late.
+- **Its tickets**: for each in the Tickets list, read it the same way (`gh issue view <T> --json title,state,body,comments`): `needs-info` questions (what the spec should have said) and ticket edits made after filing.
 - **Its PRs**: `gh pr list --state all --search "<ticket numbers>"` for the PRs that closed or close them. Their comments (`## review`, `## ship`, self-reviews) and review threads: repeated `not met` items, residual risks, draft reasons, conflicts.
 
 Keep a candidate only if a change to a named skill or doc would have prevented it. Merge duplicates. Drop one-offs that no rule would fix.
