@@ -85,7 +85,7 @@ Show the spec draft and the full ticket table together, and wait for approval:
 | 1 | Scaffold project and CI | engineering | p1 | s | - |
 | 2 | ... | feature | p1 | m | 1 |
 
-Use plan positions (1, 2, ...) here. Real issue numbers come in step 6. Also ask whether to add the issues to a GitHub Project (board) or a milestone; default is neither. Apply edits and show again until the user approves.
+Use plan positions (1, 2, ...) here. Real issue numbers come in step 6, and no filed body keeps a plan position. Also ask whether to add the issues to a GitHub Project (board) or a milestone; default is neither. Apply edits and show again until the user approves.
 
 ## 6. File
 
@@ -93,7 +93,10 @@ Write each body to a temp file (`mktemp`) and pass it with `--body-file`, to kee
 
 1. Create the labels from the contract (`gh label create ... --force`, idempotent).
 2. Create the epic: title `[epic] <Title>`, label `epic`, body = the approved spec, with an empty `## Tickets` section at the end.
-3. Create the tickets in dependency order, so every `Depends on #N` uses a real number. Body follows the contract template, with `Epic: #<epic>` filled in. Record each new number.
+3. Create the tickets in dependency order, so every `Depends on #N` uses a real number. Body follows the contract template, with `Epic: #<epic>` filled in. Record each new number, mapping plan position to issue number.
+   - Every reference to a sibling ticket anywhere in a body (Goal, Out of scope, Hints, `Depends on`) uses its real issue number, never a plan position or a placeholder name like `#ship ticket`.
+   - A body that names a sibling not created yet (for example an Out of scope line pointing at a later ticket) is filed with the plan position. After all tickets exist, edit each such body with `gh issue edit <N> --body-file ...` to replace every plan position with the real number.
+   - Then re-read every filed ticket body (`gh issue view <N> --json body`) and confirm none still holds a plan position or placeholder name.
 4. Edit the epic body to fill the Tickets task list with the children in landing order (`gh issue edit <epic> --body-file ...`).
 5. Only if the user asked:
    - Milestone: create `<Title> MVP` (`gh api repos/OWNER/REPO/milestones -f title=...`) and attach the tickets with `gh issue edit <N> --milestone`.
