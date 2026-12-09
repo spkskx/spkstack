@@ -32,6 +32,7 @@ Also read:
 - The wait: a line `autopilot wait: <minutes>` in the `## spkstack` section of the repo's `CLAUDE.md`. Default 10.
 - The merge method: `gh repo view --json squashMergeAllowed,mergeCommitAllowed`. Squash if allowed, else a merge commit. If neither is allowed, say so in step 3: PRs will be built and reviewed but not merged.
 - The current `gh` user.
+- The version rule: whether the repo bumps a version on every change, and in which file, from its `CLAUDE.md`, `CONTRIBUTING.md`, or `README.md` (for example `Bump version in .claude-plugin/plugin.json on every change`). If none says so, skip every version check below.
 
 ## 2. Build the queue
 
@@ -65,7 +66,7 @@ Then say what approval covers:
 - For each ticket that runs or waits: ticket-to-pr claims it (comment and assignee), comments its plan, pushes a branch `<N>-<slug>`, and opens a PR, or a draft PR when a check stays red or sources are missing. If it cannot proceed without the user, it comments numbered questions on the ticket and adds `needs-info` instead.
 - For each `needs-info` result: autopilot asks you the questions here, and after you confirm the answers, records them on the ticket (acceptance criteria edited, decisions commented, `needs-info` removed when nothing is left, and the epic edited if the spec changes), then builds the ticket again.
 - For each PR built or adopted: review posts one review comment per head commit.
-- For each PR with a failing check, an unanswered review thread, a failed review, a conflict, or behind the base: ship checks out its branch, may merge the base in and add fix commits, pushes to that branch (never force), replies on the threads it addressed, and posts one `## ship` comment. There is no cap on fix rounds.
+- For each PR with a failing check, an unanswered review thread, a failed review, a conflict, behind the base, or (in a repo that bumps a version on every change) a version not above the base: ship checks out its branch, may merge the base in and add fix commits, pushes to that branch (never force), replies on the threads it addressed, and posts one `## ship` comment. There is no cap on fix rounds.
 - Each PR that passes the merge gate is merged (squash, or a merge commit if squash is not allowed) and its branch deleted. The gate, the wait in minutes, and that a `hold` label on the PR or ticket stops a merge but not fixes.
 - At most 3 PRs from this run are open at once. Builds pause at 3 and resume as PRs merge.
 - At the end, one run report comment on the epic, if there is one.
@@ -91,6 +92,7 @@ Start subagents in the background where the harness allows, so polling continues
    - `gh pr view <P> --json state,isDraft,headRefOid,mergeable,mergeStateStatus,labels,author,closingIssuesReferences`, `gh pr checks <P> --json name,bucket`, the ticket's labels, and the review threads with the reviewThreads query in `../ship/SKILL.md` step 2, which returns `isResolved`, `isOutdated`, and each comment's author.
    - When the PR has no checks, `gh pr checks` exits 1 and prints `no checks reported on the '<branch>' branch`. That means no checks: record it as such, not as an error. Any other non-zero exit from `gh pr checks`, or a failed read above, is a poll error: report it, skip that PR for this poll, and read it again on the next one. A poll error is never a pass.
    - Merged or closed by someone else: drop it from the watch set and record it.
+   - With the version rule: the version in its file on the PR head and on the base branch, `gh api "repos/OWNER/REPO/contents/<file>?ref=<ref>" -H "Accept: application/vnd.github.raw"` with `ref` set to `headRefOid`, then to `<base>`. Compare them as the repo's scheme does (for semver: major, then minor, then patch). Read the base again on every poll: it moves when another PR merges.
    - A head commit not seen before: record the time now as its first seen time (never earlier than the push), clear its review result, and unpark it. A new comment on any of its review threads also unparks it.
    - No review result for the head, no fix running on it, and no review subagent is running: start one that runs `/spkstack:review <P> --unattended` with the Skill tool and replies with only its last line. Record that line against the head commit it ran on. Review does not touch the working tree, so it may run while a build or fix runs. If the head moved while it ran, discard the result.
 4. **Fix.** A PR needs a fix when it is not parked, no fix is running on it, and any of these holds:
@@ -98,6 +100,7 @@ Start subagents in the background where the harness allows, so polling continues
    - A review thread is unresolved, not outdated, and its latest comment is not a reply from the PR author (a new comment from a bot or the user).
    - The review result for its head is `review: fail`.
    - It has conflicts (`mergeable` is `CONFLICTING`) or is behind the base (`mergeStateStatus` is `BEHIND`), for example after another PR merged.
+   - With the version rule: its version is not above the base branch's version (step 4.3). Identical version bumps do not conflict, so this can hold while GitHub reports the PR mergeable.
 
    A PR that needs a fix is not merged, even if the gate would pass. `hold` blocks the merge, not the fix. When step 4.1 starts a fix: make sure the tree is clean and on the base branch, add one to the PR's round count, report the round and the triggers, and start a subagent with: run `/spkstack:ship --pr <P> --unattended` with the Skill tool (args `--pr <P> --unattended`), then reply with only the last line of its output. The approval from step 3 covers it. When it returns, read its line:
    - `fixed #<P>`: nothing more. The next poll sees the new head, so the wait restarts and review runs again on it.
@@ -110,7 +113,7 @@ Start subagents in the background where the harness allows, so polling continues
    - **Pass**: go to step 4.6.
    - **Waiting**: nothing to do.
    - **Failed** for a line no fix covers (`hold`, `draft`, no merge method allowed): report it once per head commit and reason, leave it open, and keep it in the watch set, so it merges if the user clears it.
-6. **Merge.** Read the head again; if it moved, wait for the next poll. Otherwise:
+6. **Merge.** Read the head again; if it moved, wait for the next poll. With the version rule, also read the base branch's version again; if the PR's version is not above it (another PR merged first), do not merge, and let the next poll start a fix. Otherwise:
 
    ```bash
    gh pr merge <P> --repo OWNER/REPO --squash --match-head-commit <sha>
