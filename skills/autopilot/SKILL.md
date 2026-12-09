@@ -100,7 +100,7 @@ Start subagents in the background where the harness allows, so polling continues
 
    A PR that needs a fix is not merged, even if the gate would pass. `hold` blocks the merge, not the fix. When step 4.1 starts a fix: make sure the tree is clean and on the base branch, add one to the PR's round count, report the round and the triggers, and start a subagent with: run `/spkstack:ship --pr <P> --unattended` with the Skill tool (args `--pr <P> --unattended`), then reply with only the last line of its output. The approval from step 3 covers it. When it returns, read its line:
    - `fixed #<P>`: nothing more. The next poll sees the new head, so the wait restarts and review runs again on it.
-   - `nothing to do #<P>`, while a trigger still holds on the same head: treat it as `not fixed #<P>: <the trigger>`. Ship does not act on review comments, so a PR whose only trigger is `review: fail` ends here.
+   - `nothing to do #<P>`, while a trigger still holds on the same head: treat it as `not fixed #<P>: <the trigger>`. This guards against a loop when ship and the trigger disagree.
    - `not fixed #<P>: <reason>`: report the reason to the user. Do not merge. Park the PR: no new fix starts on it until its head commit changes or a review thread gets a new comment. Keep it in the watch set, so it merges if the user fixes it, and move on.
    - No result line: check out the base branch if the tree is clean, and treat it as `not fixed #<P>: no result line`. If the tree is not clean, stop building and fixing, and say so.
 
