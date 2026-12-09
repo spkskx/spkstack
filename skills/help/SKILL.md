@@ -28,6 +28,7 @@ Task (may be empty): $ARGUMENTS
 
 - Name one skill, the exact command to type (with an argument when the task gives one, for example an issue or PR number), and one line on why.
 - If a later step in the loop usually follows, name it in one more line.
+- Working an epic's tickets: `/spkstack:next` when the user wants to review and merge each PR themselves, `/spkstack:autopilot` when they want PRs merged once the merge gate passes.
 - If a built-in Claude Code command fits better, say so instead:
   - Bugs or code quality in a diff: `/code-review`.
   - Security of a change: `/security-review`.
