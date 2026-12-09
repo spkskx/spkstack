@@ -112,6 +112,7 @@ Which eligible issue goes first is up to the skill that picks.
 - Every review thread is addressed: resolved, outdated by a later commit, or its latest comment is a reply from the PR author (a fix commit or an answer). Autopilot never resolves threads.
 - Neither the PR nor the ticket it closes has the `hold` label. `hold` is how the user stops a merge.
 - The PR is not a draft, and GitHub reports it mergeable (no conflicts).
+- In a repo that bumps a version on every change (its `CLAUDE.md`, `CONTRIBUTING.md`, or `README.md` says so), the PR's version is above the base branch's version. Identical changes do not conflict, so a PR built from an older base can carry the same version as the base and still be mergeable. Repos that do not bump a version skip this line.
 
 A PR that only waits (wait not over, checks pending, review not yet run on the head, mergeability not computed) is waiting. Any other unmet line means the gate failed.
 
@@ -159,6 +160,6 @@ nothing to do #<P>
 not fixed #<P>: <reason on one line>
 ```
 
-- `fixed #<P>`: there was work (conflicts, behind the base, failing checks, unresolved review threads, or a failed review on the head), and all of it was pushed or replied to.
-- `nothing to do #<P>`: no conflicts, not behind, no failing checks, no unresolved, non-outdated threads, and no failed review on the head. A failed review on the head is the latest `## review` comment, posted after the head commit, with a `not met` or `unclear` row. Nothing was pushed or posted. Pending checks are not waited on and do not count as failing.
+- `fixed #<P>`: there was work (conflicts, behind the base, failing checks, unresolved review threads, a failed review on the head, or a version not above the base), and all of it was pushed or replied to.
+- `nothing to do #<P>`: no conflicts, not behind, no failing checks, no unresolved, non-outdated threads, no failed review on the head, and the Merge gate's version line holds. A PR whose version is not above the base is work, not `nothing to do`: ship sets it to one step above the base. A failed review on the head is the latest `## review` comment, posted after the head commit, with a `not met` or `unclear` row. Nothing was pushed or posted. Pending checks are not waited on and do not count as failing.
 - `not fixed #<P>: <reason>`: anything is left, even after partial fixes, or the run could not start (dirty tree, `gh` cannot write, PR not open, PR from a fork, push rejected). The reason names what is left, including each review criterion not met.
