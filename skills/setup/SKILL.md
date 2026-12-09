@@ -62,7 +62,7 @@ From the repository root, without changing anything:
 
 If the section exists, show it and ask once:
 
-- **Reconfigure**: build it fresh as below and replace the old one.
+- **Reconfigure**: build it fresh as below and replace the old one. If the old section has an `autopilot wait: <minutes>` line (see `../../docs/ticket-contract.md`, Merge gate), carry it over unchanged.
 - **Edit**: ask what to change, and apply only that to the current section.
 - **Keep**: leave it as it is. Go on to step 4 for tooling only. If there is no tooling to add either, stop: nothing to do.
 
@@ -73,6 +73,8 @@ To build it fresh, inline the rule blocks so the repo needs no copy of spkstack:
 
 Written by `/spkstack:setup`. Re-run it to change this section.
 
+<the old section's `autopilot wait: <minutes>` line, if it had one>
+
 <rule block from ../../docs/no-comments.md>
 
 <rule block from ../../docs/tautological-tests.md>
@@ -82,7 +84,7 @@ Written by `/spkstack:setup`. Re-run it to change this section.
 Run before every PR: <the commands from step 4, for example `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test`>
 ```
 
-Leave out `### Checks` when step 4 adds no commands and the repo has none.
+Leave out `### Checks` when step 4 adds no commands and the repo has none. Leave out the `autopilot wait:` line when there is none to carry over.
 
 Placement: replace the old section in place. With no section, append it to the end of `CLAUDE.md`. With no `CLAUDE.md`, create it with `# <repo name>` and the section.
 
