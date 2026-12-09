@@ -47,6 +47,7 @@ Grill the user as `grilling.md` describes, until the frontier is empty or the us
 4. **Out**: what is explicitly not in the first version?
 5. **Constraints**: stack, hosting, budget, deadline, existing services to reuse. For greenfield, recommend a stack and say why in one line.
 6. **Done**: how will we know it works? A demo path, a metric, or a test.
+   If the idea adds or changes a skill, the Done check is a run of the installed skill in a fresh session (`claude --plugin-dir .`, or after install), not a walkthrough by the agent that wrote it. Propose a concrete target for that run, for example a sibling PR to review or ship, or the epic's own pass report.
 
 Settle what the idea or the repo already answers without asking, and say what you found. Keep the decisions and assumptions for the spec's Decisions section, and the unknown facts for Open questions. The MVP cut in step 3 is the restatement the user confirms.
 
@@ -73,6 +74,7 @@ Slice the MVP into tickets following the contract's sizing rule:
 - One ticket = one PR that is verifiable on its own. Vertical slices over layers.
 - Only `size:s` and `size:m`. Split anything bigger.
 - Greenfield: ticket 1 is the scaffold (skeleton, lint / typecheck / test / build commands, CI workflow). Every other ticket depends on it. For JS/TS, add the `/spkstack:setup` hint from the contract's Sizing rule to the scaffold ticket's Hints.
+- A ticket that adds or changes a skill gets an acceptance criterion naming the fresh run from step 2's Done check: the command, the target, and what the output must show.
 - Add `Depends on` only for real ordering constraints, so independent tickets can run in parallel.
 - Priorities: the critical path to a usable MVP is `p1`, polish is `p2` or `p3`. Use `p0` only if the user said something is urgent.
 - Put deferred phases in the spec's Phases section, not in tickets, unless the user asks for them now.
