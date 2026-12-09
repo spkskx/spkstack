@@ -1,7 +1,7 @@
 ---
 name: ship
 description: Make every open pull request of a GitHub epic merge-ready in one pass: clear merge conflicts, fix failing checks, and address review threads, pushing only to each PR's branch. Use when the user wants to ship the epic, get the PRs green, fix conflicts after a merge, clean up the PRs that /spkstack:next opened, or make PRs ready to merge.
-argument-hint: "[epic-number]"
+argument-hint: "[epic-number] | --pr <pr-number> --unattended"
 compatibility: Requires git and the GitHub CLI (gh). Run from a local clone of a GitHub repository.
 ---
 
@@ -13,17 +13,31 @@ The epic and its Tickets list are defined in the spkstack ticket contract: `../.
 
 Epic argument (may be empty): $ARGUMENTS
 
+- If `--pr <P>` and `--unattended` are both present, run in unattended mode (below). If only one of them is present, stop and say both are needed.
+
 This skill is one pass, not a watch. To keep watching one PR until it merges, the user can type `/steward` on its branch; ship does not call it. For acceptance criteria, use `/spkstack:review`.
 
 ## Hard limits
 
 - Do not merge, approve, or close a PR. Do not push to the default branch. Do not force-push.
-- Do nothing outward-facing (pushes, comments, thread replies) before the user approves the table in step 3.
-- Touch only the PRs in the approved table. Never push to a branch from a fork.
+- Do nothing outward-facing (pushes, comments, thread replies) before the user approves the table in step 3. With `--unattended`, the caller's approval stands in for it.
+- Touch only the PRs in the approved table (with `--unattended`, only `<P>`). Never push to a branch from a fork.
 - Do not edit the epic, the tickets, or PR titles and bodies. Do not resolve review threads: reply, and leave resolving to the reviewer.
 - Do not change a ticket's scope to make a check pass: no deleting or skipping tests, no disabling checks. If that is the only way, leave it and say so on the PR.
 - One PR at a time, starting each from a clean tree.
 - Write concisely. No em dashes. No emoji.
+
+## Unattended mode
+
+For another skill that runs this one on a single PR without a user in the loop, such as `/spkstack:autopilot`. Follow the contract's `ship` subsection under Unattended runs. The caller must already have the user's approval for pushes, thread replies, and the `## ship` comment on `<P>`. Without `--pr` and `--unattended`, ignore this section.
+
+1. Run step 1. If a check fails, do nothing else and end with `not fixed #<P>: <check>`.
+2. Skip steps 2.1 to 2.3: no epic is needed. Load `<P>` with the `gh pr view` fields from step 2.3. If it is not open, or `isCrossRepository` is true, end with `not fixed #<P>: <PR not open | branch is on a fork>`.
+3. Gather step 2.4 for `<P>` only.
+4. Skip step 3. If there are no conflicts, it is not behind, no check is failing, and no thread is unresolved and non-outdated, check nothing out, post nothing, and end with `nothing to do #<P>`.
+5. Otherwise run step 4 on `<P>` only, never asking. Where step 4 would leave something for the user, record it as left.
+6. If work stops partway, `git merge --abort` any merge in progress and discard only this run's uncommitted changes on the PR branch. Then check out the base branch. The tree must be clean.
+7. Skip step 5. Tell the caller in a line or two what was fixed and what is left, then make the very last line of output exactly one of the contract's result lines: `fixed #<P>`, `nothing to do #<P>`, or `not fixed #<P>: <what is left>`.
 
 ## 1. Preflight
 

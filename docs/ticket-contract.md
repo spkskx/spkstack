@@ -134,3 +134,17 @@ review: fail <n> not met
 ```
 
 `review: pass` means every acceptance criterion is `met`. `review: fail <n> not met` counts both `not met` and `unclear` criteria in `<n>`. If a prerequisite fails (no PR number given, no closing ticket, no acceptance criteria, or posting fails), report the error without posting and do not emit `review: pass`.
+
+### ship (`--pr <P> --unattended`)
+
+Another skill can run `ship` on one PR without the approval table. It requires `--pr <P>`, needs no epic (the PR's ticket may be in none), never asks, keeps ship's hard limits, ends on the base branch with a clean tree, and ends with one of:
+
+```
+fixed #<P>
+nothing to do #<P>
+not fixed #<P>: <reason on one line>
+```
+
+- `fixed #<P>`: there was work (conflicts, behind the base, failing checks, or unresolved review threads), and all of it was pushed or replied to.
+- `nothing to do #<P>`: no conflicts, not behind, no failing checks, and no unresolved, non-outdated threads. Nothing was pushed or posted. Pending checks are not waited on and do not count as failing.
+- `not fixed #<P>: <reason>`: anything is left, even after partial fixes, or the run could not start (dirty tree, `gh` cannot write, PR not open, PR from a fork, push rejected). The reason names what is left.
