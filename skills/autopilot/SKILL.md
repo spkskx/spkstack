@@ -7,9 +7,9 @@ compatibility: Requires git, the GitHub CLI (gh), subagents, and the spkstack ti
 
 # autopilot
 
-Build, watch, and merge a queue of tickets in one run. Each ticket is built by `/spkstack:ticket-to-pr` in unattended mode in a subagent, one build at a time. Each PR is reviewed by `/spkstack:review` in unattended mode, fixed by `/spkstack:ship` in single-PR unattended mode when something fails, and merged once the merge gate passes. Tickets that depend on a merged ticket join the queue. One approval up front covers the whole run. GitHub only, via `gh`.
+Build, watch, and merge a queue of tickets in one run. Each ticket is built by `/spkstack:ticket-to-pr` in unattended mode in a subagent, one build at a time. Each PR is reviewed by `/spkstack:review` in unattended mode, fixed by `/spkstack:ship` in single-PR unattended mode when something fails, and merged once the merge gate passes. Tickets that depend on a merged ticket join the queue. A ticket the build returns as `needs-info` is grilled in the main session and built again. One approval up front covers the whole run. GitHub only, via `gh`.
 
-The epic, eligibility, unattended runs, the `hold` label, and the merge gate are defined in the spkstack ticket contract: `../../docs/ticket-contract.md`, relative to this skill's base directory. Read it once at the start.
+The epic, eligibility, unattended runs, the `hold` label, and the merge gate are defined in the spkstack ticket contract: `../../docs/ticket-contract.md`, relative to this skill's base directory. Read it once at the start. Questions are asked as `../../docs/grilling.md` (same base) describes; read it the first time a build returns `needs-info`.
 
 Arguments (may be empty): $ARGUMENTS
 
@@ -18,7 +18,7 @@ Arguments (may be empty): $ARGUMENTS
 - Do nothing outward-facing (claims, comments, branches, pushes, PRs, fixes, thread replies, merges) before the user approves the queue in step 3.
 - Work only the tickets in the approved queue. Merge only PRs in the watch set, only when the merge gate passes, always with `--match-head-commit`. Never `--admin`, never bypass branch protection, never turn on GitHub auto-merge.
 - Do not push to the default branch. Do not force-push. Do not approve PRs, resolve review threads, or close issues, PRs, or the epic.
-- Do not edit the epic or the tickets. The only write to the epic is one run report comment (step 6).
+- Do not edit the epic or the tickets, except to record the user's answers to `needs-info` questions (step 5). Otherwise the only write to the epic is one run report comment (step 6).
 - One writing subagent at a time, build or fix. While one runs, the main session does not change the working tree.
 - Fix PRs only through `/spkstack:ship --pr <P> --unattended` in a subagent. The main session never edits or pushes PR code itself.
 - Write concisely. No em dashes. No emoji.
@@ -63,6 +63,7 @@ Show the queue in order:
 Then say what approval covers:
 
 - For each ticket that runs or waits: ticket-to-pr claims it (comment and assignee), comments its plan, pushes a branch `<N>-<slug>`, and opens a PR, or a draft PR when a check stays red or sources are missing. If it cannot proceed without the user, it comments numbered questions on the ticket and adds `needs-info` instead.
+- For each `needs-info` result: autopilot asks you the questions here, and after you confirm the answers, records them on the ticket (acceptance criteria edited, decisions commented, `needs-info` removed when nothing is left, and the epic edited if the spec changes), then builds the ticket again.
 - For each PR built or adopted: review posts one review comment per head commit.
 - For each PR with a failing check, an unanswered review thread, a failed review, a conflict, or behind the base: ship checks out its branch, may merge the base in and add fix commits, pushes to that branch (never force), replies on the threads it addressed, and posts one `## ship` comment. There is no cap on fix rounds.
 - Each PR that passes the merge gate is merged (squash, or a merge commit if squash is not allowed) and its branch deleted. The gate, the wait in minutes, and that a `hold` label on the PR or ticket stops a merge but not fixes.
@@ -73,7 +74,7 @@ Ask once and wait. If the user drops tickets, remove them (and any that wait onl
 
 ## 4. The loop
 
-Keep this state in the main session: the queue (Runs, then Waits), the watch set (open PRs from this run with their ticket, head commit, when that head was first seen, the review result for that head, the fix round count, and whether a fix is parked), and the results.
+Keep this state in the main session: the queue (Runs, then Waits), the tickets with questions out and how many times each came back `needs-info`, the watch set (open PRs from this run with their ticket, head commit, when that head was first seen, the review result for that head, the fix round count, and whether a fix is parked), and the results.
 
 Start subagents in the background where the harness allows, so polling continues while they work. Otherwise run each to completion and poll between them. Repeat until step 4.7 says the run is over:
 
@@ -83,7 +84,7 @@ Start subagents in the background where the harness allows, so polling continues
    3. Start a subagent with: run `/spkstack:ticket-to-pr <N> --unattended` with the Skill tool (args `<N> --unattended`), then reply with only the last line of its output. The approval from step 3 is the approval unattended runs require.
 2. **Build results.** When a build subagent returns, read its line:
    - `opened #<P>` or `draft #<P>`: add the PR to the watch set. A draft can be fixed but fails the gate until the user marks it ready.
-   - `skipped: needs-info`: record it. The questions are on the ticket.
+   - `skipped: needs-info`: the first time for this ticket, go to step 5, then go on with the loop. The second time, record it and leave the ticket. The questions are on the ticket.
    - `skipped: <reason>`: record it. If the reason is about the environment (not a git checkout, remote, `gh` auth, dirty tree, base branch), stop building and keep watching.
    - No result line: `gh pr list --search "<N>" --state open`. A PR that closes the ticket joins the watch set; otherwise record `unclear: <what you found>`.
 3. **Poll.** For each PR in the watch set:
@@ -116,7 +117,7 @@ Start subagents in the background where the harness allows, so polling continues
    ```
 
    Use `--merge` instead of `--squash` when squash is not allowed. The branch is deleted through the API so the local checkout is never touched. If the merge fails, report the error and park the PR. After a merge, move every ticket in Waits whose dependencies are now all closed into Runs, in queue order.
-7. **End.** The run is over when no subagent is running, no build can start (Runs is empty, building has stopped, or the watch set holds 3 PRs), and every PR left in the watch set is stuck: parked, or failed for a line no fix covers. Tickets still in Waits are blocked on those PRs. Tickets still in Runs are not built.
+7. **End.** The run is over when no subagent is running, no questions are out (step 5), no build can start (Runs is empty, building has stopped, or the watch set holds 3 PRs), and every PR left in the watch set is stuck: parked, or failed for a line no fix covers. Tickets still in Waits are blocked on those PRs. Tickets still in Runs are not built.
 8. **Wait** about 2 minutes, with whatever wait the harness offers, then go back to 4.1.
 
 Each event is one status line to the user, only when something changes. Once a PR has had a fix, every line about it shows its round count. For example:
@@ -135,11 +136,15 @@ Each event is one status line to the user, only when something changes. Once a P
 
 Do not re-read a merged PR's diff or files later in the run.
 
-## 5. Stopgaps
+## 5. needs-info
 
-Until the needs-info ticket of the autopilot epic lands:
+Grill the user on the ticket right away, in the main session, while the loop goes on.
 
-- `skipped: needs-info` is reported and the ticket is left. The user answers on the ticket or runs `/spkstack:ticket-to-pr <N>`.
+1. Read the ticket with `gh issue view <N> --comments`. The questions are the latest numbered list the build commented, each with its `Recommended:` answer. Look up anything the repo or the epic already answers instead of asking.
+2. Ask them as `../../docs/grilling.md` describes, recommended answers first, as one numbered list so one "yes" accepts them all. Do not block on the answer where the harness allows it: keep polling, reviewing, fixing, and merging, and read the answer when it arrives. Recompute the frontier after each answer, and restate the result and wait for the user to confirm before writing it.
+3. Record the answers as ticket-to-pr step 3 does: edit the ticket body so the acceptance criteria say what was decided, and comment the decisions on the ticket. If a decision changes the spec, edit the epic and comment what changed. Remove `needs-info` (`gh issue edit <N> --remove-label needs-info`) when no question is left.
+4. With no question left, put the ticket back at the front of Runs, so the next build builds it.
+5. If the user says skip, or the run would otherwise end and the questions are still out, ask once more and wait. If there is still no answer, leave the ticket `needs-info` with what was settled recorded, and list it in the report.
 
 ## 6. Report
 
@@ -148,11 +153,12 @@ Tell the user, briefly:
 - The epic URL, if there is one.
 - Merged: each ticket with its PR URL and its round count.
 - Open: each PR with its URL, its round count, and what is left (the `not fixed` reason or the gate line), or that it is still waiting.
-- Skipped: each ticket with its reason. For `needs-info`, the questions are on the ticket.
+- Skipped: each ticket with its reason. For `needs-info` (answer skipped, none given, or back a second time), the open questions are on the ticket.
+- Answered: each ticket grilled in this run, with its new result.
 - Blocked: each ticket and what it waits on, including tickets still in Waits.
 - Not built: tickets still in Runs, and why (3 PRs open, or building stopped).
 - Unclear: each ticket with what you found.
 - Not in the Tickets list, if any (step 2.4).
-- Next: fix or merge the open PRs (or run `/spkstack:ship`), answer any `needs-info` questions, then run `/spkstack:autopilot` again: it adopts open PRs that close queued tickets. If every listed ticket is closed, say the epic can be closed; do not close it.
+- Next: fix or merge the open PRs (or run `/spkstack:ship`), answer any `needs-info` questions left (on the ticket, or by running `/spkstack:ticket-to-pr <N>`), then run `/spkstack:autopilot` again: it adopts open PRs that close queued tickets. If every listed ticket is closed, say the epic can be closed; do not close it.
 
 With an epic, post the same report on it as one comment headed `## autopilot run`. Write it to a temp file (`mktemp`) and run `gh issue comment <E> --body-file <file>`. Post only if the user approved a queue in step 3. If the comment fails, do not retry: tell the user it was not posted and show the error.
