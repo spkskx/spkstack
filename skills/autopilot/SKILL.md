@@ -89,11 +89,12 @@ Start subagents in the background where the harness allows, so polling continues
    - No result line: `gh pr list --search "<N>" --state open`. A PR that closes the ticket joins the watch set; otherwise record `unclear: <what you found>`.
 3. **Poll.** For each PR in the watch set:
    - `gh pr view <P> --json state,isDraft,headRefOid,mergeable,mergeStateStatus,labels,author,closingIssuesReferences`, `gh pr checks <P> --json name,bucket`, the ticket's labels, and the review threads with the reviewThreads query in `../ship/SKILL.md` step 2, which returns `isResolved`, `isOutdated`, and each comment's author.
+   - When the PR has no checks, `gh pr checks` exits 1 and prints `no checks reported on the '<branch>' branch`. That means no checks: record it as such, not as an error. Any other non-zero exit from `gh pr checks`, or a failed read above, is a poll error: report it, skip that PR for this poll, and read it again on the next one. A poll error is never a pass.
    - Merged or closed by someone else: drop it from the watch set and record it.
    - A head commit not seen before: record the time now as its first seen time (never earlier than the push), clear its review result, and unpark it. A new comment on any of its review threads also unparks it.
    - No review result for the head, no fix running on it, and no review subagent is running: start one that runs `/spkstack:review <P> --unattended` with the Skill tool and replies with only its last line. Record that line against the head commit it ran on. Review does not touch the working tree, so it may run while a build or fix runs. If the head moved while it ran, discard the result.
 4. **Fix.** A PR needs a fix when it is not parked, no fix is running on it, and any of these holds:
-   - A check is failing.
+   - A check is failing. No checks (step 4.3) is not a failing check.
    - A review thread is unresolved, not outdated, and its latest comment is not a reply from the PR author (a new comment from a bot or the user).
    - The review result for its head is `review: fail`.
    - It has conflicts (`mergeable` is `CONFLICTING`) or is behind the base (`mergeStateStatus` is `BEHIND`), for example after another PR merged.
@@ -105,7 +106,7 @@ Start subagents in the background where the harness allows, so polling continues
    - No result line: check out the base branch if the tree is clean, and treat it as `not fixed #<P>: no result line`. If the tree is not clean, stop building and fixing, and say so.
 
    There is no cap on rounds.
-5. **Gate.** Check each PR that needs no fix, and has no fix running, against the contract's Merge gate. For the wait, use the head's first seen time.
+5. **Gate.** Check each PR that needs no fix, and has no fix running, against the contract's Merge gate. For the wait, use the head's first seen time. No checks (step 4.3) is the contract's "a PR with no checks at all passes this line" for CI.
    - **Pass**: go to step 4.6.
    - **Waiting**: nothing to do.
    - **Failed** for a line no fix covers (`hold`, `draft`, no merge method allowed): report it once per head commit and reason, leave it open, and keep it in the watch set, so it merges if the user clears it.
