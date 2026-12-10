@@ -116,7 +116,7 @@ An adjustment is a change request on a PR: a PR comment whose first line is `## 
 
 - `/spkstack:review <P> --unattended` ended with `review: pass` on this head commit.
 - CI is green: every check passed or was skipped. A PR with no checks at all passes this line. A pending check means wait.
-- The wait has passed since the latest push to the PR. The default is 10 minutes. A repo sets its own with a line `autopilot wait: <minutes>` in the `## spkstack` section of its `CLAUDE.md`.
+- The wait has passed since the latest push to the PR. The default is 3 minutes. A repo sets its own with a line `autopilot wait: <minutes>` in the `## spkstack` section of its `CLAUDE.md`.
 - Every review thread is addressed: resolved, outdated by a later commit, or its latest comment is a reply from the PR author (a fix commit or an answer). Autopilot never resolves threads.
 - Neither the PR nor the ticket it closes has the `hold` label. `hold` is how the user stops a merge.
 - No unanswered adjustment on the PR (see Adjustments).
@@ -140,7 +140,7 @@ At every point where `ticket-to-pr` would stop and ask, it does this instead:
 | Content or docs ticket missing sources | Draft structure with `TODO`s, as in an attended run | `draft #<PR>` |
 | A check stays red and this run cannot fix it | Push the branch and open a draft PR that names the failing check and the command that shows it | `draft #<PR>` |
 
-The run ends on the base branch with a clean tree, so the caller can start the next ticket. Its last line is exactly one of:
+The run ends on the base branch with a clean tree, so the caller can start the next ticket. A run inside a linked worktree (see Worktrees) ends on its work branch with a clean tree instead, and never checks out the base branch. The result lines are the same either way. Its last line is exactly one of:
 
 ```
 opened #<PR>
@@ -161,7 +161,7 @@ review: fail <n> not met
 
 ### ship (`--pr <P> --unattended`)
 
-Another skill can run `ship` on one PR without the approval table. It requires `--pr <P>`, needs no epic (the PR's ticket may be in none), never asks, keeps ship's hard limits, ends on the base branch with a clean tree, and ends with one of:
+Another skill can run `ship` on one PR without the approval table. It requires `--pr <P>`, needs no epic (the PR's ticket may be in none), never asks, keeps ship's hard limits, ends on the base branch with a clean tree (on the PR branch with a clean tree inside a linked worktree, see Worktrees), and ends with one of:
 
 ```
 fixed #<P>
@@ -172,3 +172,17 @@ not fixed #<P>: <reason on one line>
 - `fixed #<P>`: there was work (conflicts, behind the base, failing checks, unresolved review threads, a failed review on the head, unanswered adjustments, or a version not above the base), and all of it was pushed or replied to. An adjustment counts only when it was made and its `## ship` comment answered it.
 - `nothing to do #<P>`: no conflicts, not behind, no failing checks, no unresolved, non-outdated threads, no failed review on the head, no unanswered adjustment, and the Merge gate's version line holds. An unanswered adjustment is always work, never `nothing to do`. A PR whose version is not above the base is work, not `nothing to do`: ship sets it to one step above the base. A failed review on the head is the latest `## review` comment, posted after the head commit, with a `not met` or `unclear` row. Nothing was pushed or posted. Pending checks are not waited on and do not count as failing.
 - `not fixed #<P>: <reason>`: anything is left, even after partial fixes, or the run could not start (dirty tree, `gh` cannot write, PR not open, PR from a fork, push rejected). The reason names what is left, including each review criterion not met and each adjustment not made (for example one that changes the ticket's scope).
+
+## Worktrees
+
+A caller can run `ticket-to-pr <N> --unattended` or `ship --pr <P> --unattended` inside a linked git worktree, so the main checkout is never touched while the run goes on.
+
+- Path: `../<repo>-worktrees/<N>`, relative to the main checkout's root. `<repo>` is the repository's directory name, `<N>` the ticket number (for ship, the number of the ticket the PR closes).
+- The caller creates it, from the main checkout, after `git fetch origin`:
+  - For a build: `git worktree add --detach <path> origin/<base>`.
+  - For an existing PR: `git worktree add <path> <headRefName>`, which checks out the PR branch (created from `origin/<headRefName>` when there is no local branch). If the worktree already exists from an earlier run, reuse it.
+- A branch can be checked out in only one place. If the PR branch is already checked out in the main checkout or another worktree, `git worktree add` fails. The caller does not run the skill for that PR and reports `skipped: <branch> is checked out in <place>` (for ship, `not fixed #<P>: <branch> is checked out in <place>`). It never switches the main checkout's branch to free it.
+- Subagents do not keep `cd` between commands. The caller's prompt gives the path and says to prefix every command with `cd <path> &&`.
+- The skills detect a linked worktree when `git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`. Inside one they never check out or pull the base branch: ticket-to-pr branches `<N>-<slug>` from `origin/<base>`, and ship stays on the PR branch. Both end on their work branch with a clean tree.
+- The caller removes it when the work is done: `git worktree remove <path>`, then `git branch -D <branch>`.
+- Outside a linked worktree the skills behave as before.

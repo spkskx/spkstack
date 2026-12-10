@@ -29,7 +29,7 @@ Run ticket-to-pr's preflight checks 1 to 5 yourself: git checkout, GitHub repo f
 
 Also read:
 
-- The wait: a line `autopilot wait: <minutes>` in the `## spkstack` section of the repo's `CLAUDE.md`. Default 10.
+- The wait: a line `autopilot wait: <minutes>` in the `## spkstack` section of the repo's `CLAUDE.md`. Default 3.
 - The merge method: `gh repo view --json squashMergeAllowed,mergeCommitAllowed`. Squash if allowed, else a merge commit. If neither is allowed, say so in step 3: PRs will be built and reviewed but not merged.
 - The current `gh` user.
 - The version rule: whether the repo bumps a version on every change, and in which file, from its `CLAUDE.md`, `CONTRIBUTING.md`, or `README.md` (for example `Bump version in .claude-plugin/plugin.json on every change`). If none says so, skip every version check below.
