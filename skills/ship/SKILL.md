@@ -7,7 +7,7 @@ compatibility: Requires git and the GitHub CLI (gh). Run from a local clone of a
 
 # ship
 
-One pass over the open PRs of one epic. For each, in turn: merge the base branch in to clear conflicts, fix failing checks, address unresolved review threads, meet the criteria its latest failed self review left, push to the PR branch, and comment what was done. One approval up front covers the pass. GitHub only, via `gh`.
+One pass over the open PRs of one epic. For each, in turn: merge the base branch in to clear conflicts, fix failing checks, address unresolved review threads, meet the criteria its latest failed self review left, make its unanswered `## adjustment` requests, push to the PR branch, and comment what was done. One approval up front covers the pass. GitHub only, via `gh`.
 
 The epic and its Tickets list are defined in the spkstack ticket contract: `../../docs/ticket-contract.md`, relative to this skill's base directory. Read it once at the start.
 
@@ -23,7 +23,7 @@ This skill is one pass, not a watch. To keep watching one PR until it merges, th
 - Do nothing outward-facing (pushes, comments, thread replies) before the user approves the table in step 3. With `--unattended`, the caller's approval stands in for it.
 - Touch only the PRs in the approved table (with `--unattended`, only `<P>`). Never push to a branch from a fork.
 - Do not edit the epic, the tickets, or PR titles and bodies. Do not resolve review threads: reply, and leave resolving to the reviewer.
-- Do not change a ticket's scope to make a check pass or a review criterion met: no deleting or skipping tests, no disabling checks, no editing the ticket. If that is the only way, leave it and say so on the PR.
+- Do not change a ticket's scope to make a check pass, a review criterion met, or an adjustment made: no deleting or skipping tests, no disabling checks, no editing the ticket. If that is the only way, leave it and say so on the PR.
 - One PR at a time, starting each from a clean tree.
 - Write concisely. No em dashes. No emoji.
 
@@ -34,10 +34,10 @@ For another skill that runs this one on a single PR without a user in the loop, 
 1. Run step 1. If a check fails, do nothing else and end with `not fixed #<P>: <check>`.
 2. Skip steps 2.1 to 2.3: no epic is needed. Load `<P>` with the `gh pr view` fields from step 2.3. If it is not open, or `isCrossRepository` is true, end with `not fixed #<P>: <PR not open | branch is on a fork>`.
 3. Gather step 2.4 for `<P>` only.
-4. Skip step 3. If there are no conflicts, it is not behind, no check is failing, no thread is unresolved and non-outdated, there is no failed review on the head, and the version check from step 2.4 holds (or the repo does not bump a version on every change), check nothing out, post nothing, and end with `nothing to do #<P>`.
+4. Skip step 3. If there are no conflicts, it is not behind, no check is failing, no thread is unresolved and non-outdated, there is no failed review on the head, there is no unanswered adjustment, and the version check from step 2.4 holds (or the repo does not bump a version on every change), check nothing out, post nothing, and end with `nothing to do #<P>`.
 5. Otherwise run step 4 on `<P>` only, never asking. Where step 4 would leave something for the user, record it as left.
 6. If work stops partway, `git merge --abort` any merge in progress and discard only this run's uncommitted changes on the PR branch. Then check out the base branch. The tree must be clean.
-7. Skip step 5. Tell the caller in a line or two what was fixed and what is left, then make the very last line of output exactly one of the contract's result lines: `fixed #<P>`, `nothing to do #<P>`, or `not fixed #<P>: <what is left>`. A PR whose work included a failed review is never `nothing to do`: it is `fixed` once every criterion was met and pushed, or `not fixed` naming the criteria left.
+7. Skip step 5. Tell the caller in a line or two what was fixed and what is left, then make the very last line of output exactly one of the contract's result lines: `fixed #<P>`, `nothing to do #<P>`, or `not fixed #<P>: <what is left>`. A PR whose work included a failed review is never `nothing to do`: it is `fixed` once every criterion was met and pushed, or `not fixed` naming the criteria left. The same holds for an unanswered adjustment: `fixed` only when it was made, pushed, and linked from the `## ship` comment; `not fixed` naming each one not made, including one that changes the ticket's scope.
 
 ## 1. Preflight
 
@@ -62,16 +62,17 @@ Read the repo's `README.md`, `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, and CI
    - Whether it is behind the base branch (`mergeStateStatus` `BEHIND`).
    - Version bump: only when the repo bumps a version on every change. Whether the PR's diff changes the version file (`gh pr diff <P>`), and to what. Then the version check: read the version file on the PR head and on the base (`git show origin/<headRefName>:<file>` and `git show origin/<base>:<file>`) and record whether the PR's version is above the base's. Identical bumps do not conflict, so a PR can be mergeable with the same version as the base. A version not above the base is work to do.
    - Failed review: the latest PR comment that starts with `## review` (`gh pr view <P> --json comments,commits`). It counts only when it was posted after the head commit's `committedDate` and its table has rows with the verdict `not met` or `unclear`. Keep those rows, and read the ticket it names for the full criterion text.
+   - Unanswered adjustments, as the contract's Adjustments section defines them: from the same `comments`, each comment whose first line is `## adjustment` and whose URL no later comment starting with `## ship` contains. Keep each one's URL and body.
 
 ## 3. Approve the table
 
 Show the PRs in Tickets-list order:
 
-| PR | Ticket | CI | Conflicts | Open threads | Review | Version | Plan |
-|---|---|---|---|---|---|---|---|
-| #20 | #12 | failing: test | yes | 2 | fail: 1 not met | 0.9.0 | merge base, fix test, address 2 threads, meet 1 criterion, set 0.9.0 |
-| #21 | #13 | passing | no | 0 | pass | 0.10.0 | set 0.10.0 |
-| #22 | #14 | - | - | - | - | - | skip: branch is on a fork |
+| PR | Ticket | CI | Conflicts | Open threads | Review | Adjustments | Version | Plan |
+|---|---|---|---|---|---|---|---|---|
+| #20 | #12 | failing: test | yes | 2 | fail: 1 not met | 1 | 0.9.0 | merge base, fix test, address 2 threads, meet 1 criterion, make 1 adjustment, set 0.9.0 |
+| #21 | #13 | passing | no | 0 | pass | 0 | 0.10.0 | set 0.10.0 |
+| #22 | #14 | - | - | - | - | - | - | skip: branch is on a fork |
 
 Assign versions before showing the table. Among the PRs that will be in it (not skipped) and bump the version, in table order: the first gets the base branch's version plus one step, the second plus two steps, and so on. A single such PR gets one step above the base branch's version. A step is the kind of bump the repo's conventions give that change. A PR whose version differs from its assigned one has work to do: set the version. Re-assign if the user drops PRs.
 
@@ -88,9 +89,10 @@ For each approved PR with work to do, in order:
 3. **Failing checks**: read the failure (`gh run view <run-id> --log-failed`, or run the same command locally). Fix the cause in this PR's code. Run the repo's own checks locally, the way CI does, until green.
 4. **Review threads**: for each unresolved, non-outdated thread, read it and the code it points at. If it asks for a change that fits the ticket, make it. If it does not (out of scope, a question, a disagreement), do not change code. Either way, reply in the thread afterwards saying what changed (with the commit) or why not.
 5. **Failed review**: for each `not met` row, read the full criterion on the ticket and the review's evidence. If the PR can meet it within the ticket's scope, change the code, and the tests that show it, until it does. For each `unclear` row, make the criterion checkable, for example with a test or a clearer name, if that fits the ticket. If a criterion needs the user, falls outside the ticket, or the review misread the code, do not change code; record it as left with the reason. Run the repo's checks again after these changes.
-6. Commit with clear messages. `git push` (no `--force`). If the push is rejected, stop work on this PR and record it.
-7. Post one PR comment headed `## ship`: what was fixed (conflicts, checks, threads, review criteria, each with its commit), and what was not, each with the problem and the command that shows it. Name each review criterion left, so the next review can confirm or the user can decide. If the PR has an assigned version, state it; if more than one PR in the table has one, also say the PRs should merge in table order and name that order.
-8. Check out the base branch. Tell the user one line, for example `#20 (#12): merged main, fixed test, 2 threads (1 of 3)`.
+6. **Adjustments**: for each unanswered adjustment, oldest first, read it and the code it points at. If it fits the ticket, make the change, and the tests that show it, then run the repo's checks again. If it changes the ticket's scope (new behavior the ticket does not ask for, or undoing an acceptance criterion), do not make it; record it as left with that reason. If it is unclear, make the reading that fits the ticket best and say which one in the `## ship` comment.
+7. Commit with clear messages. `git push` (no `--force`). If the push is rejected, stop work on this PR and record it.
+8. Post one PR comment headed `## ship`: what was fixed (conflicts, checks, threads, review criteria, each with its commit), and what was not, each with the problem and the command that shows it. Link every adjustment gathered in step 2.4 by its comment URL, with what changed and the commit, or why it was not made; that link is what answers it. Do not post the `## ship` comment before the push succeeds, so an adjustment is never answered by unpushed work. Name each review criterion left, so the next review can confirm or the user can decide. If the PR has an assigned version, state it; if more than one PR in the table has one, also say the PRs should merge in table order and name that order.
+9. Check out the base branch. Tell the user one line, for example `#20 (#12): merged main, fixed test, 2 threads (1 of 3)`.
 
 Do not retry a PR in the same pass. Do not re-read a finished PR's diff later in the pass.
 
