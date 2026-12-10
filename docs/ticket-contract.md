@@ -1,6 +1,6 @@
 # Ticket contract
 
-The format of a GitHub issue that spkstack can work. `/spkstack:idea-to-tickets` writes issues in this format. `/spkstack:ticket-to-pr` reads them. `/spkstack:next` runs ticket-to-pr over an epic, using the Eligibility and Unattended runs sections. `/spkstack:autopilot` also merges, using the Merge gate section. When an idea or a ticket needs the user's decisions, both skills grill the user as `grilling.md` describes. Change this file first when the format changes, then update both skills.
+The format of a GitHub issue that spkstack can work. `/spkstack:idea-to-tickets` writes issues in this format. `/spkstack:ticket-to-pr` reads them. `/spkstack:next` runs ticket-to-pr over an epic, using the Eligibility and Unattended runs sections. `/spkstack:autopilot` also merges, using the Merge gate section. A PR that changes what users see carries a Preview section. When an idea or a ticket needs the user's decisions, both skills grill the user as `grilling.md` describes. Change this file first when the format changes, then update both skills.
 
 ## Labels
 
@@ -102,6 +102,32 @@ An open issue can be worked unless any of these is true (label matches are case-
 
 Which eligible issue goes first is up to the skill that picks.
 
+## Preview
+
+A pull request that changes what a user sees, or how they move through the app, carries a `## Preview` section in its body with images that render on the PR page. `/spkstack:ticket-to-pr` writes it. Other PRs write `N/A` there.
+
+What it holds:
+
+- Before and after screenshots of each changed screen, labeled with the screen and the state.
+- A GIF for a change to a flow (several steps, a transition, an animation). No mp4.
+
+How it is made:
+
+1. Run the app and capture with the tool the session has: the browser pane, Chrome, Playwright, or the simulator. Take "before" from the base branch and "after" from the work branch.
+2. Commit the images to `pr-previews/<N>/` on the PR branch, where `<N>` is the issue number. Note that commit's SHA.
+3. In the next commit, remove `pr-previews/<N>/`, so the images never reach the base branch. Push both commits.
+4. Link each image in the section as `![<label>](https://github.com/OWNER/REPO/blob/<sha>/pr-previews/<N>/<file>?raw=true)`, with the SHA of the commit that added it. The PR keeps that commit reachable.
+
+With no capture tool, or no way to run the app (missing secrets, a device, a service), the section says which and why instead of images. It never holds made-up or placeholder images.
+
+## Adjustments
+
+An adjustment is a change request on a PR: a PR comment whose first line is `## adjustment`. The rest of the comment says what to change. The user posts it on GitHub, or a skill posts it for them.
+
+- It is answered when a later PR comment that starts with `## ship` links it by the comment URL. Until then it is unanswered.
+- `/spkstack:ship` treats an unanswered adjustment as work. It makes the change when it fits the ticket, and its `## ship` comment links the adjustment with what changed (and the commit) or why it was not made.
+- An adjustment that changes the ticket's scope is not made. Ship links it with that reason, so it is answered, and the run is `not fixed`.
+
 ## Merge gate
 
 `/spkstack:autopilot` merges a PR only when all of these hold at once, for its current head commit:
@@ -111,6 +137,7 @@ Which eligible issue goes first is up to the skill that picks.
 - The wait has passed since the latest push to the PR. The default is 3 minutes. A repo sets its own with a line `autopilot wait: <minutes>` in the `## spkstack` section of its `CLAUDE.md`.
 - Every review thread is addressed: resolved, outdated by a later commit, or its latest comment is a reply from the PR author (a fix commit or an answer). Autopilot never resolves threads.
 - Neither the PR nor the ticket it closes has the `hold` label. `hold` is how the user stops a merge.
+- No unanswered adjustment on the PR (see Adjustments).
 - The PR is not a draft, and GitHub reports it mergeable (no conflicts).
 - In a repo that bumps a version on every change (its `CLAUDE.md`, `CONTRIBUTING.md`, or `README.md` says so), the PR's version is above the base branch's version. Identical changes do not conflict, so a PR built from an older base can carry the same version as the base and still be mergeable. Repos that do not bump a version skip this line.
 
@@ -160,9 +187,9 @@ nothing to do #<P>
 not fixed #<P>: <reason on one line>
 ```
 
-- `fixed #<P>`: there was work (conflicts, behind the base, failing checks, unresolved review threads, a failed review on the head, or a version not above the base), and all of it was pushed or replied to.
-- `nothing to do #<P>`: no conflicts, not behind, no failing checks, no unresolved, non-outdated threads, no failed review on the head, and the Merge gate's version line holds. A PR whose version is not above the base is work, not `nothing to do`: ship sets it to one step above the base. A failed review on the head is the latest `## review` comment, posted after the head commit, with a `not met` or `unclear` row. Nothing was pushed or posted. Pending checks are not waited on and do not count as failing.
-- `not fixed #<P>: <reason>`: anything is left, even after partial fixes, or the run could not start (dirty tree, `gh` cannot write, PR not open, PR from a fork, push rejected). The reason names what is left, including each review criterion not met.
+- `fixed #<P>`: there was work (conflicts, behind the base, failing checks, unresolved review threads, a failed review on the head, unanswered adjustments, or a version not above the base), and all of it was pushed or replied to. An adjustment counts only when it was made and its `## ship` comment answered it.
+- `nothing to do #<P>`: no conflicts, not behind, no failing checks, no unresolved, non-outdated threads, no failed review on the head, no unanswered adjustment, and the Merge gate's version line holds. An unanswered adjustment is always work, never `nothing to do`. A PR whose version is not above the base is work, not `nothing to do`: ship sets it to one step above the base. A failed review on the head is the latest `## review` comment, posted after the head commit, with a `not met` or `unclear` row. Nothing was pushed or posted. Pending checks are not waited on and do not count as failing.
+- `not fixed #<P>: <reason>`: anything is left, even after partial fixes, or the run could not start (dirty tree, `gh` cannot write, PR not open, PR from a fork, push rejected). The reason names what is left, including each review criterion not met and each adjustment not made (for example one that changes the ticket's scope).
 
 ## Worktrees
 

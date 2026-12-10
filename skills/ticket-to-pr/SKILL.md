@@ -139,7 +139,7 @@ Body must include:
 - Summary
 - Plan (from step 3)
 - How verified (commands and results)
-- Screenshots if UI changed, otherwise `N/A`
+- `## Preview`, made as the contract's Preview section says, when the change alters what a user sees or how they move through the app, in attended and unattended runs. Otherwise `## Preview` with `N/A`
 - The checklist from the repo PR template, if one exists, filled in honestly
 - A `Closes #N` line so merge closes the ticket
 
