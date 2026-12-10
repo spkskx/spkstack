@@ -28,18 +28,18 @@ Issue argument (may be empty): $ARGUMENTS
 
 ## Unattended mode
 
-For another skill that runs this one in a loop, such as `/spkstack:next`. Follow the contract's Unattended runs section: it needs an issue number, never asks the user anything, and replaces every "stop", "stop and ask", or "stop and tell the user" below with the action it lists. End on the base branch with a clean tree, and make the last line of output the result line it defines. Without `--unattended`, ignore this section.
+For another skill that runs this one in a loop, such as `/spkstack:next`. Follow the contract's Unattended runs section: it needs an issue number, never asks the user anything, and replaces every "stop", "stop and ask", or "stop and tell the user" below with the action it lists. End on the base branch with a clean tree (inside a linked worktree, on the work branch: see the contract's Worktrees section), and make the last line of output the result line it defines. Without `--unattended`, ignore this section.
 
 ## 1. Preflight
 
-Run these from the repository root.
+Run these from the repository root. A caller may run this skill inside a linked worktree (the contract's Worktrees section). It is one when `git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`. Note which it is for steps 1.6 and 4.
 
 1. Confirm this directory is a git checkout (`git rev-parse --show-toplevel`) and identify the GitHub repo from `git remote -v`. Prefer `origin`. Parse `owner/repo` from an `github.com` SSH or HTTPS URL. If there is no GitHub remote, or more than one plausible repo and it is unclear which to use, stop and ask.
 2. `git status` must be clean (no staged or unstaged changes, and no untracked files you did not just create for this run). If it is not, stop and tell the user. Do not stash, commit, or discard other work.
 3. `gh auth status` must succeed and must be able to read and write this repo. If not, tell the user to run `gh auth login`.
 4. Detect the default branch: `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name` (usually `main` or `master`). Call this the base branch. If `gh` cannot report one, fall back to the remote `HEAD` symbolic ref.
 5. `git fetch origin`.
-6. If the base branch exists on the remote: check it out, `git pull --ff-only origin <base>`, and create the work branch from that tip in step 4.
+6. If the base branch exists on the remote: check it out, `git pull --ff-only origin <base>`, and create the work branch from that tip in step 4. In a linked worktree, do not check out or pull the base branch (it may be checked out in the main checkout): step 4 branches from `origin/<base>` as fetched in step 5.
 7. If the base branch does not exist on the remote (empty repo, no commits): a pull request has no base. Stop and ask the user to choose one of:
    - A. The user (or you, only after the user says yes) pushes a minimal README or empty commit to `origin/<base>`, then you implement the ticket on `<issue#>-<slug>` and open a PR against the base branch.
    - B. The user explicitly allows you to push this ticket's work as the first commit on `origin/<base>`. That is the only allowed push to the default branch, and only with that OK.
@@ -122,7 +122,7 @@ For content or docs tickets:
 
 ## 4. Build
 
-Branch from the current base-branch tip: `<issue#>-<slug>` (short kebab-case title, for example `12-fix-login-timeout`).
+Branch from the current base-branch tip: `<issue#>-<slug>` (short kebab-case title, for example `12-fix-login-timeout`). In a linked worktree: `git switch --no-track -c <issue#>-<slug> origin/<base>`. If that branch name is already checked out elsewhere or exists locally, do not reuse or delete it: stop and say so (unattended: `skipped: branch <name> already exists locally`). Push it with `git push -u origin <branch>`. At the end of the run, stay on this branch with a clean tree; do not check out the base branch.
 
 Make small, focused commits. Follow the conventions you discovered in step 3 (language, formatter, test layout, commit style if the repo documents one).
 
