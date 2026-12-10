@@ -108,7 +108,7 @@ Which eligible issue goes first is up to the skill that picks.
 
 - `/spkstack:review <P> --unattended` ended with `review: pass` on this head commit.
 - CI is green: every check passed or was skipped. A PR with no checks at all passes this line. A pending check means wait.
-- The wait has passed since the latest push to the PR. The default is 10 minutes. A repo sets its own with a line `autopilot wait: <minutes>` in the `## spkstack` section of its `CLAUDE.md`.
+- The wait has passed since the latest push to the PR. The default is 3 minutes. A repo sets its own with a line `autopilot wait: <minutes>` in the `## spkstack` section of its `CLAUDE.md`.
 - Every review thread is addressed: resolved, outdated by a later commit, or its latest comment is a reply from the PR author (a fix commit or an answer). Autopilot never resolves threads.
 - Neither the PR nor the ticket it closes has the `hold` label. `hold` is how the user stops a merge.
 - The PR is not a draft, and GitHub reports it mergeable (no conflicts).
