@@ -104,7 +104,7 @@ Which eligible issue goes first is up to the skill that picks.
 
 ## Preview
 
-A pull request that changes what a user sees, or how they move through the app, carries a `## Preview` section in its body with images that render on the PR page. `/spkstack:ticket-to-pr` writes it. Other PRs write `N/A` there.
+A pull request that changes what a user sees, or how they move through the app, carries a `## Preview` section in its body with images that render on the PR page. `/spkstack:ticket-to-pr` writes it. Other PRs write `N/A` there. `/spkstack:review` gives such a PR a `Preview` row, `not met` when the section is missing, and `/spkstack:ship` meets that row by adding the section.
 
 What it holds:
 
