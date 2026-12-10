@@ -1,6 +1,6 @@
 # Ticket contract
 
-The format of a GitHub issue that spkstack can work. `/spkstack:idea-to-tickets` writes issues in this format. `/spkstack:ticket-to-pr` reads them. `/spkstack:next` runs ticket-to-pr over an epic, using the Eligibility and Unattended runs sections. `/spkstack:autopilot` also merges, using the Merge gate section. When an idea or a ticket needs the user's decisions, both skills grill the user as `grilling.md` describes. Change this file first when the format changes, then update both skills.
+The format of a GitHub issue that spkstack can work. `/spkstack:idea-to-tickets` writes issues in this format. `/spkstack:ticket-to-pr` reads them. `/spkstack:next` runs ticket-to-pr over an epic, using the Eligibility and Unattended runs sections. `/spkstack:autopilot` also merges, using the Merge gate section. A PR that changes what users see carries a Preview section. When an idea or a ticket needs the user's decisions, both skills grill the user as `grilling.md` describes. Change this file first when the format changes, then update both skills.
 
 ## Labels
 
@@ -101,6 +101,24 @@ An open issue can be worked unless any of these is true (label matches are case-
 - A `Depends on #N` or `Blocked by #N` line in the body points at an issue that is still open. A dependency is met only when that issue is closed, or its closing PR is merged. Also parse a `Dependencies:` line that lists `#N`.
 
 Which eligible issue goes first is up to the skill that picks.
+
+## Preview
+
+A pull request that changes what a user sees, or how they move through the app, carries a `## Preview` section in its body with images that render on the PR page. `/spkstack:ticket-to-pr` writes it. Other PRs write `N/A` there.
+
+What it holds:
+
+- Before and after screenshots of each changed screen, labeled with the screen and the state.
+- A GIF for a change to a flow (several steps, a transition, an animation). No mp4.
+
+How it is made:
+
+1. Run the app and capture with the tool the session has: the browser pane, Chrome, Playwright, or the simulator. Take "before" from the base branch and "after" from the work branch.
+2. Commit the images to `pr-previews/<N>/` on the PR branch, where `<N>` is the issue number. Note that commit's SHA.
+3. In the next commit, remove `pr-previews/<N>/`, so the images never reach the base branch. Push both commits.
+4. Link each image in the section as `![<label>](https://github.com/OWNER/REPO/blob/<sha>/pr-previews/<N>/<file>?raw=true)`, with the SHA of the commit that added it. The PR keeps that commit reachable.
+
+With no capture tool, or no way to run the app (missing secrets, a device, a service), the section says which and why instead of images. It never holds made-up or placeholder images.
 
 ## Adjustments
 
