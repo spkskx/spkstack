@@ -36,12 +36,14 @@ For another skill that runs this one on a single PR without a user in the loop, 
 3. Gather step 2.4 for `<P>` only.
 4. Skip step 3. If there are no conflicts, it is not behind, no check is failing, no thread is unresolved and non-outdated, there is no failed review on the head, and the version check from step 2.4 holds (or the repo does not bump a version on every change), check nothing out, post nothing, and end with `nothing to do #<P>`.
 5. Otherwise run step 4 on `<P>` only, never asking. Where step 4 would leave something for the user, record it as left.
-6. If work stops partway, `git merge --abort` any merge in progress and discard only this run's uncommitted changes on the PR branch. Then check out the base branch. The tree must be clean.
+6. If work stops partway, `git merge --abort` any merge in progress and discard only this run's uncommitted changes on the PR branch. Then check out the base branch, or in a linked worktree stay on the PR branch. The tree must be clean.
 7. Skip step 5. Tell the caller in a line or two what was fixed and what is left, then make the very last line of output exactly one of the contract's result lines: `fixed #<P>`, `nothing to do #<P>`, or `not fixed #<P>: <what is left>`. A PR whose work included a failed review is never `nothing to do`: it is `fixed` once every criterion was met and pushed, or `not fixed` naming the criteria left.
 
 ## 1. Preflight
 
 From the repository root: git checkout, GitHub repo from `origin`, clean tree (`git status`), `gh auth status` with write access, base branch (`gh repo view --json defaultBranchRef`), `git fetch origin`. If any check fails, stop and say which.
+
+A caller may run this skill inside a linked worktree (the contract's Worktrees section). It is one when `git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`. In a linked worktree, work only the PR whose branch the worktree has checked out (`git branch --show-current`); if that is not the PR's `headRefName`, record `not fixed #<P>: worktree is not on the PR branch` and touch nothing. Never check out the base branch there: it may be checked out in the main checkout. Outside a worktree, everything below runs as written.
 
 Read the repo's `README.md`, `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, and CI workflows once, to know its checks and conventions (for example, a version bump on every change).
 
@@ -83,14 +85,14 @@ Ask once and wait. If the user drops PRs, remove them, show the table again, and
 
 For each approved PR with work to do, in order:
 
-1. Tree clean. `gh pr checkout <P>`, then `git pull --ff-only` so the branch matches the remote.
+1. Tree clean. `gh pr checkout <P>`, then `git pull --ff-only` so the branch matches the remote. In a linked worktree already on the PR branch, skip `gh pr checkout` and only run `git pull --ff-only`.
 2. **Conflicts, behind, or version**: if it has conflicts or is behind, `git merge origin/<base>`. Resolve each conflict by keeping the intent of both sides. Follow the repo's conventions. If it bumps a version on every change, resolve a version conflict to the PR's assigned version from step 3, and set that version even when there is no conflict. If more than one PR in the approved table bumps the version, that is the base branch's version plus one step for the first, plus two for the second, and so on, in table order; a single one gets one step above the base branch's version. With `--unattended` there is no table, so `<P>` gets one step above the base branch's version (a step as step 3 defines it) when its version is not above the base, even when there is no conflict and it is not behind; a version already above the base stays. If a conflict cannot be resolved with confidence, `git merge --abort` and record it as not fixed.
 3. **Failing checks**: read the failure (`gh run view <run-id> --log-failed`, or run the same command locally). Fix the cause in this PR's code. Run the repo's own checks locally, the way CI does, until green.
 4. **Review threads**: for each unresolved, non-outdated thread, read it and the code it points at. If it asks for a change that fits the ticket, make it. If it does not (out of scope, a question, a disagreement), do not change code. Either way, reply in the thread afterwards saying what changed (with the commit) or why not.
 5. **Failed review**: for each `not met` row, read the full criterion on the ticket and the review's evidence. If the PR can meet it within the ticket's scope, change the code, and the tests that show it, until it does. For each `unclear` row, make the criterion checkable, for example with a test or a clearer name, if that fits the ticket. If a criterion needs the user, falls outside the ticket, or the review misread the code, do not change code; record it as left with the reason. Run the repo's checks again after these changes.
 6. Commit with clear messages. `git push` (no `--force`). If the push is rejected, stop work on this PR and record it.
 7. Post one PR comment headed `## ship`: what was fixed (conflicts, checks, threads, review criteria, each with its commit), and what was not, each with the problem and the command that shows it. Name each review criterion left, so the next review can confirm or the user can decide. If the PR has an assigned version, state it; if more than one PR in the table has one, also say the PRs should merge in table order and name that order.
-8. Check out the base branch. Tell the user one line, for example `#20 (#12): merged main, fixed test, 2 threads (1 of 3)`.
+8. Check out the base branch; in a linked worktree, stay on the PR branch with a clean tree instead. Tell the user one line, for example `#20 (#12): merged main, fixed test, 2 threads (1 of 3)`.
 
 Do not retry a PR in the same pass. Do not re-read a finished PR's diff later in the pass.
 
