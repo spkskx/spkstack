@@ -18,6 +18,7 @@ Arguments (may be empty): $ARGUMENTS
 - Do nothing outward-facing (claims, comments, branches, pushes, PRs, fixes, thread replies, merges) before the user approves the queue in step 3.
 - Work only the tickets in the approved queue. Merge only PRs in the watch set, only when the merge gate passes, always with `--match-head-commit`. Never `--admin`, never bypass branch protection, never turn on GitHub auto-merge.
 - Do not push to the default branch. Do not force-push. Do not approve PRs, resolve review threads, or close issues, PRs, or the epic.
+- Change labels only to remove `needs-info` (step 5) and to add or remove `hold` on a PR in the watch set when the user says `hold #P` or `unhold #P` in chat (step 4.9). File a new issue only after the user says yes to filing it (step 4.9).
 - Do not edit the epic or the tickets, except to record the user's answers to `needs-info` questions (step 5). Otherwise the only write to the epic is one run report comment (step 6).
 - One writing subagent at a time, build or fix. Each works in its ticket's own worktree (the contract's Worktrees section).
 - After preflight, never change the main checkout's working tree: no checkout, pull, merge, or file edit there. The user may be running the app in it. Only `git fetch origin` and `git worktree` / `git branch -D` commands run from it.
@@ -71,6 +72,7 @@ Then say what approval covers:
 - For each PR with a failing check, an unanswered review thread, a failed review, a conflict, behind the base, or (in a repo that bumps a version on every change) a version not above the base: ship runs in the PR's worktree (an adopted PR without one gets `../<repo>-worktrees/<N>` on its branch first), may merge the base in and add fix commits, pushes to that branch (never force), replies on the threads it addressed, and posts one `## ship` comment. There is no cap on fix rounds.
 - Each PR that passes the merge gate is merged (squash, or a merge commit if squash is not allowed), its remote branch deleted, and its worktree and local branch removed (`git worktree remove`, `git branch -D`). Worktrees of PRs still open at the end are kept and listed in the report. The main checkout is not touched after preflight. The gate, the wait in minutes, and that a `hold` label on the PR or ticket stops a merge but not fixes.
 - At most 3 PRs from this run are open at once. Builds pause at 3 and resume as PRs merge.
+- While the run goes on, you can type in chat. A change for an open PR in the watch set is posted on that PR as a `## adjustment` comment quoting your words, and ship makes it before the PR merges. `hold #P` or `unhold #P` adds or removes the `hold` label on that PR. Anything that is new scope makes autopilot ask whether to file it as a ticket; nothing is filed without your yes.
 - At the end, one run report comment on the epic, if there is one.
 
 Ask once and wait. If the user drops tickets, remove them (and any that wait only on them become blocked), show the queue again, and ask again. If nothing runs, waits, or is adopted, skip to step 6.
@@ -93,11 +95,12 @@ Start subagents in the background where the harness allows, so polling continues
    - `skipped: <reason>`: record it. If the reason is about the environment (not a git checkout, remote, `gh` auth, dirty tree, base branch), stop building and keep watching.
    - No result line: `gh pr list --search "<N>" --state open`. A PR that closes the ticket joins the watch set with the worktree; otherwise record `unclear: <what you found>`.
 3. **Poll.** For each PR in the watch set:
-   - `gh pr view <P> --json state,isDraft,headRefOid,mergeable,mergeStateStatus,labels,author,closingIssuesReferences`, `gh pr checks <P> --json name,bucket`, the ticket's labels, and the review threads with the reviewThreads query in `../ship/SKILL.md` step 2, which returns `isResolved`, `isOutdated`, and each comment's author.
+   - `gh pr view <P> --json state,isDraft,headRefOid,mergeable,mergeStateStatus,labels,author,closingIssuesReferences,comments`, `gh pr checks <P> --json name,bucket`, the ticket's labels, and the review threads with the reviewThreads query in `../ship/SKILL.md` step 2, which returns `isResolved`, `isOutdated`, and each comment's author.
    - When the PR has no checks, `gh pr checks` exits 1 and prints `no checks reported on the '<branch>' branch`. That means no checks: record it as such, not as an error. Any other non-zero exit from `gh pr checks`, or a failed read above, is a poll error: report it, skip that PR for this poll, and read it again on the next one. A poll error is never a pass.
    - Merged or closed by someone else: drop it from the watch set, record it, and remove its worktree and local branch as in step 4.6.
    - With the version rule: the version in its file on the PR head and on the base branch, `gh api "repos/OWNER/REPO/contents/<file>?ref=<ref>" -H "Accept: application/vnd.github.raw"` with `ref` set to `headRefOid`, then to `<base>`. Compare them as the repo's scheme does (for semver: major, then minor, then patch). Read the base again on every poll: it moves when another PR merges.
-   - A head commit not seen before: record the time now as its first seen time (never earlier than the push), clear its review result, and unpark it. A new comment on any of its review threads also unparks it.
+   - Unanswered adjustments, as the contract's Adjustments section defines them: each comment whose first line is `## adjustment` and whose URL no later comment starting with `## ship` contains.
+   - A head commit not seen before: record the time now as its first seen time (never earlier than the push), clear its review result, and unpark it. A new comment on any of its review threads, or a new adjustment, also unparks it.
    - No review result for the head, no fix running on it, and no review subagent is running: start one that runs `/spkstack:review <P> --unattended` with the Skill tool and replies with only its last line. Record that line against the head commit it ran on. Review does not touch the working tree, so it may run while a build or fix runs. If the head moved while it ran, discard the result.
 4. **Fix.** A PR needs a fix when it is not parked, no fix is running on it, and any of these holds:
    - A check is failing. No checks (step 4.3) is not a failing check.
@@ -105,6 +108,7 @@ Start subagents in the background where the harness allows, so polling continues
    - The review result for its head is `review: fail`.
    - It has conflicts (`mergeable` is `CONFLICTING`) or is behind the base (`mergeStateStatus` is `BEHIND`), for example after another PR merged.
    - With the version rule: its version is not above the base branch's version (step 4.3). Identical version bumps do not conflict, so this can hold while GitHub reports the PR mergeable.
+   - It has an unanswered adjustment (step 4.3), whether posted from chat (step 4.9) or on GitHub.
 
    A PR that needs a fix is not merged, even if the gate would pass. `hold` blocks the merge, not the fix. When step 4.1 starts a fix:
 
@@ -114,7 +118,7 @@ Start subagents in the background where the harness allows, so polling continues
    When it returns, read its line:
    - `fixed #<P>`: nothing more. The next poll sees the new head, so the wait restarts and review runs again on it.
    - `nothing to do #<P>`, while a trigger still holds on the same head: treat it as `not fixed #<P>: <the trigger>`. This guards against a loop when ship and the trigger disagree.
-   - `not fixed #<P>: <reason>`: report the reason to the user. Do not merge. Park the PR: no new fix starts on it until its head commit changes or a review thread gets a new comment. Keep it in the watch set, so it merges if the user fixes it, and move on.
+   - `not fixed #<P>: <reason>`: report the reason to the user. Do not merge. Park the PR: no new fix starts on it until its head commit changes, a review thread gets a new comment, or a new adjustment is posted. Keep it in the watch set, so it merges if the user fixes it, and move on.
    - No result line: treat it as `not fixed #<P>: no result line`. If the worktree's tree is not clean (`git -C <path> status --porcelain`), say so; the next fix on this PR reuses it only once it is clean, and until then the PR stays parked.
 
    There is no cap on rounds.
@@ -137,8 +141,15 @@ Start subagents in the background where the harness allows, so polling continues
    ```
 
    If `git worktree remove` refuses because the tree is not clean, report it and leave the worktree; do not force it. If the merge fails, report the error and park the PR. After a merge, move every ticket in Waits whose dependencies are now all closed into Runs, in queue order.
-7. **End.** The run is over when no subagent is running, no questions are out (step 5), no build can start (Runs is empty, building has stopped, or the watch set holds 3 PRs), and every PR left in the watch set is stuck: parked, or failed for a line no fix covers. Tickets still in Waits are blocked on those PRs. Tickets still in Runs are not built.
+7. **End.** The run is over when no subagent is running, no questions are out (step 5), no chat question is waiting for an answer (step 4.9), no build can start (Runs is empty, building has stopped, or the watch set holds 3 PRs), and every PR left in the watch set is stuck: parked, or failed for a line no fix covers. Tickets still in Waits are blocked on those PRs. Tickets still in Runs are not built.
 8. **Wait** about 2 minutes, with whatever wait the harness offers, then go back to 4.1.
+9. **Chat.** The user can type while the loop runs. Read each message as it arrives, the same way step 5 reads needs-info answers: do not stop or block the loop, and keep polling, reviewing, fixing, and merging. Sort each message into one of these, and ask in one line when it is unclear which:
+   - An answer to needs-info questions that are out: step 5.
+   - `hold #P` or `unhold #P`, for a PR in the watch set: `gh pr edit <P> --add-label hold` or `--remove-label hold` (create the label first if missing, as the contract's Labels section does). The gate reads it on the next poll. Holding a PR not in the watch set: say so and change nothing.
+   - A change for an open PR in the watch set (it names `#P`, its ticket, or clearly the thing that PR builds): post it on that PR with `gh pr comment <P> --body-file <file>`, the body starting `## adjustment`, then the user's words quoted with `> `, unchanged. Do not reword or add to the request. The next poll sees an unanswered adjustment, so the PR needs a fix (step 4.4) and is not merged until ship answers it. A PR already merged cannot take an adjustment: treat the message as new scope.
+   - New scope (not about an open PR in the watch set): ask whether to file it as a ticket, and wait for the answer without blocking the loop. On a yes, file it in the contract's ticket format, with `Epic: #<E>` if there is an epic, and add it to the end of Runs if it is eligible. Without a yes, file nothing.
+
+   Each action is one status line, for example `#20 adjustment posted` or `#20 hold added`.
 
 Each event is one status line to the user, only when something changes. Once a PR has had a fix, every line about it shows its round count. For example:
 
@@ -152,6 +163,9 @@ Each event is one status line to the user, only when something changes. Once a P
 #20 round 1: merged (1 of 4). #13 joins the queue
 #21 round 3: not fixed: conflict in src/app.ts. Left open
 #14 skipped: needs-info
+#20 adjustment posted
+#20 fix round 2: 1 adjustment
+#21 hold added
 ```
 
 Do not re-read a merged PR's diff or files later in the run.
