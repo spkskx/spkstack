@@ -31,7 +31,7 @@ This is a ticket review, not a code review. For bugs and security, suggest `/cod
 
 ## Unattended mode
 
-For another skill that runs this one without a user in the loop, such as `/spkstack:autopilot`. Follow the contract's Unattended runs section: it needs a PR number or URL, never asks the user anything, skips the confirmation step in step 5 and posts the one comment directly, and makes the last line of output `review: pass` or `review: fail <n> not met` (unclear criteria count as not met). Without `--unattended`, ignore this section.
+For another skill that runs this one without a user in the loop, such as `/spkstack:autopilot`. Follow the contract's Unattended runs section: it needs a PR number or URL, never asks the user anything, skips the confirmation step in step 5 and posts the one comment directly, and makes the last line of output `review: pass` or `review: fail <n> not met` (unclear criteria and a not-met Preview row count as not met). Without `--unattended`, ignore this section.
 
 ## 1. Find the PR
 
@@ -62,6 +62,13 @@ For each acceptance criterion, in the ticket's order, give one verdict:
 - **not met**: the diff contradicts it or leaves it out. Say what is missing.
 - **unclear**: it cannot be shown from the diff and checks (for example, it needs a live run). Say what would show it.
 
+Then the Preview row. When the diff changes what a user sees or how they move through the app (screens, styles, copy shown in the UI, navigation, flows), add one more row after the criteria, named `Preview`:
+
+- **met**: the PR body has the contract's `## Preview` section with images, or with a stated reason there are none (no capture tool, no way to run the app). Cite the section.
+- **not met**: the section is missing, says `N/A`, or is empty.
+
+Do not judge how good the images are. When the diff changes nothing a user sees, there is no Preview row. The row counts like a criterion in the result line and in `review: fail <n> not met`.
+
 Then check scope:
 
 - Changes that serve no criterion or the ticket's goal.
@@ -88,6 +95,7 @@ Ticket: #<N> <title>
 |---|---|---|
 | <criterion, shortened> | met | `path/to/file:42` |
 | ... | not met | <what is missing> |
+| Preview | met | `## Preview` in the PR body |
 
 Scope: <in scope, or each change outside it and why>
 
@@ -111,9 +119,9 @@ On yes (or when `--unattended` is set), write it to a temp file (`mktemp`) and r
 Tell the user, briefly:
 
 - The PR URL and the ticket it was checked against.
-- The result line, and each `not met` or `unclear` criterion.
+- The result line, and each `not met` or `unclear` criterion, the Preview row included.
 - Any scope findings.
 - Each tautological test flagged, with its cause.
 - Whether the comment was posted (with its URL).
 
-With `--unattended`, make the very last line of output `review: pass` (when every criterion is `met`) or `review: fail <n> not met` (where `<n>` is the count of `not met` plus `unclear` criteria).
+With `--unattended`, make the very last line of output `review: pass` (when every criterion, and the Preview row if there is one, is `met`) or `review: fail <n> not met` (where `<n>` is the count of `not met` plus `unclear` rows, the Preview row included).
