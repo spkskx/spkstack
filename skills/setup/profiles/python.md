@@ -1,6 +1,6 @@
 # Python profile
 
-For a repo with `pyproject.toml` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 5 plan; nothing is written before that approval, except the answers to the questions this profile asks.
+For a repo with `pyproject.toml` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 6 plan; nothing is written before that approval, except the answers to the questions this profile asks.
 
 Tested with uv 0.12, ruff 0.17.6, Pyright 1.1.414, and pytest 9.2.
 
@@ -73,13 +73,12 @@ reportUnnecessaryTypeIgnoreComment = "error"
 
 ## CI
 
-If a workflow under `.github/workflows/` already runs some of these on `pull_request`, add only the missing steps to that job and show the diff. Otherwise write `.github/workflows/spkstack-checks.yml`:
+If a workflow under `.github/workflows/` already runs some of these on a push to the base branch, add only the missing steps to that job and show the diff. Otherwise write `.github/workflows/spkstack-checks.yml`:
 
 ```yaml
 name: checks
 
 on:
-  pull_request:
   push:
     branches: [<base>]
 
@@ -111,4 +110,4 @@ uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run 
 
 ## Run
 
-Run `uv sync --locked`, then each command in `### Checks`. If `ruff format --check .` lists files, run `uv run ruff format .` only if the user says yes: it can touch every file. Do not run `ruff check --fix` either. On an existing codebase red ruff or Pyright is expected: report it, do not fix the code in this PR.
+Run `uv sync --locked`, then each command in `### Checks`. If `ruff format --check .` lists files, run `uv run ruff format .` only if the user says yes: it can touch every file. Do not run `ruff check --fix` either. On an existing codebase red ruff or Pyright is expected: report it, do not fix the code in the setup commit.

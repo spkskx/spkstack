@@ -1,6 +1,6 @@
 # Go profile
 
-For a repo with `go.mod` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 5 plan; nothing is written before that approval, except the answers to the questions this profile asks.
+For a repo with `go.mod` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 6 plan; nothing is written before that approval, except the answers to the questions this profile asks.
 
 Tested with Go 1.26 and golangci-lint 2.15. The config is golangci-lint v2 format (`version: "2"`); v1 configs do not load in v2.
 
@@ -72,13 +72,12 @@ If the repo has a `Makefile` or `justfile` with targets for format, vet, lint, o
 
 ## CI
 
-If a workflow under `.github/workflows/` already runs some of these on `pull_request`, add only the missing steps to that job and show the diff. Otherwise write `.github/workflows/spkstack-checks.yml`:
+If a workflow under `.github/workflows/` already runs some of these on a push to the base branch, add only the missing steps to that job and show the diff. Otherwise write `.github/workflows/spkstack-checks.yml`:
 
 ```yaml
 name: checks
 
 on:
-  pull_request:
   push:
     branches: [<base>]
 
@@ -115,4 +114,4 @@ test -z "$(gofmt -l .)" && go vet ./... && golangci-lint run && go test ./...
 
 ## Run
 
-Run `golangci-lint config verify`, then each command in `### Checks`. If `gofmt -l .` lists files, run `gofmt -w` on them only if the user says yes: it can touch every file. On an existing codebase red vet or lint is expected: report it, do not fix the code in this PR.
+Run `golangci-lint config verify`, then each command in `### Checks`. If `gofmt -l .` lists files, run `gofmt -w` on them only if the user says yes: it can touch every file. On an existing codebase red vet or lint is expected: report it, do not fix the code in the setup commit.

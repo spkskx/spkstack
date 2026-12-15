@@ -1,8 +1,8 @@
 # JS/TS profile
 
-For a repo with `package.json` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 5 plan; nothing is written before that approval, except the answers to the questions this profile asks.
+For a repo with `package.json` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 6 plan; nothing is written before that approval, except the answers to the questions this profile asks.
 
-Tested with oxlint 1.95, oxfmt 0.80, and oxlint-tsgolint 7.0. These tools move fast: before writing config, run `npx oxlint --help` and `npx oxfmt --help` after install and check that every flag below still exists. If one is gone, say so in the PR body instead of guessing a replacement.
+Tested with oxlint 1.95, oxfmt 0.80, and oxlint-tsgolint 7.0. These tools move fast: before writing config, run `npx oxlint --help` and `npx oxfmt --help` after install and check that every flag below still exists. If one is gone, say so in the setup report instead of guessing a replacement.
 
 ## Package manager
 
@@ -85,9 +85,9 @@ These rules map to [`../../../docs/tautological-tests.md`](../../../docs/tautolo
 
 Copy [`typescript/no-comments.js`](typescript/no-comments.js), next to this file, to `lint/no-comments.js` in the repo, byte for byte. The config above loads it as an oxlint JS plugin, so `lint` fails on any comment outside the keep list in [`../../../docs/no-comments.md`](../../../docs/no-comments.md). That doc says which keep exceptions the check enforces and which stay review-only. If `lint/no-comments.js` already exists with other content, show the diff and ask.
 
-oxlint marks JS plugins as alpha. If `jsPlugins` is missing from `node_modules/oxlint/configuration_schema.json`, leave the plugin and its rule out, and say so in the PR body.
+oxlint marks JS plugins as alpha. If `jsPlugins` is missing from `node_modules/oxlint/configuration_schema.json`, leave the plugin and its rule out, and say so in the setup report.
 
-On an existing codebase this check will fail on every comment already there. That is expected: report it, and point to `/spkstack:no-comments` to clear them in a separate PR.
+On an existing codebase this check will fail on every comment already there. That is expected: report it, and point to `/spkstack:no-comments` to clear them in a separate commit.
 
 ## `.oxfmtrc.json`
 
@@ -127,13 +127,12 @@ If a script with that name already exists with a different command, show both an
 
 ## CI
 
-If a workflow under `.github/workflows/` already installs dependencies and runs some of these scripts on `pull_request`, add only the missing steps to that job and show the diff. Otherwise write `.github/workflows/spkstack-checks.yml`:
+If a workflow under `.github/workflows/` already installs dependencies and runs some of these scripts on a push to the base branch, add only the missing steps to that job and show the diff. Otherwise write `.github/workflows/spkstack-checks.yml`:
 
 ```yaml
 name: checks
 
 on:
-  pull_request:
   push:
     branches: [<base>]
 
@@ -166,7 +165,7 @@ Before writing, check the latest major of each action with `gh api repos/<owner>
 
 Lint catches hollow tests by shape. Mutation testing catches the rest of [`../../../docs/tautological-tests.md`](../../../docs/tautological-tests.md): StrykerJS changes the code under test, and a mutant that survives means no test noticed. Only with a test runner: skip this section when the repo has none.
 
-Tested with StrykerJS 10.1.1 and vitest 5.1. A full run on the skeleton (17 mutants) takes about 2 seconds. Larger codebases take minutes to hours, which is why CI mutates only the files a PR changes.
+Tested with StrykerJS 10.1.1 and vitest 5.1. A full run on the skeleton (17 mutants) takes about 2 seconds. Larger codebases take minutes to hours, which is why CI mutates only the files a push changes.
 
 **Dev deps**: `@stryker-mutator/core` and the runner plugin for the repo's test runner: `@stryker-mutator/vitest-runner` (`testRunner: "vitest"`) or `@stryker-mutator/jest-runner` (`testRunner: "jest"`).
 
@@ -198,7 +197,7 @@ Tested with StrykerJS 10.1.1 and vitest 5.1. A full run on the skeleton (17 muta
 
 ```yaml
   mutation:
-    if: github.event_name == 'pull_request'
+    if: github.event.before != '0000000000000000000000000000000000000000'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -213,9 +212,9 @@ Tested with StrykerJS 10.1.1 and vitest 5.1. A full run on the skeleton (17 muta
       - name: changed source files
         id: changed
         env:
-          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          files=$(git diff --name-only --diff-filter=AMR "origin/$BASE_REF...HEAD" -- ':(glob)src/**/*.ts' ':(glob,exclude)src/**/*.test.ts' | paste -sd, -)
+          files=$(git diff --name-only --diff-filter=AMR "$BEFORE" HEAD -- ':(glob)src/**/*.ts' ':(glob,exclude)src/**/*.test.ts' | paste -sd, -)
           echo "files=$files" >> "$GITHUB_OUTPUT"
       - if: steps.changed.outputs.files != ''
         env:
@@ -228,7 +227,7 @@ Tested with StrykerJS 10.1.1 and vitest 5.1. A full run on the skeleton (17 muta
           path: reports/mutation/
 ```
 
-- StrykerJS has no changed-files mode, so the job diffs the PR against its base and passes the changed source files to `--mutate`. With none, it skips the run.
+- StrykerJS has no changed-files mode, so the job diffs the push against the commit the branch pointed at before it (`github.event.before`) and passes the changed source files to `--mutate`. With none, it skips the run. The first push of a branch has no before commit, so the job is skipped.
 - Keep the two pathspecs in step with `mutate` in the config.
 - File names reach the shell through `env`, never `${{ }}` inside `run`, so a crafted file name cannot inject commands.
 - Adapt the setup steps for npm, yarn, or bun as in the checks job.
@@ -245,4 +244,4 @@ pnpm lint && pnpm format:check && pnpm typecheck && pnpm test
 
 ## Run
 
-After install and writing files, run `format` once so `format:check` is green on files this PR wrote. Run it on the rest of the repo only if the user says yes: it can touch every file. Then run each script in `### Checks`. On an existing codebase red lint or typecheck is expected: report it, do not fix the code in this PR. Then run `test:mutation` once and put its mutation score in the PR body. It is report-only, so a low score does not make the PR a draft.
+After install and writing files, run `format` once so `format:check` is green on files the setup commit writes. Run it on the rest of the repo only if the user says yes: it can touch every file. Then run each script in `### Checks`. On an existing codebase red lint or typecheck is expected: report it, do not fix the code in the setup commit. Then run `test:mutation` once and put its mutation score in the setup report. It is report-only, so a low score does not hold back the push.

@@ -1,13 +1,13 @@
 ---
 name: setup
-description: Set up a GitHub repo for deterministic AI development. Writes a spkstack section into the repo's CLAUDE.md (no comments, no tautological tests), proposes the language's formatter and strictest linter, and lands it all as one PR after one approval. Use when the user says set up this repo, setup spkstack, add spkstack rules, add my taste rules to CLAUDE.md, or wants strict lint and format checks in a new or existing repo.
+description: Set up a repo for deterministic AI development. Writes a spkstack section into the repo's CLAUDE.md (no comments, no tautological tests), proposes the language's formatter and strictest linter with CI, starts the work/ folder and its verify map, and lands it all as one commit pushed to main after one approval. Use when the user says set up this repo, setup spkstack, add spkstack rules, add my taste rules to CLAUDE.md, or wants strict lint and format checks in a new or existing repo.
 argument-hint: "(no arguments)"
-compatibility: Requires git and the GitHub CLI (gh). Run from the root of a local clone of a GitHub repository.
+compatibility: Requires git. Run from the root of the main checkout of a git repository with an origin remote.
 ---
 
 # setup
 
-Give a repo the checks and rules that make AI-written code match the user's taste, so results depend on checks that fail, not on an agent remembering preferences. Writes one `## spkstack` section into the repo's `CLAUDE.md`, plus language tooling when a profile exists, and opens one PR. GitHub only, via `gh`. Re-runnable: it owns only its own section and never duplicates it.
+Give a repo the checks and rules that make AI-written code match the user's taste, so results depend on checks that fail, not on an agent remembering preferences: the strong end of `../../docs/constraints.md`'s pyramid. Writes one `## spkstack` section into the repo's `CLAUDE.md`, language tooling when a profile exists, and the start of `work/` (its README and the `verify.md` map that tells agents how to run the app and capture evidence), as one commit pushed to the base branch. No branches or pull requests. Re-runnable: it owns only its own section and never duplicates it.
 
 The rules it writes are defined once, relative to this skill's base directory:
 
@@ -18,8 +18,8 @@ Read both at the start of a run and take each file's `## Rule block` as written.
 
 ## Hard limits
 
-- Do nothing outward-facing (branch, commit, push, PR) before the user approves the planned changes in step 5.
-- Do not merge. Do not push to the default branch, except a first commit on an empty repo after the user says yes (step 1).
+- Do nothing outward-facing (commit, push) before the user approves the planned changes in step 6.
+- Do not create branches or pull requests. Do not force-push.
 - In `CLAUDE.md`, change only the `## spkstack` section. Leave every other line as it is.
 - Do not write tooling config, scripts, or CI for a language with no profile until the user says yes to the proposal in step 4.
 - Do not touch global `~/.claude` files, Claude Code hooks, or git hooks.
@@ -29,14 +29,11 @@ Read both at the start of a run and take each file's `## Rule block` as written.
 
 Run from the repository root.
 
-1. `git rev-parse --show-toplevel` succeeds, and `origin` is a GitHub remote. Parse `owner/repo` from it.
-2. `gh auth status` succeeds with write access to the repo.
-3. `git status` is clean. If not, stop and say so. Do not stash, commit, or discard.
-4. The base branch: `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. Then `git fetch origin`.
-5. If the base branch does not exist on the remote (empty repo), a PR has no base. Ask the user to choose:
-   - A. Push a minimal `README.md` as the first commit on `origin/<base>` (you do it only after the user says yes), then continue with a PR.
-   - B. Stop.
-6. If `origin` already has a branch `spkstack-setup`, or an open PR comes from it, stop and give that PR's URL. Do not open a second one.
+1. `git rev-parse --show-toplevel` succeeds, and `origin` exists.
+2. `git status` is clean. If not, stop and say so. Do not stash, commit, or discard.
+3. The base branch: `git symbolic-ref --short refs/remotes/origin/HEAD` (strip `origin/`). Then `git fetch origin`.
+4. The current branch is the base branch, and it is not ahead of or diverged from `origin/<base>`. If it is only behind, `git pull --ff-only`. Otherwise stop and say so.
+5. If the base branch does not exist on the remote (empty repo, no commits), the setup commit is the first commit on it: say so in the step 6 plan.
 
 If any check fails, stop and say which.
 
@@ -54,15 +51,17 @@ From the repository root, without changing anything:
    | `Cargo.toml` | Rust | `profiles/rust.md` |
 
    Profiles live under this skill's base directory. Another manifest (for example `Gemfile`, `pom.xml`, `mix.exs`): name the language from it. Manifests for more than one language at the root: say monorepo setup is not supported, and offer the `CLAUDE.md` section only.
-2. **Empty**: greenfield as defined in `../../docs/ticket-contract.md` (Sizing rule): no commits, or no files besides `README*`, `LICENSE*`, `.gitignore`, and `CLAUDE.md`. Ask once: a minimal TypeScript skeleton (recommended), or the `CLAUDE.md` section only. On skeleton, step 4 follows `profiles/typescript-skeleton.md`.
+2. **Empty**: greenfield as defined in `../../docs/ticket-contract.md` (Sizing rule). Ask once: a minimal TypeScript skeleton (recommended), or the `CLAUDE.md` section only. On skeleton, step 4 follows `profiles/typescript-skeleton.md`.
 3. **Existing tooling**: the formatter, linter, type checker, and test runner already configured, from config files, manifest scripts, and `.github/workflows/`.
 4. **Existing section**: whether `CLAUDE.md` exists and has a line that is exactly `## spkstack`. The section runs from that line to the line before the next line starting with `## `, or to the end of the file.
+5. **Running the app**: the command that starts it (a `dev`, `start`, or `serve` script, a `Makefile` target, `cargo run`, `go run`, a `docker compose` file), its URL or port, and the tools this session has to drive it (browser pane, Chrome, Playwright, a simulator, curl). These fill `work/verify.md`.
+6. **Work folder**: whether `work/README.md` and `work/verify.md` exist.
 
 ## 3. The section
 
 If the section exists, show it and ask once:
 
-- **Reconfigure**: build it fresh as below and replace the old one. If the old section has an `autopilot wait: <minutes>` line (see `../../docs/ticket-contract.md`, Merge gate), carry it over unchanged.
+- **Reconfigure**: build it fresh as below and replace the old one. Drop an old `autopilot wait: <minutes>` line: autopilot no longer waits before a merge.
 - **Edit**: ask what to change, and apply only that to the current section.
 - **Keep**: leave it as it is. Go on to step 4 for tooling only. If there is no tooling to add either, stop: nothing to do.
 
@@ -73,53 +72,57 @@ To build it fresh, inline the rule blocks so the repo needs no copy of spkstack:
 
 Written by `/spkstack:setup`. Re-run it to change this section.
 
-<the old section's `autopilot wait: <minutes>` line, if it had one>
-
 <rule block from ../../docs/no-comments.md>
 
 <rule block from ../../docs/tautological-tests.md>
 
 ### Checks
 
-Run before every PR: <the commands from step 4, for example `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test`>
+Run before every push: <the commands from step 4, for example `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test`>
+
+### Work
+
+Work is tracked in `work/` as described in the [spkstack ticket contract](https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md). No GitHub issues or pull requests: commit on top of `origin/<base>` and push to `<base>` once the checks pass. Before changing a feature, read `work/verify.md` to run the app and capture evidence, and update its row when the way to reach the feature changes.
 ```
 
-Leave out `### Checks` when step 4 adds no commands and the repo has none. Leave out the `autopilot wait:` line when there is none to carry over.
+Leave out `### Checks` when step 4 adds no commands and the repo has none.
 
 Placement: replace the old section in place. With no section, append it to the end of `CLAUDE.md`. With no `CLAUDE.md`, create it with `# <repo name>` and the section.
 
 ## 4. Tooling
 
 - **A profile exists** for the language: follow it. A profile lists the tools, the config files to write, the manifest scripts to add, the CI workflow, and the commands for `### Checks`. Where it conflicts with tooling the repo already has, it says what to do; if it does not, ask.
-- **No profile**: propose the language's standard formatter and its strictest widely used linter, with the config files, scripts, and CI step you would add. Ask once. On yes, include them in the plan for step 5. On no, write the `CLAUDE.md` section only.
+- **No profile**: propose the language's standard formatter and its strictest widely used linter, with the config files, scripts, and CI step you would add. Ask once. On yes, include them in the plan for step 6. On no, write the `CLAUDE.md` section only.
 - **Empty repo, skeleton chosen**: follow `profiles/typescript-skeleton.md`, then `profiles/typescript.md` on the result.
 - **Empty repo, section only, or monorepo**: no tooling.
 
 When the repo already runs checks, reuse its commands in `### Checks` instead of inventing new ones.
 
-## 5. Approve and open the PR
+## 5. Work folder
+
+- No `work/README.md`: write one paragraph saying this folder tracks the repo's work as files, with a link to the ticket contract (`https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md`).
+- No `work/verify.md`: write it in the contract's Evidence format from step 2.5: Run, Drive, an empty Features table, and Limits. Write `TODO` for what step 2.5 could not find. An existing one is left as it is.
+
+## 6. Approve, commit, and push
 
 Show the plan:
 
-- Each file to create or change, with the full new `## spkstack` section and a short summary of every other change.
-- The branch `spkstack-setup`, one commit, a push, and a PR against the base branch.
+- Each file to create or change, with the full new `## spkstack` section, the `work/verify.md` draft, and a short summary of every other change.
+- One commit on the base branch, `setup: spkstack rules` or `setup: spkstack rules and <language> checks`, pushed to `origin/<base>`.
 
 Ask once and wait. If the user wants changes, apply them, show the plan again, and ask again.
 
 On yes:
 
-1. `git checkout -b spkstack-setup` from the up-to-date base branch.
-2. Write the files. Run every command that `### Checks` lists, and the install step first if tooling was added. A red check from the new tooling is expected on an existing codebase: do not fix the codebase in this PR. Say which checks fail in the PR body.
-3. Commit, `git push -u origin spkstack-setup`, and `gh pr create` against the base branch. Title: `Set up spkstack rules` or `Set up spkstack rules and <language> checks`. Body: what was added and why, the checks run and their results, any failing check and the command that shows it, and anything the user must do by hand. Open as a draft when a check is red.
-4. Check out the base branch again.
+1. Write the files. Run every command that `### Checks` lists, and the install step first if tooling was added. A red check from the new tooling is expected on an existing codebase: do not fix the codebase in this commit. Note which checks fail.
+2. Commit. `git fetch origin`; if `origin/<base>` moved, `git pull --rebase`. Then `git push origin <base>`. If the push is rejected twice, stop and report the local commit.
+3. If checks are red on an existing codebase, offer to file one `engineering` ticket per failing check in `work/` (for example "Fix existing lint errors", pointing at `/spkstack:no-comments` for comments), as a second `work:` commit, on a yes.
 
-Never merge.
-
-## 6. Report
+## 7. Report
 
 Tell the user, briefly:
 
-- The PR URL, and whether it is ready or a draft and why.
-- What the section holds, and which tooling was added or proposed and declined.
-- Any check that fails, with the command that shows it.
-- Next: review and merge the PR. Re-run `/spkstack:setup` to change the section later.
+- The pushed commit, and whether every check is green.
+- What the section holds, which tooling was added or proposed and declined, and what `work/verify.md` still has as `TODO`.
+- Any check that fails, with the command that shows it, and any ticket filed for it.
+- Next: re-run `/spkstack:setup` to change the section later. `/spkstack:idea-to-tickets` to plan work.

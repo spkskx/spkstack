@@ -1,6 +1,6 @@
 # Rust profile
 
-For a repo with `Cargo.toml` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 5 plan; nothing is written before that approval, except the answers to the questions this profile asks.
+For a repo with `Cargo.toml` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 6 plan; nothing is written before that approval, except the answers to the questions this profile asks.
 
 Tested with Rust 1.99 stable, clippy 0.1.99, and rustfmt 1.10.
 
@@ -33,13 +33,12 @@ Use rustfmt's defaults. Do not write `rustfmt.toml`. If the repo has one, keep i
 
 ## CI
 
-If a workflow under `.github/workflows/` already runs some of these on `pull_request`, add only the missing steps to that job and show the diff. Otherwise write `.github/workflows/spkstack-checks.yml`:
+If a workflow under `.github/workflows/` already runs some of these on a push to the base branch, add only the missing steps to that job and show the diff. Otherwise write `.github/workflows/spkstack-checks.yml`:
 
 ```yaml
 name: checks
 
 on:
-  pull_request:
   push:
     branches: [<base>]
 
@@ -72,4 +71,4 @@ cargo fmt --all --check && cargo clippy --all-targets --all-features -- -D warni
 
 ## Run
 
-Run each command in `### Checks`. If `cargo fmt --all --check` fails, run `cargo fmt --all` only if the user says yes: it can touch every file. On an existing codebase red clippy is expected: report it, do not fix the code in this PR.
+Run each command in `### Checks`. If `cargo fmt --all --check` fails, run `cargo fmt --all` only if the user says yes: it can touch every file. On an existing codebase red clippy is expected: report it, do not fix the code in the setup commit.
