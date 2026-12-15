@@ -1,19 +1,17 @@
 ---
 name: review
-description: Review a GitHub pull request against the acceptance criteria of the ticket it closes, flag work outside the ticket's scope and tests that would pass with the behavior broken, and post one review comment. Use when the user wants to review a PR, check a PR against its ticket, see if a PR does what the issue asked, check a PR's tests for tautological tests, or check the PRs that /spkstack:next opened.
-argument-hint: "[pr-number-or-url] [--unattended]"
-compatibility: Requires git and the GitHub CLI (gh). Run from a local clone of a GitHub repository, or pass a PR URL.
+description: Review a ticket's commits against its acceptance criteria and evidence, flag work outside its scope and tests that would pass with the behavior broken, and report one review table. Use when the user wants to review a ticket's work, check a build against its ticket, see if the commits do what the ticket asked, check tests for tautological tests, or check what /spkstack:next or /spkstack:autopilot pushed.
+argument-hint: "[W<id>] [--unattended]"
+compatibility: Requires git. Run from the main checkout or the ticket's worktree.
 ---
 
 # review
 
-Check one pull request against the ticket it closes: does it meet each acceptance criterion, does it stay in scope, and can its tests fail? Post the result as one PR comment. GitHub only, via `gh`.
+Check one ticket's commits against the ticket: does each acceptance criterion hold, is the evidence there and convincing, does the change stay in scope, and can its tests fail? Report one table. Work is tracked in the repo's `work/` folder, never in GitHub issues or pull requests.
 
-Tickets and epics follow the spkstack ticket contract: `../../docs/ticket-contract.md`, relative to this skill's base directory. Read it once at the start. PRs whose ticket does not follow it can still be reviewed, as long as the ticket has checkable criteria.
+Read the spkstack ticket contract once at the start: `../../docs/ticket-contract.md`, relative to this skill's base directory. Tests are judged against `../../docs/tautological-tests.md` (same base): its two-edit check and its list of common causes. Read it once at the start. Do not restate it in the table; name the cause. Findings a check could catch next time are named as `../../docs/constraints.md` (same base) describes.
 
-Tests are judged against `../../docs/tautological-tests.md` (same base): its two-edit check and its list of common causes. Read it once at the start. Do not restate it in the comment; name the cause and link the doc.
-
-PR argument (may be empty): $ARGUMENTS
+Ticket argument (may be empty): $ARGUMENTS
 
 - If `--unattended` is present, run in unattended mode (below).
 
@@ -21,107 +19,87 @@ This is a ticket review, not a code review. For bugs and security, suggest `/cod
 
 ## Hard limits
 
-- Read-only except for one PR comment, posted only after the user says yes (or without asking when `--unattended` is set).
-- Do not approve, request changes, merge, close, push, or edit the PR, the ticket, or the epic.
-- Do not check out the PR branch or change the working tree.
-- Do not hunt for bugs or style issues. Judge the criteria, the scope, and whether the PR's tests can fail.
-- Do not rewrite or suggest replacement tests. Name the problem; fixing it is the author's job.
-- Every verdict cites evidence: a file and line, a test, or a command and its output. No evidence means `unclear`, not `met`.
+- Read-only. The one exception: in an attended run, after the user says yes, write the table into the ticket's Review section (step 5).
+- Do not change code, rebase, or check anything out. Commit and push only as step 5 allows.
+- Do not hunt for bugs or style issues. Judge the criteria, the evidence, the scope, and whether the tests can fail.
+- Do not rewrite or suggest replacement tests. Name the problem; fixing it is the builder's job.
+- Every verdict cites evidence: a file and line, a test, a file under `work/evidence/<id>/`, or a command and its output. No evidence means `unclear`, not `met`.
 - Write concisely. No em dashes. No emoji.
 
 ## Unattended mode
 
-For another skill that runs this one without a user in the loop, such as `/spkstack:autopilot`. Follow the contract's Unattended runs section: it needs a PR number or URL, never asks the user anything, skips the confirmation step in step 5 and posts the one comment directly, and makes the last line of output `review: pass` or `review: fail <n> not met` (unclear criteria and a not-met Preview row count as not met). Without `--unattended`, ignore this section.
+For another skill that runs this one without a user in the loop, such as `/spkstack:ticket-to-main`, `/spkstack:next`, or `/spkstack:autopilot`, always from an agent that did not write the code. Follow the contract's review subsection under Unattended runs: it needs a ticket id, never asks, writes nothing, prints the table, and makes the last line `review: pass` or `review: fail <n> not met`. Without `--unattended`, ignore this section.
 
-## 1. Find the PR
+## 1. Find the ticket and the commits
 
-1. The repo: from a PR URL if given, otherwise `origin` in the current checkout (parse `owner/repo`). `gh auth status` must succeed.
-2. The PR:
-   - A number or URL was given: use it.
-   - None: `gh pr view --json number` for the current branch. If there is none, list open PRs (`gh pr list --json number,title,headRefName`) and ask which.
-3. `gh pr view <P> --json number,title,url,state,isDraft,body,headRefName,baseRefName,files,closingIssuesReferences`.
+1. The ticket: the id given (`W12`, `12`, or `#12`). None given: in a ticket's worktree, the ticket whose id the worktree path ends with; otherwise ask which.
+2. Read the ticket file from the working tree when you are in its worktree, else from `origin/<base>`. Take its Acceptance criteria, Evidence, Out of scope, Adjustments, and Log. If it has no acceptance criteria, stop and say the ticket cannot be reviewed this way; suggest `/code-review`.
+3. The epic: the ticket's `epic`. Read its Out of scope and its Tickets list, so work that belongs to a sibling ticket can be named.
+4. The commits:
+   - In a worktree with commits not on `origin/<base>`: `git log origin/<base>..HEAD` and `git diff origin/<base>...HEAD`.
+   - Otherwise (a `done` ticket): the commits on `origin/<base>` whose message starts `W<id>:` (`git log origin/<base> --grep '^W<id>:' --format=%H`). Diff each against its parent.
+   - No commits found: stop and say so.
 
-## 2. Find the ticket and the epic
+## 2. Read the change
 
-1. The ticket: the PR's `closingIssuesReferences`. If empty, a `Closes`, `Fixes`, or `Resolves #N` line in the PR body. If there is still none, or more than one, stop and say so: name the candidates and ask which.
-2. `gh issue view <N> --json number,title,body,labels,url`. Take its Acceptance criteria and Out of scope sections. If it has no acceptance criteria, stop and say the ticket cannot be reviewed this way; suggest `/code-review`.
-3. The epic: the ticket's `Epic: #<E>` line. If present, `gh issue view <E>` and take its Out of scope section and its Tickets list (so work that belongs to a sibling ticket can be named).
+- The full diff. For a large diff, start from the file list and read the parts each criterion needs. When a criterion depends on code the change did not touch, read it at the reviewed head.
+- Every test the diff adds or changes: the file and the test name (`it`, `test`, `def test_`, `#[test]`, `func Test`, and similar), and the code under test.
+- The files under `work/evidence/<id>/` and the Log lines that name evidence or say why it could not be captured.
 
-## 3. Read the change
-
-- `gh pr diff <P>` for the full diff. For a large diff, start from `files` and read the parts each criterion needs.
-- When the diff is not enough (a criterion depends on code the PR did not touch), read those files at the PR head: `gh api repos/OWNER/REPO/contents/<path>?ref=<headRefName>`.
-- List every test the diff adds or changes: the file and the test name (`it`, `test`, `def test_`, `#[test]`, `func Test`, and similar). For each, read the code under test too, from the diff or at the PR head.
-- Read the PR body's "How verified" section and `gh pr checks <P>`. Claims there count as evidence only when they name a command and its result.
-
-## 4. Judge
+## 3. Judge
 
 For each acceptance criterion, in the ticket's order, give one verdict:
 
-- **met**: the diff or a named check shows it. Cite it.
+- **met**: the diff, a test, or the evidence shows it. Cite it.
 - **not met**: the diff contradicts it or leaves it out. Say what is missing.
-- **unclear**: it cannot be shown from the diff and checks (for example, it needs a live run). Say what would show it.
+- **unclear**: it cannot be shown from the diff, the tests, and the evidence. Say what would show it.
 
-Then the Preview row. When the diff changes what a user sees or how they move through the app (screens, styles, copy shown in the UI, navigation, flows), add one more row after the criteria, named `Preview`:
+Then one row named `Evidence`:
 
-- **met**: the PR body has the contract's `## Preview` section with images, or with a stated reason there are none (no capture tool, no way to run the app). Cite the section.
-- **not met**: the section is missing, says `N/A`, or is empty.
+- **met**: every item in the ticket's Evidence section is captured (a file under `work/evidence/<id>/`, or a Log line with the command and its output), and it shows what the item says. A `bug` ticket shows the bug before and gone after. A change to what users see has a screenshot or GIF.
+- **not met**: an item is missing, shows something else, or is a placeholder.
+- **unclear**: the Log gives a reason it could not be captured. Say whether the reason holds and what would settle it.
 
-Do not judge how good the images are. When the diff changes nothing a user sees, there is no Preview row. The row counts like a criterion in the result line and in `review: fail <n> not met`.
+Then one row named `Adjustments`, only when the ticket has any: `met` when every line is ticked with a commit or a reason, else `not met`.
 
 Then check scope:
 
 - Changes that serve no criterion or the ticket's goal.
-- Changes that hit the ticket's or the epic's Out of scope, or that belong to a sibling ticket in the epic's Tickets list (name it).
-- Version bumps, README entries, and similar housekeeping the repo's CLAUDE.md or contributing docs require are in scope.
+- Changes that hit the ticket's or the epic's Out of scope, or that belong to a sibling ticket (name it).
+- Version bumps, `work/` updates, `work/verify.md` rows, and housekeeping the repo's `CLAUDE.md` requires are in scope.
+- A copied suppression, workaround, or commented-out code: name it.
 
-Then check each test from step 3 with the doc's first edit: break the behavior the test name claims (a wrong value, a skipped effect, an effect done twice). Would the test still pass?
+Then check each test from step 2 with the doc's first edit: break the behavior the test name claims (a wrong value, a skipped effect, an effect done twice). Would the test still pass?
 
-- **Yes**: flag it. Name the file, the test, the cause from the doc's list, and the edit that would leave it green, for example `total() returns 0` or `charge() is never called`.
+- **Yes**: flag it. Name the file, the test, the cause from the doc's list, and the edit that would leave it green.
 - **No, or it depends on code you cannot see**: do not flag it. Flag only what you can show.
 
-Also flag a test that fails the doc's second edit (pinned to internals) only when the cause is plain from the diff, such as an assertion on a private helper's call. List tests with no finding as a count, not one by one.
+Flag a test that fails the doc's second edit (pinned to internals) only when the cause is plain from the diff. List tests with no finding as a count.
 
-## 5. Post
+For each finding a lint rule, a type, or a test could catch next time, add `(could be a check)` after it.
 
-Without `--unattended`, show the review to the user in this shape, then ask whether to post it. With `--unattended`, skip asking and post it directly:
+## 4. The table
 
 ```markdown
-## review
+## Review
 
-Ticket: #<N> <title>
+Ticket: W<id> <title>. Reviewed: <short sha of the head> (<n> commits)
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
 | <criterion, shortened> | met | `path/to/file:42` |
 | ... | not met | <what is missing> |
-| Preview | met | `## Preview` in the PR body |
+| Evidence | met | `work/evidence/<id>/after-signed-in.png` |
 
 Scope: <in scope, or each change outside it and why>
 
-### Tautological tests
-
-Checked against [tautological-tests.md](https://github.com/spkskx/spkstack/blob/main/docs/tautological-tests.md): <N> tests added or changed.
-
-| Test | Cause | Still passes when |
-|---|---|---|
-| `path/to/file.test.ts` > `adds tax` | expected value computed by the code under test | `total()` returns any number |
-
-<or: None found.>
+Tautological tests: <N> tests added or changed. <None found, or one line each: `file` > `test`: cause; still passes when ...>
 
 Result: <all met | N not met | N unclear>, <N tautological tests | no tautological tests>. For bugs and security, run `/code-review`.
 ```
 
-On yes (or when `--unattended` is set), write it to a temp file (`mktemp`) and run `gh pr comment <P> --body-file <file>`. Post one comment per run. If posting fails, show the error and do not retry.
+## 5. Report
 
-## 6. Report
+Attended: show the table, then ask whether to write it into the ticket's Review section. On yes: in the ticket's worktree, replace the section and commit it there as `work: W<id> review` (not pushed). For a `done` ticket (no worktree), write it in the main checkout only if it is clean and on the base branch, commit `work: W<id> review`, and push it (no gate: it touches only `work/`). With `not met` rows on a `done` ticket, suggest a new ticket for the gap. With `not met` rows on a parked ticket, suggest `/spkstack:ship W<id>`.
 
-Tell the user, briefly:
-
-- The PR URL and the ticket it was checked against.
-- The result line, and each `not met` or `unclear` criterion, the Preview row included.
-- Any scope findings.
-- Each tautological test flagged, with its cause.
-- Whether the comment was posted (with its URL).
-
-With `--unattended`, make the very last line of output `review: pass` (when every criterion, and the Preview row if there is one, is `met`) or `review: fail <n> not met` (where `<n>` is the count of `not met` plus `unclear` rows, the Preview row included).
+Unattended: print the table, then make the very last line of output `review: pass` (every row `met`) or `review: fail <n> not met` (where `<n>` counts the `not met` and `unclear` rows, the Evidence and Adjustments rows included).
