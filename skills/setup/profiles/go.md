@@ -1,6 +1,6 @@
 # Go profile
 
-For a repo with `go.mod` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 6 plan; nothing is written before that approval, except the answers to the questions this profile asks.
+For a repo with `go.mod` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 7 plan; nothing is written before that approval, except the answers to the questions this profile asks.
 
 Tested with Go 1.26 and golangci-lint 2.15. The config is golangci-lint v2 format (`version: "2"`); v1 configs do not load in v2.
 

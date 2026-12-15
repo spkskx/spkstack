@@ -6,33 +6,32 @@ Inspired by [pstack](https://github.com/cursor/plugins/tree/main/pstack) and [gs
 
 ## The loop
 
+Start a session with `/spkstack:spkmode` and say what you want. It picks the skill.
+
 ```
-idea          --/spkstack:idea-to-tickets-->  work/ files (epic + tickets) pushed to main
-a ticket      --/spkstack:ticket-to-main--->  built in a worktree, evidence captured, reviewed, pushed to main
-an epic       --/spkstack:next------------->  every ticket that can start now, one pass
-              --/spkstack:autopilot-------->  every ticket built, reviewed, and pushed, until the epic is clear
-a ticket      --/spkstack:review----------->  one table: each acceptance criterion and the evidence met, not met, or unclear
-parked work   --/spkstack:ship------------->  rebased, checks green, review and adjustments met, pushed
-a run         --/spkstack:retro------------>  lessons filed as tickets, each as high up the pyramid as it goes
-a repo        --/spkstack:setup------------>  one commit on main: CLAUDE.md rules, formatter, linter, CI, work/verify.md
+a repo        --/spkstack:setup--------------->  one commit on main: CLAUDE.md rules, models per kind of work, formatter, linter, CI, work/verify.md
+idea          --/spkstack:plan-implementation->  work/ files (epic + tickets) pushed to main
+planned work  --/spkstack:implement-todo------>  every ticket built, reviewed, fixed, and pushed to main
+idea          --/spkstack:implement-idea------>  both of the above in a row
+a ticket      --/spkstack:review-------------->  one table: each criterion, the evidence, and comments met, not met, or unclear
+a session     --/spkstack:develop-skill------->  new or updated skills for this project, installed to its AI tools
+a session     --/spkstack:retro--------------->  tickets that improve spkmode and the spkstack skills
 ```
 
 No GitHub issues, no branches, no pull requests. Work is tracked as files in each repo's `work/` folder, builds happen in detached worktrees under `../<repo>-worktrees/`, and each ticket lands as commits pushed straight to the base branch once its push gate passes: the repo's checks, a review by an agent that did not write it, the evidence its ticket names, and no `hold`.
 
-| Skill | What it does |
+| Skill | When to use it |
 |---|---|
-| [`/spkstack:idea-to-tickets`](skills/idea-to-tickets/SKILL.md) | Grills you on the idea until every decision that shapes the tickets is made, agrees an MVP cut, then writes an epic file that holds the spec and ordered ticket files to `work/`, each with the evidence that will prove it done, and pushes them to main in one commit. |
-| [`/spkstack:ticket-to-main`](skills/ticket-to-main/SKILL.md) | Picks the top eligible ticket (or the one you name), plans it from the codebase's own examples and `work/verify.md`, builds it in its own worktree, captures the evidence, has a fresh agent review it, and pushes it to main. Grills you first when the ticket is ambiguous or `needs-info`, and writes the answers back to the ticket. Was `ticket-to-pr`. |
-| [`/spkstack:next`](skills/next/SKILL.md) | Runs ticket-to-main on every ticket of an epic that can start now, one at a time, after one approval, reviews each in a fresh subagent, and pushes the ones that pass. A ticket that fails its gate stays parked in its worktree for `ship`. Appends the pass report to the epic's Log. |
-| [`/spkstack:autopilot`](skills/autopilot/SKILL.md) | Clears an epic's tickets (or a list of ticket ids) to pushed after one approval: builds each in a subagent inside its own worktree, at most 3 unpushed at once, reviews each in a fresh subagent, fixes failed gates through `ship` (no cap on rounds), pushes each once its push gate passes, then builds the tickets that waited on it. Fixes a red base branch first. A `needs-info` ticket is grilled in the main session while the run goes on. Mid-run, a change typed in chat becomes an adjustment on the ticket, and `hold W12` / `unhold W12` sets its `hold`. |
-| [`/spkstack:review`](skills/review/SKILL.md) | Checks a ticket's commits against its acceptance criteria and evidence, flags work outside its scope and tests that would pass with the behavior broken ([`docs/tautological-tests.md`](docs/tautological-tests.md)), and marks findings that could become a check. Reports one table. For bugs, use `/code-review`. |
-| [`/spkstack:ship`](skills/ship/SKILL.md) | One pass over parked tickets after one approval: rebases each on the base branch, fixes red checks, meets the criteria a failed review left, makes unticked adjustments, captures missing evidence, then has a fresh agent review it and pushes it. `--base` fixes a red base branch. `W<id> --unattended` works one ticket with no questions, for autopilot. Never force-pushes. |
-| [`/spkstack:retro`](skills/retro/SKILL.md) | Gathers lessons from a run and files each as a ticket in `work/`, on the project or on spkstack, placed as high up the pyramid in [`docs/constraints.md`](docs/constraints.md) as it can go: an API change, a lint or test, a verification step, or last, a line of prose. Also proposes prose to prune. Edits nothing but ticket files. |
-| [`/spkstack:setup`](skills/setup/SKILL.md) | Sets up a repo for deterministic AI development: writes a `## spkstack` section into its `CLAUDE.md` with the no-comments and no-tautological-tests rules and the work rules, adds the language's formatter, strictest linter, and CI (JS/TS: oxlint, oxfmt, `tsc`, hollow-test lint rules, a lint check for comments outside the keep list, StrykerJS mutation testing on changed files; Go: gofmt, go vet, golangci-lint; Rust: rustfmt, clippy pedantic; Python: uv, ruff with all rules, Pyright strict; empty repos: a minimal TypeScript skeleton first), starts `work/` with a `verify.md` map of how to run and drive the app, and pushes it all as one commit after one approval. Re-runnable. |
-| [`/spkstack:no-comments`](skills/no-comments/SKILL.md) | Deletes comments outside the keep list in [`docs/no-comments.md`](docs/no-comments.md) from a diff, in a fresh subagent that did not write the code, and offers to turn "do not remove" style comments into a type, test, or lint. Never commits. |
-| [`/spkstack:help`](skills/help/SKILL.md) | Says which skill fits a task and the exact command to type, from the skills actually installed. Points to `/code-review` or `/security-review` when those fit better. |
+| [`/spkstack:spkmode`](skills/spkmode/SKILL.md) | At the start of a session. The rest of the session runs in spkstack mode: it reads the repo, picks and runs the right skill for each request, and keeps notes on what could go better, for `develop-skill` and `retro`. |
+| [`/spkstack:setup`](skills/setup/SKILL.md) | Once per repo, or to change its rules or models. Writes a `## spkstack` section into `CLAUDE.md` with the no-comments and no-tautological-tests rules, the checks, and which model and reasoning level runs each kind of work (analysing, researching, scoping, scouting, implementing, reviewing, test/QA, retro). Adds the language's formatter, strictest linter, and CI (JS/TS: oxlint, oxfmt, `tsc`, hollow-test lint rules, a lint check for comments, StrykerJS mutation testing on changed files; Go: gofmt, go vet, golangci-lint; Rust: rustfmt, clippy pedantic; Python: uv, ruff with all rules, Pyright strict; empty repos: a minimal TypeScript skeleton first), starts `work/` with a `verify.md` map, and pushes it all as one commit after one approval. |
+| [`/spkstack:plan-implementation`](skills/plan-implementation/SKILL.md) | You have an idea and want it planned before anything is built. Grills you until every decision that shapes the tickets is made, agrees an MVP cut, then writes an epic file (the spec) and ordered ticket files to `work/`, each with the evidence that will prove it done, and pushes them to main. Was `idea-to-tickets`. |
+| [`/spkstack:implement-todo`](skills/implement-todo/SKILL.md) | Tickets are planned and you want them built. After one approval, builds each in its own worktree, has a fresh agent review it, fixes what fails (no cap on rounds), and pushes each to main once its gate passes, then builds the tickets that waited on it. Picks up parked tickets, fixes a red main first, and asks a `needs-info` ticket's questions while the rest are built. Mid-run, a change typed in chat becomes an adjustment, and `hold W12` / `unhold W12` holds a push. Replaces `ticket-to-main`, `next`, `autopilot`, and `ship`. |
+| [`/spkstack:implement-idea`](skills/implement-idea/SKILL.md) | You have an idea or a fix and want it built now. Runs `plan-implementation` then `implement-todo` with one approval, skipping none of their steps. |
+| [`/spkstack:review`](skills/review/SKILL.md) | You want a ticket's work checked. Judges its commits against the acceptance criteria and evidence, flags work outside its scope, tests that would pass with the behavior broken ([`docs/tautological-tests.md`](docs/tautological-tests.md)), and comments outside the keep list ([`docs/no-comments.md`](docs/no-comments.md)). Reports one table. For bugs, use `/code-review`. |
+| [`/spkstack:develop-skill`](skills/develop-skill/SKILL.md) | After a piece of work. Finds what was done by hand or corrected, and turns it into a new or updated skill installed where the project's AI tools read it (Claude Code, Codex, and others), a ticket for a check or code change, or a workflow rule for spkmode in this project. |
+| [`/spkstack:retro`](skills/retro/SKILL.md) | After a session in spkmode. Files tickets in spkstack's own `work/` that improve spkmode's routing and the spkstack skills, each placed as high up the pyramid in [`docs/constraints.md`](docs/constraints.md) as it goes. |
 
-The skills agree on one format: [`docs/ticket-contract.md`](docs/ticket-contract.md) (the `work/` folder, ticket and epic files, statuses, sizing, eligibility, worktrees, commits, the push gate, evidence and `work/verify.md`, adjustments, unattended runs). Where a correction should live, and how prose rules get pruned, is in [`docs/constraints.md`](docs/constraints.md), after xAI's [Reinvent the SDLC around superintelligence](https://grok.com/news/reinvent-the-sdlc-around-superintelligence): the codebase is the agents' memory, so a lesson becomes an API change, a check, or a verification step before it becomes a line of prose. The rules `/spkstack:setup` writes into a repo are defined once in [`docs/no-comments.md`](docs/no-comments.md) and [`docs/tautological-tests.md`](docs/tautological-tests.md). When an idea or a ticket needs your decisions, they interview you the same way: [`docs/grilling.md`](docs/grilling.md), derived from Matt Pocock's [grilling skill](https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling).
+The skills agree on one format: [`docs/ticket-contract.md`](docs/ticket-contract.md) (the `work/` folder, ticket and epic files, statuses, sizing, eligibility, worktrees, commits, the push gate, evidence and `work/verify.md`, adjustments, unattended runs). How a subagent builds or fixes one ticket is in [`docs/build-ticket.md`](docs/build-ticket.md) and [`docs/fix-ticket.md`](docs/fix-ticket.md), and which model runs each kind of work in [`docs/models.md`](docs/models.md). Where a correction should live, and how prose rules get pruned, is in [`docs/constraints.md`](docs/constraints.md), after xAI's [Reinvent the SDLC around superintelligence](https://grok.com/news/reinvent-the-sdlc-around-superintelligence): the codebase is the agents' memory, so a lesson becomes an API change, a check, or a verification step before it becomes a line of prose. The rules `/spkstack:setup` writes into a repo are defined once in [`docs/no-comments.md`](docs/no-comments.md) and [`docs/tautological-tests.md`](docs/tautological-tests.md). When an idea or a ticket needs your decisions, they interview you the same way: [`docs/grilling.md`](docs/grilling.md), derived from Matt Pocock's [grilling skill](https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling).
 
 ## Install
 
@@ -54,20 +53,16 @@ All skills need `git` and a repo with an `origin` remote you can push to. The Gi
 ## Usage
 
 ```
-/spkstack:idea-to-tickets a habit tracker that pings me on Telegram when I skip a day
-/spkstack:ticket-to-main
-/spkstack:ticket-to-main W14
-/spkstack:next
-/spkstack:next W12
-/spkstack:autopilot W12
-/spkstack:autopilot W13 W14
-/spkstack:review W14
-/spkstack:ship W12
-/spkstack:ship --base
-/spkstack:retro W12
+/spkstack:spkmode
 /spkstack:setup
-/spkstack:no-comments
-/spkstack:help I have an app idea
+/spkstack:plan-implementation a habit tracker that pings me on Telegram when I skip a day
+/spkstack:implement-todo
+/spkstack:implement-todo W12
+/spkstack:implement-todo W13 W14
+/spkstack:implement-idea add a dark mode toggle to settings
+/spkstack:review W14
+/spkstack:develop-skill
+/spkstack:retro
 ```
 
 ## Roadmap

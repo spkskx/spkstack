@@ -1,24 +1,24 @@
 ---
 name: setup
-description: Set up a repo for deterministic AI development. Writes a spkstack section into the repo's CLAUDE.md (no comments, no tautological tests), proposes the language's formatter and strictest linter with CI, starts the work/ folder and its verify map, and lands it all as one commit pushed to main after one approval. Use when the user says set up this repo, setup spkstack, add spkstack rules, add my taste rules to CLAUDE.md, or wants strict lint and format checks in a new or existing repo.
+description: Set up a repo for deterministic AI development. Writes a spkstack section into the repo's CLAUDE.md (no comments, no tautological tests), asks which model and reasoning level runs each kind of work, proposes the language's formatter and strictest linter with CI, starts the work/ folder and its verify map, and lands it all as one commit pushed to main after one approval. Use when the user says set up this repo, setup spkstack, add spkstack rules, pick models for the work, add my taste rules to CLAUDE.md, or wants strict lint and format checks in a new or existing repo.
 argument-hint: "(no arguments)"
 compatibility: Requires git. Run from the root of the main checkout of a git repository with an origin remote.
 ---
 
 # setup
 
-Give a repo the checks and rules that make AI-written code match the user's taste, so results depend on checks that fail, not on an agent remembering preferences: the strong end of `../../docs/constraints.md`'s pyramid. Writes one `## spkstack` section into the repo's `CLAUDE.md`, language tooling when a profile exists, and the start of `work/` (its README and the `verify.md` map that tells agents how to run the app and capture evidence), as one commit pushed to the base branch. No branches or pull requests. Re-runnable: it owns only its own section and never duplicates it.
+Give a repo the checks and rules that make AI-written code match the user's taste, so results depend on checks that fail, not on an agent remembering preferences: the strong end of `../../docs/constraints.md`'s pyramid. Writes one `## spkstack` section into the repo's `CLAUDE.md` (the rules, the checks, and which model runs each kind of work), language tooling when a profile exists, and the start of `work/` (its README and the `verify.md` map that tells agents how to run the app and capture evidence), as one commit pushed to the base branch. No branches or pull requests. Re-runnable: it owns only its own section and never duplicates it.
 
 The rules it writes are defined once, relative to this skill's base directory:
 
 - `../../docs/no-comments.md`
 - `../../docs/tautological-tests.md`
 
-Read both at the start of a run and take each file's `## Rule block` as written.
+Read both at the start of a run and take each file's `## Rule block` as written. Step 5 follows `../../docs/models.md`.
 
 ## Hard limits
 
-- Do nothing outward-facing (commit, push) before the user approves the planned changes in step 6.
+- Do nothing outward-facing (commit, push) before the user approves the planned changes in step 7.
 - Do not create branches or pull requests. Do not force-push.
 - In `CLAUDE.md`, change only the `## spkstack` section. Leave every other line as it is.
 - Do not write tooling config, scripts, or CI for a language with no profile until the user says yes to the proposal in step 4.
@@ -33,7 +33,7 @@ Run from the repository root.
 2. `git status` is clean. If not, stop and say so. Do not stash, commit, or discard.
 3. The base branch: `git symbolic-ref --short refs/remotes/origin/HEAD` (strip `origin/`). Then `git fetch origin`.
 4. The current branch is the base branch, and it is not ahead of or diverged from `origin/<base>`. If it is only behind, `git pull --ff-only`. Otherwise stop and say so.
-5. If the base branch does not exist on the remote (empty repo, no commits), the setup commit is the first commit on it: say so in the step 6 plan.
+5. If the base branch does not exist on the remote (empty repo, no commits), the setup commit is the first commit on it: say so in the step 7 plan.
 
 If any check fails, stop and say which.
 
@@ -61,7 +61,7 @@ From the repository root, without changing anything:
 
 If the section exists, show it and ask once:
 
-- **Reconfigure**: build it fresh as below and replace the old one. Drop an old `autopilot wait: <minutes>` line: autopilot no longer waits before a merge.
+- **Reconfigure**: build it fresh as below and replace the old one. Drop an old `autopilot wait: <minutes>` line: it is no longer used.
 - **Edit**: ask what to change, and apply only that to the current section.
 - **Keep**: leave it as it is. Go on to step 4 for tooling only. If there is no tooling to add either, stop: nothing to do.
 
@@ -80,30 +80,43 @@ Written by `/spkstack:setup`. Re-run it to change this section.
 
 Run before every push: <the commands from step 4, for example `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test`>
 
+### Models
+
+<the table from step 5>
+
 ### Work
 
 Work is tracked in `work/` as described in the [spkstack ticket contract](https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md). No GitHub issues or pull requests: commit on top of `origin/<base>` and push to `<base>` once the checks pass. Before changing a feature, read `work/verify.md` to run the app and capture evidence, and update its row when the way to reach the feature changes.
 ```
 
-Leave out `### Checks` when step 4 adds no commands and the repo has none.
+Leave out `### Checks` when step 4 adds no commands and the repo has none. Keep an existing `### Workflow` subsection unchanged: `/spkstack:develop-skill` owns it.
 
 Placement: replace the old section in place. With no section, append it to the end of `CLAUDE.md`. With no `CLAUDE.md`, create it with `# <repo name>` and the section.
 
 ## 4. Tooling
 
 - **A profile exists** for the language: follow it. A profile lists the tools, the config files to write, the manifest scripts to add, the CI workflow, and the commands for `### Checks`. Where it conflicts with tooling the repo already has, it says what to do; if it does not, ask.
-- **No profile**: propose the language's standard formatter and its strictest widely used linter, with the config files, scripts, and CI step you would add. Ask once. On yes, include them in the plan for step 6. On no, write the `CLAUDE.md` section only.
+- **No profile**: propose the language's standard formatter and its strictest widely used linter, with the config files, scripts, and CI step you would add. Ask once. On yes, include them in the plan for step 7. On no, write the `CLAUDE.md` section only.
 - **Empty repo, skeleton chosen**: follow `profiles/typescript-skeleton.md`, then `profiles/typescript.md` on the result.
 - **Empty repo, section only, or monorepo**: no tooling.
 
 When the repo already runs checks, reuse its commands in `### Checks` instead of inventing new ones.
 
-## 5. Work folder
+## 5. Models
+
+Ask which model and reasoning level runs each kind of work, as `../../docs/models.md` describes. Skills read the answer to start their subagents.
+
+1. Find the models and effort levels the user's agent tool offers. In Claude Code, they are the values of the Agent tool's `model` and `effort` options. If you cannot tell, ask the user to name them.
+2. Propose the starting table from `models.md`'s tiers, mapped to those names. With an existing `### Models` table, propose that instead.
+3. Ask once, with AskUserQuestion where available: one question per kind (analysing, researching, scoping, scouting, implementing, reviewing, test/QA, retro), up to four per call, the proposed model and effort first and marked `(Recommended)`, then the other models. Without it, show the table and ask the user to accept it or name the rows to change.
+4. Put the answer in the section under `### Models`, in `models.md`'s format. `default` leaves a value unset.
+
+## 6. Work folder
 
 - No `work/README.md`: write one paragraph saying this folder tracks the repo's work as files, with a link to the ticket contract (`https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md`).
 - No `work/verify.md`: write it in the contract's Evidence format from step 2.5: Run, Drive, an empty Features table, and Limits. Write `TODO` for what step 2.5 could not find. An existing one is left as it is.
 
-## 6. Approve, commit, and push
+## 7. Approve, commit, and push
 
 Show the plan:
 
@@ -116,13 +129,14 @@ On yes:
 
 1. Write the files. Run every command that `### Checks` lists, and the install step first if tooling was added. A red check from the new tooling is expected on an existing codebase: do not fix the codebase in this commit. Note which checks fail.
 2. Commit. `git fetch origin`; if `origin/<base>` moved, `git pull --rebase`. Then `git push origin <base>`. If the push is rejected twice, stop and report the local commit.
-3. If checks are red on an existing codebase, offer to file one `engineering` ticket per failing check in `work/` (for example "Fix existing lint errors", pointing at `/spkstack:no-comments` for comments), as a second `work:` commit, on a yes.
+3. If checks are red on an existing codebase, offer to file one `engineering` ticket per failing check in `work/` (for example "Fix existing lint errors", or "Remove comments outside the keep list"), as a second `work:` commit, on a yes.
 
-## 7. Report
+## 8. Report
 
 Tell the user, briefly:
 
 - The pushed commit, and whether every check is green.
 - What the section holds, which tooling was added or proposed and declined, and what `work/verify.md` still has as `TODO`.
 - Any check that fails, with the command that shows it, and any ticket filed for it.
-- Next: re-run `/spkstack:setup` to change the section later. `/spkstack:idea-to-tickets` to plan work.
+- The models table.
+- Next: `/spkstack:spkmode` to work in the repo. Re-run `/spkstack:setup` to change the section or the models later.

@@ -8,7 +8,7 @@
     {
       "name": "spkstack",
       "source": "./",
-      "description": "A personal AI stack for building software: turn an idea into tickets tracked in the repo, then build, review, and push each ticket to main."
+      "description": "A personal AI stack for building software: spkmode picks the skill: plan an idea into tickets in the repo, build, review, and push them to main, and turn each session's lessons into better skills."
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Rust profile
 
-For a repo with `Cargo.toml` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 6 plan; nothing is written before that approval, except the answers to the questions this profile asks.
+For a repo with `Cargo.toml` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 7 plan; nothing is written before that approval, except the answers to the questions this profile asks.
 
 Tested with Rust 1.99 stable, clippy 0.1.99, and rustfmt 1.10.
 

@@ -1,0 +1,72 @@
+---
+name: spkmode
+description: Turn the rest of the session into spkstack mode. Reads the repo's state, then for every request picks and runs the right spkstack skill (setup, plan-implementation, implement-idea, implement-todo, review, develop-skill, retro) or just answers, follows the project's rules and models, and keeps notes so the project's workflow and spkstack itself get better. Use at the start of a working session, or when the user says spkmode, spk mode, work in this repo the spkstack way, or which skill should I use.
+argument-hint: "[what you want to do]"
+compatibility: Requires git and subagents. Run from the main checkout of a git repository with an origin remote.
+---
+
+# spkmode
+
+From now until the user says `spkmode off`, every request in this session goes through this skill's routing. The user talks about what they want; spkmode picks the skill, runs it, and keeps track of what could have gone better. It adds no steps of its own: every approval, grilling, review, and push gate is the one the picked skill already has.
+
+All paths here are relative to this skill's base directory. The skills are the folders in `../`. The formats they share are in `../../docs/`: read `../../docs/ticket-contract.md` and `../../docs/models.md` at the start.
+
+First request (may be empty): $ARGUMENTS
+
+## Hard limits
+
+- Run one spkstack skill at a time, and only through the Skill tool, so its own steps and approvals hold. Never skip or merge a skill's approval, and never answer one for the user.
+- Do not change code outside a skill's run, except a change the user asks for that is not worth a ticket (a typo, a question about code). Say so when you do.
+- Keep the session notes (step 4) in the conversation only. They are written to the repo only by `develop-skill` and `retro`, after the user approves.
+- Write concisely. No em dashes. No emoji.
+
+## 1. Read the repo
+
+1. `git rev-parse --show-toplevel`, `origin`, the base branch, `git fetch origin`. Not a git repo: say spkmode needs one, offer to create it with `plan-implementation`'s preflight, and wait.
+2. The `## spkstack` section of `CLAUDE.md`: its checks, its `### Models` table, and its `### Workflow` lines (the user's own routing rules for this project; they win over step 2).
+3. `work/` on `origin/<base>`: open epics, and counts of tickets `ready`, `needs-info`, and parked in worktrees (`git worktree list`). CI on `<base>`, if there is CI.
+4. The installed spkstack skills: the folders in `../`, with their descriptions.
+
+Say in a few lines: spkmode is on, what is open (for example "W10 Habit tracker: 3 ready, 1 needs-info, 1 parked"), anything red, and what you would do next. If there is no `## spkstack` section, say `/spkstack:setup` comes first and ask whether to run it.
+
+## 2. Route each request
+
+For each message, pick one, say the pick in one line with the reason, and run it. Ask in one line only when two picks fit equally and the choice changes what gets pushed.
+
+| The user wants | Run |
+|---|---|
+| The repo set up, the rules or models changed | `setup` |
+| An idea planned, scoped, or broken into tickets, without building yet | `plan-implementation` |
+| An idea, a feature, or a fix built now | `implement-idea` |
+| Planned tickets built: an epic, ticket ids, "continue", "next", parked work, red CI on main | `implement-todo` |
+| A ticket's work checked | `review` |
+| What they did by hand turned into a skill, or the project's workflow improved | `develop-skill` |
+| spkmode or a spkstack skill improved | `retro` |
+| An answer, an explanation, a look at code | answer it yourself |
+
+- A small fix or change still gets a ticket, so it lands with evidence and a review: `implement-idea` with the fix as the idea. Its grilling is short when the fix is clear.
+- When planned tickets cover what the user asks for, prefer `implement-todo` over planning again, and say which tickets.
+- Pass the user's words as the skill's argument.
+
+## 3. Models
+
+Work the main session does itself runs on the session's model. When the `### Models` table names another model for that kind of work, as `models.md` describes, do it in a subagent on that row instead, unless it needs the user mid-way. Say once per session which model the table asks for the main session's kinds (scoping, analysing) if it differs from the session's.
+
+## 4. Keep notes
+
+Keep a short list in the conversation, adding a line when one of these happens:
+
+- The user overrides a pick, or asks for a skill spkmode did not offer.
+- The user corrects the same thing twice.
+- A step is done by hand that a skill could have done, or a skill asks something the repo already answers.
+- A skill run parks, fails, or reports something that misled.
+
+Each line says what happened and where the fix probably belongs: the project (`develop-skill`) or spkstack (`retro`).
+
+## 5. Wrap up
+
+When a skill run ends with work pushed, or the user says they are done for now, show the notes in a few lines and offer, once, `/spkstack:develop-skill` for the project lessons and `/spkstack:retro` for the spkstack lessons. Run each only on a yes. With no notes, offer nothing.
+
+## 6. Off
+
+On `spkmode off`, or when the session ends, say what was pushed this session, what is still open in `work/`, and any notes not yet filed.

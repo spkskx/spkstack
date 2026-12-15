@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review a ticket's commits against its acceptance criteria and evidence, flag work outside its scope and tests that would pass with the behavior broken, and report one review table. Use when the user wants to review a ticket's work, check a build against its ticket, see if the commits do what the ticket asked, check tests for tautological tests, or check what /spkstack:next or /spkstack:autopilot pushed.
+description: Review a ticket's commits against its acceptance criteria and evidence, flag work outside its scope and tests that would pass with the behavior broken, and report one review table. Use when the user wants to review a ticket's work, check a build against its ticket, see if the commits do what the ticket asked, check tests for tautological tests, check for comments that break the no-comments rule, or check what /spkstack:implement-todo pushed.
 argument-hint: "[W<id>] [--unattended]"
 compatibility: Requires git. Run from the main checkout or the ticket's worktree.
 ---
@@ -9,7 +9,7 @@ compatibility: Requires git. Run from the main checkout or the ticket's worktree
 
 Check one ticket's commits against the ticket: does each acceptance criterion hold, is the evidence there and convincing, does the change stay in scope, and can its tests fail? Report one table. Work is tracked in the repo's `work/` folder, never in GitHub issues or pull requests.
 
-Read the spkstack ticket contract once at the start: `../../docs/ticket-contract.md`, relative to this skill's base directory. Tests are judged against `../../docs/tautological-tests.md` (same base): its two-edit check and its list of common causes. Read it once at the start. Do not restate it in the table; name the cause. Findings a check could catch next time are named as `../../docs/constraints.md` (same base) describes.
+Read the spkstack ticket contract once at the start: `../../docs/ticket-contract.md`, relative to this skill's base directory. Tests are judged against `../../docs/tautological-tests.md` (same base): its two-edit check and its list of common causes. Read it once at the start. Do not restate it in the table; name the cause. Comments are judged against the keep list in `../../docs/no-comments.md` (same base). Findings a check could catch next time are named as `../../docs/constraints.md` (same base) describes.
 
 Ticket argument (may be empty): $ARGUMENTS
 
@@ -28,11 +28,11 @@ This is a ticket review, not a code review. For bugs and security, suggest `/cod
 
 ## Unattended mode
 
-For another skill that runs this one without a user in the loop, such as `/spkstack:ticket-to-main`, `/spkstack:next`, or `/spkstack:autopilot`, always from an agent that did not write the code. Follow the contract's review subsection under Unattended runs: it needs a ticket id, never asks, writes nothing, prints the table, and makes the last line `review: pass` or `review: fail <n> not met`. Without `--unattended`, ignore this section.
+For another skill that runs this one without a user in the loop, such as `/spkstack:implement-todo`, always from an agent that did not write the code. Follow the contract's review subsection under Unattended runs: it needs a ticket id, never asks, writes nothing, prints the table, and makes the last line `review: pass` or `review: fail <n> not met`. Without `--unattended`, ignore this section.
 
 ## 1. Find the ticket and the commits
 
-1. The ticket: the id given (`W12`, `12`, or `#12`). None given: in a ticket's worktree, the ticket whose id the worktree path ends with; otherwise ask which.
+1. The ticket: the id given (`W12` or `12`). None given: in a ticket's worktree, the ticket whose id the worktree path ends with; otherwise ask which.
 2. Read the ticket file from the working tree when you are in its worktree, else from `origin/<base>`. Take its Acceptance criteria, Evidence, Out of scope, Adjustments, and Log. If it has no acceptance criteria, stop and say the ticket cannot be reviewed this way; suggest `/code-review`.
 3. The epic: the ticket's `epic`. Read its Out of scope and its Tickets list, so work that belongs to a sibling ticket can be named.
 4. The commits:
@@ -62,6 +62,8 @@ Then one row named `Evidence`:
 
 Then one row named `Adjustments`, only when the ticket has any: `met` when every line is ticked with a commit or a reason, else `not met`.
 
+Then one row named `Comments`: `met` when no comment the diff adds or changes falls outside the keep list in `no-comments.md`, else `not met` with each `file:line`. A comment that claims a constraint (`do not remove`, `IMPORTANT`) is named with the constraint it claims.
+
 Then check scope:
 
 - Changes that serve no criterion or the ticket's goal.
@@ -90,6 +92,7 @@ Ticket: W<id> <title>. Reviewed: <short sha of the head> (<n> commits)
 | <criterion, shortened> | met | `path/to/file:42` |
 | ... | not met | <what is missing> |
 | Evidence | met | `work/evidence/<id>/after-signed-in.png` |
+| Comments | met | no new comments outside the keep list |
 
 Scope: <in scope, or each change outside it and why>
 
@@ -100,6 +103,6 @@ Result: <all met | N not met | N unclear>, <N tautological tests | no tautologic
 
 ## 5. Report
 
-Attended: show the table, then ask whether to write it into the ticket's Review section. On yes: in the ticket's worktree, replace the section and commit it there as `work: W<id> review` (not pushed). For a `done` ticket (no worktree), write it in the main checkout only if it is clean and on the base branch, commit `work: W<id> review`, and push it (no gate: it touches only `work/`). With `not met` rows on a `done` ticket, suggest a new ticket for the gap. With `not met` rows on a parked ticket, suggest `/spkstack:ship W<id>`.
+Attended: show the table, then ask whether to write it into the ticket's Review section. On yes: in the ticket's worktree, replace the section and commit it there as `work: W<id> review` (not pushed). For a `done` ticket (no worktree), write it in the main checkout only if it is clean and on the base branch, commit `work: W<id> review`, and push it (no gate: it touches only `work/`). With `not met` rows on a `done` ticket, suggest a new ticket for the gap. With `not met` rows on a parked ticket, suggest `/spkstack:implement-todo W<id>`, which fixes it.
 
-Unattended: print the table, then make the very last line of output `review: pass` (every row `met`) or `review: fail <n> not met` (where `<n>` counts the `not met` and `unclear` rows, the Evidence and Adjustments rows included).
+Unattended: print the table, then make the very last line of output `review: pass` (every row `met`) or `review: fail <n> not met` (where `<n>` counts the `not met` and `unclear` rows, the Evidence, Comments, and Adjustments rows included).

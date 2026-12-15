@@ -1,6 +1,6 @@
 # JS/TS profile
 
-For a repo with `package.json` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 6 plan; nothing is written before that approval, except the answers to the questions this profile asks.
+For a repo with `package.json` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 7 plan; nothing is written before that approval, except the answers to the questions this profile asks.
 
 Tested with oxlint 1.95, oxfmt 0.80, and oxlint-tsgolint 7.0. These tools move fast: before writing config, run `npx oxlint --help` and `npx oxfmt --help` after install and check that every flag below still exists. If one is gone, say so in the setup report instead of guessing a replacement.
 
@@ -87,7 +87,7 @@ Copy [`typescript/no-comments.js`](typescript/no-comments.js), next to this file
 
 oxlint marks JS plugins as alpha. If `jsPlugins` is missing from `node_modules/oxlint/configuration_schema.json`, leave the plugin and its rule out, and say so in the setup report.
 
-On an existing codebase this check will fail on every comment already there. That is expected: report it, and point to `/spkstack:no-comments` to clear them in a separate commit.
+On an existing codebase this check will fail on every comment already there. That is expected: report it, and offer the ticket from setup's step 7 to clear them.
 
 ## `.oxfmtrc.json`
 

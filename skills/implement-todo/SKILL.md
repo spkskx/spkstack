@@ -1,0 +1,151 @@
+---
+name: implement-todo
+description: Build the tickets already planned in the repo's work/ folder and push each to main after one approval. Builds each in its own worktree in a subagent, has a fresh agent review it, fixes what fails, pushes it once the push gate passes, then builds the tickets that waited on it. Also picks up parked tickets and fixes a red main branch first. Use when the user wants to implement the todo, build the tickets, work an epic, do the next ticket, clear the backlog, finish parked work, or run the plan end to end, optionally with W<epic> or ticket ids.
+argument-hint: "[W<epic> | W<id> ...]"
+compatibility: Requires git, subagents, and the spkstack review skill. The GitHub CLI (gh) is used only to read CI results. Run from the main checkout of a git repository with an origin remote.
+---
+
+# implement-todo
+
+Build, review, fix, and push a queue of planned tickets in one run. Each ticket is built by a subagent in its own worktree following `../../docs/build-ticket.md`, reviewed by a fresh subagent running `/spkstack:review` in unattended mode, fixed by a subagent following `../../docs/fix-ticket.md` when its gate fails, and pushed to the base branch once the push gate passes. Tickets that depend on a pushed ticket join the queue. Parked tickets from earlier runs are picked up, and a red base branch is fixed first. A `needs-info` ticket is grilled in the main session while the run goes on. One approval up front covers the whole run. No branches, GitHub issues, or pull requests.
+
+All paths here are relative to this skill's base directory. Read `../../docs/ticket-contract.md` once at the start: it defines eligibility, worktrees, `hold`, adjustments, the push gate, the Push steps, and the result lines. Questions are asked as `../../docs/grilling.md` describes; read it the first time a ticket needs the user. Each subagent gets the model and effort for its kind of work from `../../docs/models.md`: builds and fixes the implementing row, reviews the reviewing row.
+
+Arguments (may be empty): $ARGUMENTS
+
+## Hard limits
+
+- Do nothing outward-facing (pushes) before the user approves the queue in step 3.
+- Build only the tickets in the approved queue, plus tickets the user says yes to filing mid-run (step 4.7).
+- Push only through the contract's Push steps, when the push gate passes. Never force-push. No branches, issues, or pull requests.
+- Never set `hold: false`, and never set an epic `done`.
+- Do not edit tickets or epics, except: the user's answers to questions (step 5), adjustments and `hold` from chat (step 4.7), the Review section and status lines the Push steps write, and the run report (step 6).
+- One writing subagent at a time, build or fix. Each works in its ticket's own worktree.
+- After preflight, never change the main checkout's working tree: no checkout, pull, or file edit there. The user may be running the app in it. Only `git fetch origin` and `git worktree` commands run from it.
+- The main session never edits code itself. Code changes come only from build and fix subagents.
+- At most 3 tickets built and not yet pushed at once.
+- Write concisely. No em dashes. No emoji.
+
+## 1. Preflight
+
+From the main checkout: git checkout, `origin` exists, clean tree, the base branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`), `git fetch origin`. If `origin/<base>` or `work/` on it is missing, stop and suggest `/spkstack:plan-implementation`. If any check fails, stop and say which.
+
+Also read:
+
+- The worktree root: `../<repo>-worktrees/`, relative to the main checkout's root. `git worktree list --porcelain` shows worktrees left by earlier runs: those holding commits not on `origin/<base>` are parked tickets.
+- Whether the repo has CI on GitHub (`gh run list --branch <base> --limit 1` succeeds and returns a run), and whether its latest run on `<base>` is red.
+- The version rule: whether the repo bumps a version on every change, from its `CLAUDE.md`, `CONTRIBUTING.md`, or `README.md`.
+- The `### Models` table in the repo's `CLAUDE.md`, if there is one.
+
+## 2. Build the queue
+
+1. The input, read from `origin/<base>`:
+   - An epic id (`W10` or `10`): it must be an `open` epic. Take the ticket ids from its Tickets list, in order.
+   - Ticket ids: use them in the order given. None may be an epic.
+   - Nothing: every ticket under `work/` that is not `done` or `dropped`, open epics first in their Tickets order, then tickets with no epic by priority and id. Add every parked ticket.
+2. Sort each ticket into one group:
+   - **Done**: `done` or `dropped`.
+   - **Adopt**: parked in a worktree. It joins the open set as is and needs a fix.
+   - **Runs**: eligible under the contract's Eligibility section.
+   - **Asks**: `needs-info`. Grilled in step 5, then it joins Runs.
+   - **Waits**: `ready` or `needs-info`, and every unmet dependency is a ticket in this queue. It joins Runs once those are pushed.
+   - **Blocked**: anything else, with the reason (`depends on W12` outside the queue, `hold` on a parked ticket).
+3. Order Runs by priority (`p0` first), then type (`bug` and `engineering` before `feature`, then `docs`), then position in the epic's Tickets list, then id.
+
+## 3. Approve the queue
+
+Show the queue:
+
+| Ticket | Title | Status |
+|---|---|---|
+| base | CI on main | fix first: lint red |
+| W12 | ... | runs |
+| W13 | ... | waits: W12 |
+| W14 | ... | adopt: parked, review 1 not met |
+| W15 | ... | asks: 2 questions |
+
+Then say what approval covers:
+
+- Each ticket that runs or waits gets a worktree `../<repo>-worktrees/<id>` from `origin/<base>`. A subagent builds it there, commits, and captures its evidence.
+- A fresh agent reviews each build. When the push gate passes (checks green after rebase, review pass, evidence captured, no unticked adjustment, no `hold`), it is pushed to `<base>` and its worktree removed.
+- A gate that fails gets a fix subagent in the same worktree, then a new review. No cap on rounds. `hold` stops the push, not the fixes.
+- A red base branch is fixed in `../<repo>-worktrees/base` before any build, and again if CI goes red after a push.
+- Questions are asked here while the run goes on. Answers are written into the ticket and pushed as a `work:` commit.
+- At most 3 tickets are built and not yet pushed at once.
+- While the run goes on, a change typed in chat for a ticket becomes an adjustment, `hold W<id>` / `unhold W<id>` sets its `hold`, and anything new makes the run ask whether to file it as a ticket.
+- With an epic, the run report is appended to its Log and pushed.
+- The main checkout is not touched after preflight. `git pull` there shows the pushed work.
+
+Ask once and wait. If the user drops tickets, remove them (and any that wait only on them become blocked), show the queue again, and ask again. If nothing runs, waits, asks, or is adopted, and the base is green, skip to step 6.
+
+## 4. The loop
+
+Keep this state in the main session: Runs, Waits, tickets with questions out, and the open set: tickets built and not yet pushed, each with its worktree, head commit, review result for that head, fix round count, and whether it is stuck. Also the base branch's CI state.
+
+Start the questions of every ticket in Asks (step 5) right away. Start subagents in the background where the harness allows, so the loop goes on while they work. Otherwise run each to completion between loop turns. Every subagent prompt says: work in `<path>`, prefix every shell command with `cd <path> &&`, use absolute paths under it, never touch the main checkout at `<main checkout path>`, and the user's approval in this run is the approval the run requires.
+
+1. **Fix or build.** Only when no writing subagent is running.
+   - If CI on `<base>` is red: fix the base (step 4.4) and do nothing else until it is green.
+   - Else, if a ticket in the open set needs a fix (step 4.4) and is not stuck: start that fix.
+   - Else, if the open set holds fewer than 3 tickets and Runs is not empty: build the next ticket.
+     1. `git fetch origin` from the main checkout. If that fails, stop building, say why, and keep going with the open set.
+     2. Check it is still eligible on `origin/<base>`. If not, record `skipped: <reason>` and take the next.
+     3. `git worktree add --detach <root>/<id> origin/<base>`. If the path exists, record `skipped: worktree <path> exists` and take the next.
+     4. Start a subagent on the implementing row: read `<absolute path of ../../docs/build-ticket.md>` and follow it for `W<id>` in `<path>`, then reply with only its last line.
+2. **Build results.** When a build subagent returns, read its line:
+   - `built W<id>` or `parked W<id>: <reason>`: add the ticket to the open set.
+   - `needs-info W<id>`: push its `work:` commit from the worktree (fetch, rebase, `git push origin HEAD:<base>`; no gate), remove the worktree, and grill it (step 5) the first time for this ticket. The second time, record it and leave the ticket.
+   - `skipped: <reason>`: remove the worktree (`git worktree remove --force <path>`). If the reason is about the environment, stop building and keep going with the open set.
+   - No result line: commits in the worktree beyond `origin/<base>` mean the open set, with `parked: no result line`. None: remove it and record `unclear`.
+3. **Review.** For each ticket in the open set with no review result for its head, no fix running on it, and no review subagent running: start one on the reviewing row, that did not write the code: in `<path>`, run `/spkstack:review W<id> --unattended` with the Skill tool, and reply with the table and the last line. Review does not write, so it may run while a build or fix runs in another worktree. Record the result against the head it ran on, and write the table into the ticket's Review section with a `work: W<id> review` commit when no subagent is writing in that worktree. If the head moved while it ran, discard the result.
+4. **Fix.** A ticket needs a fix when its review failed, it was parked by its build or a Push step (red checks, missing evidence, rebase conflict, rejected push), or it has an unticked adjustment. `hold` alone is not a fix: it waits for the user.
+   - Add one to the round count, report the round and the triggers, and start a subagent on the implementing row: read `<absolute path of ../../docs/fix-ticket.md>` and follow it for `W<id>` in `<path>`, then reply with only its last line.
+   - `fixed W<id>`: clear its review result. Review runs again on the new head.
+   - `nothing to do W<id>` while a trigger still holds: treat it as `not fixed W<id>: <the trigger>`.
+   - `not fixed W<id>: <reason>`: report it and mark the ticket stuck: no new fix until its head changes or the user adds an adjustment.
+   - The base: create or reuse `<root>/base` detached at `origin/<base>`, and start the same subagent for the base. On `fixed base`, push it from that worktree (fetch, rebase, run the checks, `git push origin HEAD:<base>`) and remove the worktree. On `not fixed base`, stop building, offer to file a `bug` ticket, and report it.
+5. **Push.** For each ticket in the open set with `review: pass` on its head, no fix running, and no subagent writing in its worktree: run the contract's Push steps in its worktree from the main session (git and the repo's checks only; a step that would need a code change parks it for a fix).
+   - Pushed: remove it from the open set, report it, and move every ticket in Waits whose dependencies are now all `done` into Runs, in order. If the repo has CI, check the run for the pushed commit on later turns; red means a base fix.
+   - Parked by a Push step: it needs a fix, unless the only failed line is `hold`, which waits for the user.
+6. **End.** The run is over when no subagent is running, no questions are out, no chat question is waiting, no build can start (Runs is empty, building has stopped, or the open set holds 3), and every ticket left in the open set is stuck or on hold.
+7. **Chat.** Read each message as it arrives, without stopping the loop. Sort it, and ask in one line when it is unclear:
+   - An answer to questions that are out: step 5.
+   - `hold W<id>` or `unhold W<id>`: for a ticket in the open set, set `hold` in its worktree copy and commit `work: W<id> hold` (or `unhold`). For one not yet built, set it on the base branch in a `work:` commit pushed from a fresh worktree `<root>/tracking`. A ticket already pushed cannot be held: say so.
+   - A change for a ticket in the open set: append it to the ticket's Adjustments in its worktree, as `- [ ] <date>: ` and the user's words unchanged, and commit `work: W<id> adjustment`. The ticket now needs a fix. For a ticket already pushed, treat it as new scope.
+   - New scope: ask whether to file it as a ticket, without blocking the loop. On a yes, write it in the contract's ticket format with the next id, push it as a `work:` commit from `<root>/tracking`, and add it to the end of Runs if it is eligible.
+8. **Wait** about 2 minutes, with whatever wait the harness offers, then go back to 4.1.
+
+Each event is one status line to the user, only when something changes. Once a ticket has had a fix, every line about it shows its round count:
+
+```
+base CI red: fixing
+W12 built at ../app-worktrees/12 (1 of 4)
+W12 review: fail 1 not met
+W12 fix round 1: review 1 not met, 1 adjustment
+W12 round 1: pushed abc1234 (1 of 4). W13 joins the queue
+W14 round 3: not fixed: conflict in src/app.ts. Kept at ../app-worktrees/14
+W15 needs-info
+```
+
+## 5. Questions
+
+Grill the user on a `needs-info` ticket right away, in the main session, while the loop goes on.
+
+1. Read the ticket file on `origin/<base>`. The questions are its Questions section, each with its `Recommended:` answer. Look up anything the repo or the epic already answers instead of asking.
+2. Ask them as `grilling.md` describes, recommended answers first, as one numbered list so one "yes" accepts them all. Do not block on the answer where the harness allows it. Restate the result and wait for the user to confirm before writing it.
+3. Record the answers as `grilling.md` says, in a fresh worktree `<root>/tracking` detached at `origin/<base>`: acceptance criteria and Evidence edited, Questions emptied, `status: ready` when nothing is left, a Log line, and the epic edited if the spec changes. Commit `work: W<id> answers`, push with `git push origin HEAD:<base>`, and remove the worktree.
+4. With no question left, put the ticket at the front of Runs.
+5. If the run would otherwise end with questions still out, ask once more and wait. If there is still no answer, leave the ticket `needs-info` with what was settled written down, and list it in the report.
+
+## 6. Report
+
+Tell the user, briefly:
+
+- Pushed: each ticket with its commit range and round count, and the CI result on `<base>`.
+- Still open: each ticket with its worktree path, round count, and what is left (the `not fixed` reason, `hold`), so a later run can adopt it.
+- Base branch: green, or what is left.
+- Skipped, needs-info, blocked, not built (and why), unclear.
+- Lessons the builds noted for `/spkstack:develop-skill` (examples not copied, repeated corrections).
+- Next: `git pull` in the main checkout. Clear a `hold` in the ticket's worktree copy, answer what is left, then run `/spkstack:implement-todo` again: it adopts parked tickets. If every ticket of an epic is `done`, say the epic can be marked `done`; do not mark it.
+
+With an epic, and only if the user approved a queue in step 3, append the same report to its Log as a block headed `- <date> implement-todo:`, in a fresh worktree `<root>/tracking` detached at `origin/<base>`: commit `work: W<epic> run report`, push with `git push origin HEAD:<base>` (rebase and retry up to 3 times), and remove the worktree. If the push fails, tell the user and show the error.

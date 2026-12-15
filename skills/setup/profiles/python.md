@@ -1,6 +1,6 @@
 # Python profile
 
-For a repo with `pyproject.toml` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 6 plan; nothing is written before that approval, except the answers to the questions this profile asks.
+For a repo with `pyproject.toml` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 7 plan; nothing is written before that approval, except the answers to the questions this profile asks.
 
 Tested with uv 0.12, ruff 0.17.6, Pyright 1.1.414, and pytest 9.2.
 

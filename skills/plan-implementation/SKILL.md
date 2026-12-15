@@ -1,13 +1,13 @@
 ---
-name: idea-to-tickets
-description: Turn a raw product or feature idea into an epic that holds the spec and ordered tickets, written as files in the repo's work/ folder and pushed to main, so ticket-to-main can build them one by one. Use when the user has an idea, a feature request, or an app they want to build and wants it scoped, grilled, stress-tested, broken down, planned into tickets, or turned into a backlog or epic.
+name: plan-implementation
+description: Turn a raw product or feature idea into an epic that holds the spec and ordered tickets, written as files in the repo's work/ folder and pushed to main, ready for implement-todo. Use when the user has an idea, a feature request, or an app they want to build and wants it planned first: scoped, grilled, stress-tested, broken down, planned into tickets, or turned into a backlog or epic.
 argument-hint: "[idea]"
 compatibility: Requires git. Run from the main checkout of a git repository with an origin remote.
 ---
 
-# idea-to-tickets
+# plan-implementation
 
-Turn one idea into an epic whose file is the spec, and the tickets that build it, all in the repo's `work/` folder. Every file follows the spkstack ticket contract: `../../docs/ticket-contract.md`, relative to this skill's base directory. Read it before step 4. Step 2 follows the grilling protocol: `../../docs/grilling.md`, same base. Read it before step 2. Step 5 uses `../../docs/constraints.md` (same base) for model tickets. The next step after this skill is `/spkstack:ticket-to-main`.
+Turn one idea into an epic whose file is the spec, and the tickets that build it, all in the repo's `work/` folder. Every file follows the spkstack ticket contract: `../../docs/ticket-contract.md`, relative to this skill's base directory. Read it before step 4. Step 2 follows the grilling protocol: `../../docs/grilling.md`, same base. Read it before step 2. Step 5 uses `../../docs/constraints.md` (same base) for model tickets. Subagents get the model and effort for their kind of work from `../../docs/models.md` (same base): scouting the repo in step 1.3, researching facts the idea needs. The next step after this skill is `/spkstack:implement-todo`.
 
 The only output is files under `work/`, in one commit pushed to the base branch. No code, no other files, no branches, no GitHub issues or pull requests.
 
@@ -42,7 +42,7 @@ Grill the user as `grilling.md` describes, until the frontier is empty or the us
 4. **Out**: what is explicitly not in the first version?
 5. **Constraints**: stack, hosting, budget, deadline, existing services to reuse. For greenfield, recommend a stack and say why in one line.
 6. **Done**: how will we know it works? A demo path, a metric, or a test.
-   If the idea adds or changes a skill, the Done check is a run of the installed skill in a fresh session (`claude --plugin-dir .`, or after install), not a walkthrough by the agent that wrote it. Propose a concrete target for that run, for example a sibling ticket to review or ship, or the epic's own run report.
+   If the idea adds or changes a skill, the Done check is a run of the installed skill in a fresh session (`claude --plugin-dir .`, or after install), not a walkthrough by the agent that wrote it. Propose a concrete target for that run, for example a sibling ticket to implement or review, or the epic's own run report.
 
 Settle what the idea or the repo already answers without asking, and say what you found. Keep the decisions and assumptions for the spec's Decisions section, and the unknown facts for Open questions. The MVP cut in step 3 is the restatement the user confirms.
 
@@ -92,8 +92,8 @@ Apply edits and show again until the user approves. The approval covers writing 
 ## 6. Write and push
 
 1. If `work/README.md` is missing, write it: one paragraph saying this folder tracks the repo's work as files, with a link to the ticket contract (`https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md`). If `work/verify.md` is missing, write it in the contract's Evidence format with every section `TODO`, unless the repo already tells you how to run the app.
-2. Write the epic file `work/<id>-<slug>.md`: the approved spec, `status: open`, the Tickets list in landing order, and a Log line `- <date> idea-to-tickets: filed`.
-3. Write each ticket file in the contract's Ticket file format: `status: ready` (or `needs-info` when a fact is still `TODO`, with the question in Questions), its `epic`, and a Log line `- <date> idea-to-tickets: filed`.
+2. Write the epic file `work/<id>-<slug>.md`: the approved spec, `status: open`, the Tickets list in landing order, and a Log line `- <date> plan-implementation: filed`.
+3. Write each ticket file in the contract's Ticket file format: `status: ready` (or `needs-info` when a fact is still `TODO`, with the question in Questions), its `epic`, and a Log line `- <date> plan-implementation: filed`.
 4. Re-read every file and confirm the frontmatter parses, every `W<id>` reference points at a file that exists, and no plan position or placeholder name is left.
 5. Commit everything as `work: W<epic> <title> and its tickets`. `git fetch origin`; if `origin/<base>` moved, `git pull --rebase` (an id collision with work pushed meanwhile means renumbering: stop and say so). Then `git push origin <base>`.
 
@@ -106,4 +106,4 @@ Tell the user, briefly:
 - The epic (`W<id>`, path to its file): it holds the spec.
 - Ticket count, and which ones can start now (no unmet dependencies).
 - Any `TODO`s or `needs-info` tickets waiting on them, and any `(assumed)` decisions they may want to revisit.
-- Next: `/spkstack:ticket-to-main` (no id picks the top eligible ticket), or `/spkstack:autopilot W<epic>` to build them all.
+- Next: `/spkstack:implement-todo W<epic>` to build them all, or `/spkstack:implement-todo W<id>` for one.
