@@ -22,7 +22,7 @@ Scope argument (may be empty): $ARGUMENTS
 ## 1. Scope
 
 1. Files or a git range were given: use them.
-2. Otherwise, the diff against the base branch, working tree and untracked files included. The base branch: `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`, else the `origin/HEAD` symbolic ref, else `main`. Use `git merge-base HEAD <base>` and `git diff <merge-base>`, plus `git ls-files --others --exclude-standard`.
+2. Otherwise, the diff against the base branch, working tree and untracked files included. The base branch: the `origin/HEAD` symbolic ref, else `main`. Use `git merge-base HEAD origin/<base>` and `git diff <merge-base>`, plus `git ls-files --others --exclude-standard`.
 3. In a diff, only comments on added or changed lines are in scope. A file given by name is in scope whole.
 
 If the scope is empty, say so and stop.

@@ -8,7 +8,7 @@
     {
       "name": "spkstack",
       "source": "./",
-      "description": "A personal AI stack for building software: turn an idea into tickets, then turn each ticket into a pull request."
+      "description": "A personal AI stack for building software: turn an idea into tickets tracked in the repo, then build, review, and push each ticket to main."
     }
   ]
 }

@@ -26,14 +26,12 @@ Task (may be empty): $ARGUMENTS
 
 **With a task**: match it against each skill's description and the loop.
 
-- Name one skill, the exact command to type (with an argument when the task gives one, for example an issue or PR number), and one line on why.
+- Name one skill, the exact command to type (with an argument when the task gives one, for example a ticket id like `W12`), and one line on why.
 - If a later step in the loop usually follows, name it in one more line.
-- Working an epic's tickets: `/spkstack:next` when the user wants to review and merge each PR themselves, `/spkstack:autopilot` when they want PRs merged once the merge gate passes.
+- Working an epic's tickets: `/spkstack:next` for one pass over what can start now, `/spkstack:autopilot` to keep going until the epic is clear.
 - If a built-in Claude Code command fits better, say so instead:
   - Bugs or code quality in a diff: `/code-review`.
   - Security of a change: `/security-review`.
-  - Commit, push, open a PR, and watch it: `/ship` (typed by the user).
-  - Watch one existing PR until it merges: `/steward` (typed by the user).
 - If nothing fits, say so in one line and show the list from the no-task answer.
 
 **Without a task**: print the loop from the README, then one line per installed skill: command and a short version of its description.
