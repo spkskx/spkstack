@@ -1,6 +1,6 @@
 # No comments
 
-The no-comments rule, defined once. Adapted from pstack's `no-comments` skill and its Comment Sicko agent. `/spkstack:setup` writes the rule block below into a target repo's `CLAUDE.md`. `/spkstack:no-comments` applies the keep list to a diff and deletes every other comment. Change this file first when the rule changes, then update both skills.
+The no-comments rule, defined once. Adapted from pstack's `no-comments` skill and its Comment Sicko agent. `/spkstack:setup` writes the rule block below into a target repo's `CLAUDE.md`. `/spkstack:review` flags every comment outside the keep list in a ticket's commits, and the fix in `fix-ticket.md` deletes them. Change this file first when the rule changes, then update those.
 
 ## Rule block
 
@@ -63,7 +63,7 @@ A long justification without a keep-list reason does not earn a keep.
 | Issue or RFC link | A comment containing an issue, PR, or merge request URL (`/issues/N`, `/pull/N`, `/merge_requests/N`, `/browse/KEY-N`), `RFC N`, or an rfc-editor.org or datatracker.ietf.org link |
 | Lint, formatter, and tool pragma | `eslint-*`, `oxlint-*`, `prettier-ignore`, `oxfmt-ignore`, `@ts-expect-error`, `@ts-ignore`, `@ts-nocheck`, `@ts-check`, coverage ignores (`c8`, `v8`, `istanbul`), `@vitest-environment`, `@jest-environment`, `@__PURE__`, `@__NO_SIDE_EFFECTS__`, `global`, and `/// <reference>` |
 
-These stay review-only, for `/spkstack:no-comments` and reviewers:
+These stay review-only, for `/spkstack:review`:
 
 - Behavior forced by something we cannot change. A check cannot tell a vendor quirk from narration, so these comments fail lint. Make them an issue or RFC link, or suppress the line with a reason.
 - Whether a doc comment defines a contract or only restates the signature.
@@ -74,4 +74,5 @@ These stay review-only, for `/spkstack:no-comments` and reviewers:
 ## Who reads this
 
 - `/spkstack:setup`: writes the rule block into a target repo's `CLAUDE.md`, and in JS/TS repos the lint check above.
-- `/spkstack:no-comments`: deletes comments outside the keep list in a diff, and handles claimed constraints and suppressions as above.
+- `/spkstack:review`: flags comments outside the keep list in a ticket's commits.
+- `fix-ticket.md`: deletes them, and turns a claimed constraint into a type, test, or lint rule when that is cheap.

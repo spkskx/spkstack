@@ -33,7 +33,7 @@ For a flow with many states and transitions (payments, sync, retries, concurrent
 - Run the checker in CI next to the other checks, and keep the model in the repo next to the code it describes.
 - It layers on top of the existing checks. Simple code rarely needs it.
 
-`/spkstack:idea-to-tickets` files a model ticket before the build tickets of such a flow. Its evidence is the checker's output and the statechart.
+`/spkstack:plan-implementation` files a model ticket before the build tickets of such a flow. Its evidence is the checker's output and the statechart.
 
 ## Pruning prose
 
@@ -47,8 +47,10 @@ Prose rules pile up, contradict each other, and keep describing code that no lon
 
 ## Who reads this
 
-- `/spkstack:retro`: sorts each lesson by the level it should land at, and files the ticket for that level.
-- `/spkstack:ticket-to-main`: follows the `Copy:` hint, never copies a suppression or workaround, and offers a ticket when the user corrects the same thing twice in a run.
+- `/spkstack:develop-skill`: sorts each lesson about the project by the level it should land at: a skill for a repeated procedure, a ticket for a code change, a check, or a verification step, and prose last.
+- `/spkstack:retro`: does the same for lessons about spkmode and the spkstack skills.
+- `build-ticket.md`: follows the `Copy:` hint and never copies a suppression or workaround.
+- `/spkstack:spkmode`: notes a correction the user makes twice, for develop-skill.
 - `/spkstack:review`: says when a finding is one a check could catch next time.
-- `/spkstack:idea-to-tickets`: files model tickets for state-heavy flows.
+- `/spkstack:plan-implementation`: files model tickets for state-heavy flows.
 - `/spkstack:setup`: puts the rules it can into checks, not prose.

@@ -1,0 +1,42 @@
+# Fix a ticket
+
+How a subagent fixes one parked ticket, or a red base branch, defined once. `/spkstack:implement-todo` starts the subagent inside the worktree and points it at this file. It acts on the latest review in the ticket's Review section; it does not judge acceptance criteria itself. It never asks, never pushes, and ends with one result line from the ticket contract's Fix section. The caller reviews again and pushes. Change this file first when the fix changes, then update the skills that run it.
+
+Read `ticket-contract.md` in this folder before starting.
+
+## Limits
+
+- Work only in the worktree the caller gave: `../<repo>-worktrees/<id>`, or `../<repo>-worktrees/base`. Prefix every shell command with `cd <path> &&`. Never touch the main checkout.
+- Do not create, push, or delete branches. Do not push. Do not force-push.
+- Do not change a ticket's scope to make a check pass, a criterion met, or an adjustment made: no deleting or skipping tests, no disabling checks, no editing the acceptance criteria. If that is the only way, leave it and say so in the Log.
+- Never set `hold: false`.
+- Write concisely. No em dashes. No emoji.
+
+## 1. Check
+
+1. Clean tree, `origin` exists, `git fetch origin`. Otherwise end with `not fixed W<id>: <problem>` (or `not fixed base: <problem>`).
+2. Read the repo's `README.md`, `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, CI config, and `work/verify.md`, to know its checks and conventions.
+
+## 2. Find the work
+
+From the ticket file in the worktree: the Log's last parked reason, unticked Adjustments, and the latest Review table's `not met` and `unclear` rows (a review counts only when it reviewed the current head, or an ancestor whose later commits only touch `work/`). Also: whether `origin/<base>` is an ancestor of `HEAD`, whether the checks pass, whether each Evidence item is captured, and, when the repo bumps a version on every change, whether the version is above `origin/<base>`'s.
+
+None of that: commit nothing and end with `nothing to do W<id>`.
+
+## 3. Fix
+
+1. **Rebase**: `git rebase origin/<base>`. Resolve each conflict by keeping the intent of both sides. A conflict only in `work/`: keep the worktree's copy of this ticket's file, and both sides of anything else. A code conflict that cannot be resolved with confidence: `git rebase --abort` and record it as left.
+2. **Version**: with the version rule, set it one step above `origin/<base>`'s.
+3. **Red checks**: read the failure, fix the cause in this ticket's code, run the checks until green.
+4. **Failed review**: for each `not met` row, change the code and the tests that show it, if the ticket can meet it within its scope. For each `unclear` row, make the criterion checkable if that fits the ticket. Comments the review flagged outside the keep list in `no-comments.md`: delete them, except one that claims a constraint, which becomes a type, test, or lint rule when that is cheap, and is otherwise left with a Log line. If a row needs the user, falls outside the ticket, or the review misread the code, change nothing and record it as left.
+5. **Evidence**: capture each missing item as the contract says, and fix the `work/verify.md` row if it led you wrong.
+6. **Adjustments**: oldest first, make each change that fits the ticket, with its tests, and tick the line with the commit. One that changes scope: tick it `(not made: changes scope)` and record it as left. One that is unclear: make the reading that fits best and say which in the tick.
+7. Commit (`W<id>: <what>`) with a Log line naming what was fixed and what is left. If work stops partway, abort any rebase in progress and discard only this run's uncommitted changes.
+
+## Base branch
+
+In `../<repo>-worktrees/base`: read the failed run (`gh run list --branch <base> --limit 1`, then `gh run view <id> --log-failed`), reproduce it locally, fix the cause, and run the checks until green. Commit as `base: <what>`. If the fix is more than a few lines or changes behavior, change nothing and end with `not fixed base: needs a bug ticket`.
+
+## Result
+
+Tell the caller in a line or two what was fixed and what is left, then make the very last line one of the contract's Fix result lines. A ticket whose work included a failed review or an unticked adjustment is never `nothing to do`.

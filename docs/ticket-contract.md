@@ -2,7 +2,7 @@
 
 How spkstack tracks and lands work. Work is tracked in the repo, in a `work/` folder of Markdown files. There are no GitHub issues and no pull requests: built work is committed on top of the base branch and pushed straight to `origin`, once the push gate below passes.
 
-`/spkstack:idea-to-tickets` writes epics and tickets. `/spkstack:ticket-to-main` builds one ticket and pushes it. `/spkstack:next` and `/spkstack:autopilot` run it over an epic. `/spkstack:review` judges a ticket's commits. `/spkstack:ship` fixes parked tickets and a red base branch. `/spkstack:retro` files lessons as tickets. Where a correction should live is defined in `constraints.md`. When an idea or a ticket needs the user's decisions, skills grill as `grilling.md` describes. Change this file first when the format changes, then update the skills.
+`/spkstack:plan-implementation` writes epics and tickets. `/spkstack:implement-todo` builds, reviews, fixes, and pushes them: its subagents follow `build-ticket.md` and `fix-ticket.md`, and run `/spkstack:review`. `/spkstack:implement-idea` runs planning and implementing in a row. `/spkstack:spkmode` picks among them. `/spkstack:develop-skill` and `/spkstack:retro` turn lessons into skills and tickets. Where a correction should live is defined in `constraints.md`, and which model runs each kind of work in `models.md`. When an idea or a ticket needs the user's decisions, skills grill as `grilling.md` describes. Change this file first when the format changes, then update the skills.
 
 ## The work folder
 
@@ -19,7 +19,7 @@ work/
 - Ids are one sequence for epics and tickets. The next id is the highest id in `work/` on `origin/<base>` plus one, or 1 in an empty folder. An id is never reused. A ticket that will not be built keeps its file with `status: dropped`.
 - Refer to an epic or ticket as `W<id>` with no padding (`W12`), in files, commit messages, and reports. Never write `#12`: GitHub links it to an issue or PR.
 - Find work with grep, for example `grep -l '^status: ready' work/*.md`.
-- `work/README.md` and `work/verify.md` are created by the first skill that writes to `work/` (usually `/spkstack:setup` or `/spkstack:idea-to-tickets`).
+- `work/README.md` and `work/verify.md` are created by the first skill that writes to `work/` (usually `/spkstack:setup` or `/spkstack:plan-implementation`).
 
 ## Ticket file
 
@@ -82,7 +82,7 @@ Sections:
 - **Acceptance criteria**: things a reviewer can check without asking the author. "Works well" is not one.
 - **Evidence**: decided before the build, so the agent knows what to capture. One line per item: a test name and the command that runs it, a command and its expected output, a screenshot of a named screen in a named state, a recording of a flow, a performance trace. Prefer the cheapest item that convinces. A `bug` ticket always has one item that shows the bug before the fix and the same item after. How to capture is in Evidence below.
 - **Hints**: a `Copy:` line names the existing code to imitate. Agents copy what they read, so point at a good example rather than describe one.
-- **Plan**: written by `ticket-to-main` before it builds. Empty until then.
+- **Plan**: written by the build (`build-ticket.md`) before it changes code. Empty until then.
 - **Questions**: a numbered list, each a short question followed by `Recommended: <answer>` when it is a decision. Only while `status: needs-info`. Answers move into the acceptance criteria, and this section is emptied.
 - **Adjustments**: change requests from the user, one checkbox each: `- [ ] <date>: <the user's words>`. Ticked by the skill that made the change: `- [x] <date>: <words> (done in <sha>)` or `(not made: <reason>)`. An unticked adjustment blocks the push.
 - **Review**: the latest `/spkstack:review` table for this ticket, written by the skill that ran it, with the commit it reviewed.
@@ -134,7 +134,7 @@ status: open
 ## Log
 ```
 
-The Tickets list holds the children in the order they should land. The skill that pushes a ticket ticks its line in the same push. When the spec changes, edit the epic and add a Log line saying what changed. A run report (`next`, `autopilot`) is appended to the epic's Log as a short block headed with the skill and the date.
+The Tickets list holds the children in the order they should land. The skill that pushes a ticket ticks its line in the same push. When the spec changes, edit the epic and add a Log line saying what changed. A run report (`implement-todo`) is appended to the epic's Log as a short block headed with the skill and the date.
 
 ## Sizing rule
 
@@ -142,7 +142,7 @@ One ticket is one push that can be verified on its own: it adds or changes a che
 
 A repo is greenfield (empty) when it has no commits, or no files besides `README*`, `LICENSE*`, `.gitignore`, `CLAUDE.md`, and `work/`. Skills that need to know whether a repo is empty use this definition.
 
-In a greenfield repo the first ticket is always the scaffold: project skeleton, the lint, typecheck, test, and build commands, a CI workflow that runs them on every push to the base branch, and a first `work/verify.md`. Every later ticket depends on it, so `ticket-to-main` always has real checks to run. A JS/TS scaffold ticket's Hints tell `ticket-to-main` to build those from `/spkstack:setup`'s `profiles/typescript-skeleton.md` and `profiles/typescript.md`, and to add setup's `## spkstack` section to `CLAUDE.md`. The scaffold stays one ticket and one push, with no questions mid-run, so it also works unattended.
+In a greenfield repo the first ticket is always the scaffold: project skeleton, the lint, typecheck, test, and build commands, a CI workflow that runs them on every push to the base branch, and a first `work/verify.md`. Every later ticket depends on it, so every build has real checks to run. A JS/TS scaffold ticket's Hints tell the build to make those from `/spkstack:setup`'s `profiles/typescript-skeleton.md` and `profiles/typescript.md`, and to add setup's `## spkstack` section to `CLAUDE.md`. The scaffold stays one ticket and one push, with no questions mid-run, so it also works unattended.
 
 A flow with many states and transitions (payments, sync, retries, concurrent edits, permissions) or an intricate algorithm gets a model ticket before the tickets that build it, as `constraints.md` describes under Verification. Simple code does not.
 
@@ -152,7 +152,7 @@ A ticket can be built unless any of these is true:
 
 - Its `status` is not `ready`.
 - A `depends_on` id is not `done`.
-- It already has a worktree (`../<repo>-worktrees/<id>`) with commits that are not on `origin/<base>`: it is parked or being built. `/spkstack:ship` works it, not a fresh build.
+- It already has a worktree (`../<repo>-worktrees/<id>`) with commits that are not on `origin/<base>`: it is parked or being built. `/spkstack:implement-todo` adopts and fixes it, not a fresh build.
 
 `hold: true` does not stop a build, only the push. Read status from `origin/<base>` (`git show origin/<base>:work/<file>`) after `git fetch origin`, not from a local checkout that may be behind. Which eligible ticket goes first is up to the skill that picks.
 
@@ -160,11 +160,12 @@ A ticket can be built unless any of these is true:
 
 - The base branch is the repo's default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, usually `origin/main`). There are no feature branches. Never create, push, or delete a remote branch.
 - Builds and fixes commit in a linked worktree detached at `origin/<base>` (see Worktrees), and push with `git push origin HEAD:<base>`. Never force-push.
-- Attended planning skills (`idea-to-tickets`, `retro`, `setup`) commit in the main checkout on the base branch, only when it is clean and not behind `origin/<base>`, and push with `git push origin <base>`.
+- Attended planning skills (`plan-implementation`, `develop-skill`, `retro`, `setup`) commit in the main checkout on the base branch, only when it is clean and not behind `origin/<base>`, and push with `git push origin <base>`.
 - Commit messages: `W12: <what changed>` for a ticket's code, `work: <what changed>` for a commit that touches only `work/`.
 - Before every push: `git fetch origin`, then rebase onto `origin/<base>`. If the rebase conflicts in code and the conflict cannot be resolved with confidence, `git rebase --abort` and park the ticket. If the rebase brought in new commits, run the repo's checks again before pushing code.
 - A rejected push (something else was pushed first): fetch, rebase, check, and push again, up to 3 times. Then park.
 - A commit that touches only `work/` (a new ticket, answered questions, a run report) skips the push gate. A commit that touches anything else needs it.
+- Two attended skills change files outside `work/` after the user approved the exact change in chat: `setup` (`setup:` commits) and `develop-skill` (`skill:` commits). They run the repo's checks before pushing and skip the rest of the gate: there is no ticket to review.
 - Unattended skills never push. They commit in their worktree and end with a result line. The skill that called them pushes, by the Push steps below.
 
 ## Push gate
@@ -190,7 +191,7 @@ Any skill that pushes a ticket runs these, in the ticket's worktree:
 4. Check the push gate. Any line fails: park, stop.
 5. Commit the ticket file (status `done`, Review, Log) and the epic's ticked line: `work: W<id> done`.
 6. `git push origin HEAD:<base>`. Rejected: back to step 1, at most 3 times, then park.
-7. If the repo has CI: `gh run list --branch <base> --commit <sha> --json status,conclusion`. Record the result in the report. A run still going is not waited on. A red run on the base branch is work for `/spkstack:ship --base`.
+7. If the repo has CI: `gh run list --branch <base> --commit <sha> --json status,conclusion`. Record the result in the report. A run still going is not waited on. A red run on the base branch is fixed first by `/spkstack:implement-todo` (a base fix, `fix-ticket.md`).
 8. Remove the worktree: `git worktree remove <path>`.
 
 ## Evidence
@@ -217,7 +218,7 @@ An agent that cannot observe the running software cannot tell a good theory from
 <what cannot be run here, and why>
 ```
 
-- `ticket-to-main` reads it before capturing, and adds or fixes the row for every feature it touched, in the same push. Every run leaves the map a little better, so later agents do not wander.
+- The build reads it before capturing, and adds or fixes the row for every feature it touched, in the same push. Every run leaves the map a little better, so later agents do not wander.
 - Evidence goes in `work/evidence/<id>/`: text output as `.txt`, screenshots as `.png`, flows as `.gif`. Before and after shots are named `before-<state>.png` and `after-<state>.png`. Keep each file under 1 MB. No mp4. No made-up or placeholder images.
 - A test name and its passing run count as evidence, and are usually the cheapest. A change to what a user sees, or how they move through the app, also needs a screenshot or a GIF.
 - With no way to run the app (missing secrets, a device, a service) or no capture tool, the Log says which and why. That is a stated reason, not a pass: `review` judges whether it is enough.
@@ -226,33 +227,33 @@ An agent that cannot observe the running software cannot tell a good theory from
 
 An adjustment is a change the user asks for on a ticket that is not `done`: a line in its Adjustments section. The user adds it by hand, or a skill adds it for them, quoting their words unchanged.
 
-- `/spkstack:ship` treats an unticked adjustment as work. It makes the change when it fits the ticket, and ticks the line with the commit, or with why it was not made.
-- An adjustment that changes the ticket's scope is not made. Ship ticks it with that reason and the result is `not fixed`, so the user decides.
+- The fix (`fix-ticket.md`) treats an unticked adjustment as work. It makes the change when it fits the ticket, and ticks the line with the commit, or with why it was not made.
+- An adjustment that changes the ticket's scope is not made. The fix ticks it with that reason and the result is `not fixed`, so the user decides.
 - A change to a `done` ticket is a new ticket.
 
 ## Worktrees
 
 Builds and fixes run in a linked git worktree, so the main checkout is never touched while the run goes on.
 
-- Path: `../<repo>-worktrees/<id>`, relative to the main checkout's root. `<repo>` is the repository's directory name, `<id>` the ticket's id. A fix to the base branch itself (`ship --base`) uses `../<repo>-worktrees/base`.
+- Path: `../<repo>-worktrees/<id>`, relative to the main checkout's root. `<repo>` is the repository's directory name, `<id>` the ticket's id. A fix to the base branch itself uses `../<repo>-worktrees/base`.
 - The caller creates it, from the main checkout, after `git fetch origin`: `git worktree add --detach <path> origin/<base>`. A worktree left by an earlier run is reused: it holds the parked commits.
 - Subagents do not keep `cd` between commands. The caller's prompt gives the path and says to prefix every command with `cd <path> &&`.
 - A skill knows it is in a linked worktree when `git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`. Inside one it never checks out a branch.
-- The worktree is removed after its push (Push steps 8), or when the run made no commits worth keeping. A parked worktree is kept until `ship` pushes it or the user drops the ticket.
+- The worktree is removed after its push (Push steps 8), or when the run made no commits worth keeping. A parked worktree is kept until `implement-todo` pushes it or the user drops the ticket.
 - The main checkout falls behind `origin/<base>` as work is pushed. Skills say so in their report: `git pull` brings it up to date.
 
 ## Unattended runs
 
-Another skill can run `ticket-to-main`, `review`, or `ship` on one ticket without anyone answering questions mid-run. The caller passes `--unattended`, and must already have the user's approval for the whole run. Unattended runs commit in the worktree and never push.
+`/spkstack:implement-todo` runs three things on one ticket in subagents, without anyone answering questions mid-run: the build (`build-ticket.md`), the review (`/spkstack:review W<id> --unattended`), and the fix (`fix-ticket.md`). The caller must already have the user's approval for the whole run. These runs commit in the worktree and never push.
 
-### ticket-to-main (`W<id> --unattended`)
+### Build (`build-ticket.md`)
 
 At every point where it would stop and ask, it does this instead:
 
 | Situation | Action | Result |
 |---|---|---|
 | No ticket given | Nothing | `skipped: no ticket` |
-| Not a git checkout, no GitHub remote, dirty tree, base branch missing on the remote, not inside a linked worktree | Nothing | `skipped: <problem>` |
+| Not a git checkout, no `origin` remote, dirty tree, base branch missing on the remote, not inside a linked worktree | Nothing | `skipped: <problem>` |
 | Ticket is not eligible | Nothing. No other ticket is picked | `skipped: <rule that failed>` |
 | Acceptance criteria are ambiguous, or the ticket needs facts only the user can supply | Write the questions in Questions, each with `Recommended:` when it is a decision, set `status: needs-info`, commit `work: W<id> needs-info`. No code | `needs-info W<id>` |
 | A check stays red, evidence cannot be captured, or `TODO`s remain | Commit what was built, set `status: parked` with the reason in the Log | `parked W<id>: <reason>` |
@@ -278,11 +279,11 @@ review: pass
 review: fail <n> not met
 ```
 
-`review: pass` means every acceptance criterion, and the Evidence row, is `met`. `<n>` counts `not met` and `unclear` rows. If a prerequisite fails (no ticket, no acceptance criteria, no commits to review), report the error and do not emit `review: pass`.
+`review: pass` means every acceptance criterion, and the Evidence, Comments, and Adjustments rows, is `met`. `<n>` counts `not met` and `unclear` rows. If a prerequisite fails (no ticket, no acceptance criteria, no commits to review), report the error and do not emit `review: pass`.
 
-### ship (`W<id> --unattended`, or `--base --unattended`)
+### Fix (`fix-ticket.md`, on a ticket or on the base)
 
-Works one parked ticket in its worktree, or a red base branch in `../<repo>-worktrees/base`. Never asks, never pushes, keeps ship's hard limits, and ends with one of:
+Works one parked ticket in its worktree, or a red base branch in `../<repo>-worktrees/base`. Never asks, never pushes, keeps the fix's hard limits, and ends with one of:
 
 ```
 fixed W<id>
@@ -290,7 +291,7 @@ nothing to do W<id>
 not fixed W<id>: <reason on one line>
 ```
 
-For `--base`, the lines read `fixed base`, `nothing to do base`, `not fixed base: <reason>`.
+For the base, the lines read `fixed base`, `nothing to do base`, `not fixed base: <reason>`.
 
 - `fixed`: there was work (red checks, a failed review, unticked adjustments, a rebase conflict, a version not above the base) and all of it is committed in the worktree. The caller reviews again and pushes.
 - `nothing to do`: none of that holds. Nothing was committed.

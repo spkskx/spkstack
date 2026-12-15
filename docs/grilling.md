@@ -1,6 +1,6 @@
 # Grilling
 
-How a spkstack skill interviews the user when an idea is vague or a ticket is blocked on a decision. Derived from Matt Pocock's [grilling skill](https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling). `/spkstack:idea-to-tickets` grills the idea before the MVP cut. `/spkstack:ticket-to-main` grills an ambiguous or `needs-info` ticket in an attended run. `/spkstack:autopilot` grills a ticket that its unattended build returned as `needs-info`, in its main session. Change this file first when the protocol changes, then update those skills.
+How a spkstack skill interviews the user when an idea is vague or a ticket is blocked on a decision. Derived from Matt Pocock's [grilling skill](https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling). `/spkstack:plan-implementation` (and `/spkstack:implement-idea`, which runs it) grills the idea before the MVP cut. `/spkstack:implement-todo` grills a ticket that is `needs-info`, or that its build returned as `needs-info`, in its main session. Change this file first when the protocol changes, then update those skills.
 
 ## When
 
@@ -10,13 +10,13 @@ How a spkstack skill interviews the user when an idea is vague or a ticket is bl
 
 Never in an unattended run. There, questions go in the ticket's Questions section as the contract's Unattended runs section says, each with a recommended answer, so a later grill can settle them fast.
 
-A skill that keeps other work going while it grills (autopilot) asks without blocking where the harness allows: the round goes out as the numbered list below, and the work goes on until the answers arrive.
+A skill that keeps other work going while it grills (implement-todo) asks without blocking where the harness allows: the round goes out as the numbered list below, and the work goes on until the answers arrive.
 
 ## Design tree
 
 Model the open work as a tree of decisions. Each decision branches into the decisions that depend on its answer. The **frontier** is every open decision whose parents are settled.
 
-Only grill decisions that change the tickets: scope, users, acceptance criteria, ordering, stack, data that must exist. Leave implementation detail that ticket-to-main can decide on its own.
+Only grill decisions that change the tickets: scope, users, acceptance criteria, ordering, stack, data that must exist. Leave implementation detail that the build can decide on its own.
 
 ## Facts vs decisions
 

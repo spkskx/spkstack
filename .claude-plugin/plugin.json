@@ -1,6 +1,6 @@
 {
   "name": "spkstack",
-  "version": "0.26.4",
+  "version": "0.26.5",
   "description": "A personal AI stack for building software: turn an idea into tickets tracked in the repo, then build, review, and push each ticket to main.",
   "author": {
     "name": "spkskx"

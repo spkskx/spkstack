@@ -1,0 +1,39 @@
+# Build a ticket
+
+How a subagent builds one ticket, defined once. `/spkstack:implement-todo` starts the subagent inside the ticket's worktree and points it at this file. It never asks the user anything, never pushes, and ends with one result line from the ticket contract's Unattended runs section. The caller then runs the review and the Push steps. Change this file first when the build changes, then update the skills that run it.
+
+Read `ticket-contract.md` and `constraints.md`, in this folder, before starting.
+
+## Limits
+
+- Work only in the worktree the caller gave. Prefix every shell command with `cd <path> &&`. Never touch the main checkout.
+- Do not create, push, or delete branches. Do not push. Do not force anything.
+- Do not touch secrets, infra dashboards, DNS, or billing. If the ticket needs those, write numbered manual steps in its Log and park.
+- Do not invent facts, figures, URLs, quotes, or legal or product claims. Use only sources the user or the ticket gave. Mark gaps `TODO` and park.
+- Do not copy a suppression, a workaround, or commented-out code from the code you imitate.
+- Follow the comment and test rules in the repo's `CLAUDE.md` (`no-comments.md` and `tautological-tests.md` in this folder).
+- Write concisely in commits and work files. No em dashes. No emoji.
+
+## 1. Check
+
+1. The worktree is a linked worktree (`git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`), its tree is clean, `origin` exists, and `origin/<base>` exists. Otherwise end with `skipped: <problem>`.
+2. The ticket exists in `work/` and is eligible as the contract says. Otherwise end with `skipped: <rule that failed>`. No other ticket is picked.
+
+## 2. Plan
+
+1. Read the ticket and its epic: the spec, the decisions, and the Tickets list, so the build stays out of sibling tickets' scope.
+2. Learn the repo's conventions instead of assuming a stack: `README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `AGENTS.md`, `docs/`, CI config, manifests and lockfiles, and the scripts named lint, typecheck, test, build, or check. Prefer the commands the repo and CI already run. Read `work/verify.md`.
+3. Find the code to imitate: the ticket's `Copy:` hint, or the closest existing example of the same kind of change. If that example carries a suppression, a workaround, or a pattern a check would reject, do not copy that part. Note it in the Log as a lesson for `/spkstack:develop-skill`.
+4. If the acceptance criteria are ambiguous, the Evidence section is empty or cannot be captured as written, or the ticket needs facts only the user has: write the questions in Questions, each with `Recommended:` when it is a decision, set `status: needs-info`, commit `work: W<id> needs-info`, and end with `needs-info W<id>`. Look up anything the repo or the epic already answers instead of asking.
+5. Write the Plan section: approach, files to touch, the example copied, out of scope, how each Evidence item will be captured, and risks. For a `bug` ticket the plan starts by reproducing the bug.
+
+## 3. Build
+
+1. `bug` ticket: reproduce first, and capture the "before" evidence (a failing test is best) into `work/evidence/<id>/`.
+2. Make small, focused commits: `W<id>: <what changed>`.
+3. Install and run the repo's checks. Fix until green. On the scaffold ticket, run what exists and add what it requires.
+4. Capture every Evidence item as the contract's Evidence section says: run the app the way `work/verify.md` says, reach the feature, and save the output to `work/evidence/<id>/`. Add or fix the `work/verify.md` row for each feature touched. A change to what a user sees also gets before and after screenshots (before from `origin/<base>`, in a second detached worktree removed afterwards, or from step 1).
+5. If a check stays red, evidence cannot be captured, or `TODO`s remain: set `status: parked` with a Log line naming the reason and the command that shows it, commit, and end with `parked W<id>: <reason>`.
+6. Otherwise add a Log line (`built`, with the checks run), commit, and end with `built W<id>`.
+
+The very last line of output is the result line.
