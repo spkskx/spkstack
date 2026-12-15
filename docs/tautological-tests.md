@@ -1,6 +1,6 @@
 # Tautological tests
 
-The no-tautological-tests rule, defined once. Adapted from pstack's `principle-test-behavior-not-implementation` skill. `/spkstack:setup` writes the rule block below into a target repo's `CLAUDE.md`. `/spkstack:review` checks the tests in a PR against it. Change this file first when the rule changes, then update both skills.
+The no-tautological-tests rule, defined once. Adapted from pstack's `principle-test-behavior-not-implementation` skill. `/spkstack:setup` writes the rule block below into a target repo's `CLAUDE.md`. `/spkstack:review` checks the tests in a ticket's commits against it. Change this file first when the rule changes, then update both skills.
 
 ## Rule block
 
@@ -56,7 +56,7 @@ Keep a test that catches the first edit and survives the second. Rewrite or dele
 ## Who reads this
 
 - `/spkstack:setup`: writes the rule block into a target repo's `CLAUDE.md`.
-- `/spkstack:review`: flags tests in a PR that fail the two-edit check or match a common cause.
+- `/spkstack:review`: flags tests in a ticket's commits that fail the two-edit check or match a common cause.
 
 ## What enforces it
 

@@ -1,74 +1,119 @@
 # Ticket contract
 
-The format of a GitHub issue that spkstack can work. `/spkstack:idea-to-tickets` writes issues in this format. `/spkstack:ticket-to-pr` reads them. `/spkstack:next` runs ticket-to-pr over an epic, using the Eligibility and Unattended runs sections. `/spkstack:autopilot` also merges, using the Merge gate section. A PR that changes what users see carries a Preview section. When an idea or a ticket needs the user's decisions, both skills grill the user as `grilling.md` describes. Change this file first when the format changes, then update both skills.
+How spkstack tracks and lands work. Work is tracked in the repo, in a `work/` folder of Markdown files. There are no GitHub issues and no pull requests: built work is committed on top of the base branch and pushed straight to `origin`, once the push gate below passes.
 
-## Labels
+`/spkstack:idea-to-tickets` writes epics and tickets. `/spkstack:ticket-to-main` builds one ticket and pushes it. `/spkstack:next` and `/spkstack:autopilot` run it over an epic. `/spkstack:review` judges a ticket's commits. `/spkstack:ship` fixes parked tickets and a red base branch. `/spkstack:retro` files lessons as tickets. Where a correction should live is defined in `constraints.md`. When an idea or a ticket needs the user's decisions, skills grill as `grilling.md` describes. Change this file first when the format changes, then update the skills.
 
-Create them idempotently before filing issues:
+## The work folder
 
-```bash
-gh label create bug         --color d73a4a --description "Something is broken" --force
-gh label create feature     --color a2eeef --description "New or changed behavior" --force
-gh label create engineering --color 5319e7 --description "Tooling, CI, refactors, infra in code" --force
-gh label create docs        --color 0075ca --description "Documentation or content" --force
-gh label create p0          --color b60205 --description "Drop everything" --force
-gh label create p1          --color d93f0b --description "Next up" --force
-gh label create p2          --color fbca04 --description "Normal" --force
-gh label create p3          --color c2e0c6 --description "Nice to have" --force
-gh label create size:s      --color ededed --description "Under half a day" --force
-gh label create size:m      --color bfdadc --description "About a day" --force
-gh label create epic        --color 3e4b9e --description "Tracking issue, not worked directly" --force
-gh label create needs-info  --color d876e3 --description "Waiting on input from the user" --force
-gh label create hold        --color 000000 --description "Do not merge automatically" --force
+```
+work/
+  README.md                 one paragraph: what this folder is, and a link to this contract
+  verify.md                 how an agent runs the app, reaches each feature, and captures evidence
+  0010-habit-tracker.md     an epic
+  0011-scaffold.md          a ticket
+  evidence/0011/            screenshots, recordings, and logs for ticket 11
 ```
 
-Every ticket has exactly one type label, one priority label, and one size label. There is no `size:l`: a ticket that big gets split.
+- One file per epic or ticket: `work/<id>-<slug>.md`. `<id>` is zero-padded to 4 digits, `<slug>` is the title in short kebab-case.
+- Ids are one sequence for epics and tickets. The next id is the highest id in `work/` on `origin/<base>` plus one, or 1 in an empty folder. An id is never reused. A ticket that will not be built keeps its file with `status: dropped`.
+- Refer to an epic or ticket as `W<id>` with no padding (`W12`), in files, commit messages, and reports. Never write `#12`: GitHub links it to an issue or PR.
+- Find work with grep, for example `grep -l '^status: ready' work/*.md`.
+- `work/README.md` and `work/verify.md` are created by the first skill that writes to `work/` (usually `/spkstack:setup` or `/spkstack:idea-to-tickets`).
 
-## Ticket body
+## Ticket file
 
 ```markdown
-## Context
-Epic: #<epic> (holds the spec)
+---
+id: 12
+kind: ticket
+title: Add login
+status: ready
+epic: 10
+type: feature
+priority: p1
+size: s
+depends_on: [11]
+hold: false
+---
 
 ## Goal
 <one or two sentences: what is true when this is done>
 
 ## Acceptance criteria
 - [ ] <observable, testable statement>
-- [ ] <...>
+
+## Evidence
+- <what will convince the user it works, decided before the build>
 
 ## Out of scope
 - <what this ticket does not do, and which ticket does it if any>
 
 ## Hints
 - <files, modules, or approaches worth knowing; optional>
+- Copy: <an existing file that shows the pattern to follow; optional>
 
-Depends on #<N>
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
 ```
 
-- `Depends on #N` is one line per dependency and only appears when the ticket truly cannot start before #N is merged.
-- Acceptance criteria are things a reviewer can check without asking the author. "Works well" is not one.
-- Never invent facts, prices, URLs, or names. Mark gaps `TODO` and add the `needs-info` label.
+Frontmatter:
 
-## Sizing rule
+| Field | Values |
+|---|---|
+| `kind` | `ticket` |
+| `status` | see Statuses |
+| `epic` | the epic's id, or `none` |
+| `type` | `bug`, `feature`, `engineering`, or `docs`. Exactly one |
+| `priority` | `p0` (drop everything), `p1` (next up), `p2` (normal), `p3` (nice to have) |
+| `size` | `s` (under half a day) or `m` (about a day). There is no `l`: a ticket that big gets split |
+| `depends_on` | ids that must be `done` first, `[]` when none. Only for real ordering constraints |
+| `hold` | `true` stops any skill from pushing the ticket's code. Building and fixing still happen. Only the user sets it back to `false`. For a ticket with a worktree, edit the worktree's copy |
 
-One ticket is one pull request that can be verified on its own: it adds or changes a check, a test, or a visible behavior. Prefer vertical slices (a thin path through every layer) over horizontal layers (all models, then all endpoints, then all UI).
+Sections:
 
-A repo is greenfield (empty) when it has no commits, or no files besides `README*`, `LICENSE*`, `.gitignore`, and `CLAUDE.md`. Skills that need to know whether a repo is empty use this definition.
+- **Acceptance criteria**: things a reviewer can check without asking the author. "Works well" is not one.
+- **Evidence**: decided before the build, so the agent knows what to capture. One line per item: a test name and the command that runs it, a command and its expected output, a screenshot of a named screen in a named state, a recording of a flow, a performance trace. Prefer the cheapest item that convinces. A `bug` ticket always has one item that shows the bug before the fix and the same item after. How to capture is in Evidence below.
+- **Hints**: a `Copy:` line names the existing code to imitate. Agents copy what they read, so point at a good example rather than describe one.
+- **Plan**: written by `ticket-to-main` before it builds. Empty until then.
+- **Questions**: a numbered list, each a short question followed by `Recommended: <answer>` when it is a decision. Only while `status: needs-info`. Answers move into the acceptance criteria, and this section is emptied.
+- **Adjustments**: change requests from the user, one checkbox each: `- [ ] <date>: <the user's words>`. Ticked by the skill that made the change: `- [x] <date>: <words> (done in <sha>)` or `(not made: <reason>)`. An unticked adjustment blocks the push.
+- **Review**: the latest `/spkstack:review` table for this ticket, written by the skill that ran it, with the commit it reviewed.
+- **Log**: one line per event, newest last: `- <YYYY-MM-DD> <skill>: <what happened> (<sha>)`.
 
-In a greenfield repo the first ticket is always the scaffold: project skeleton, the lint, typecheck, test, and build commands, and a CI workflow that runs them. Every later ticket depends on it, so `ticket-to-pr` always has real checks to run.
+Never invent facts, prices, URLs, or names. Mark gaps `TODO` and set `status: needs-info` with the question in Questions.
 
-A JS/TS scaffold ticket uses `/spkstack:setup` for lint, format, typecheck, test, and CI. Its Hints tell `ticket-to-pr` to build them from setup's `profiles/typescript-skeleton.md` and `profiles/typescript.md`, and to add setup's `## spkstack` section to `CLAUDE.md`, all on the ticket's own branch. The scaffold stays one ticket and one PR, with no questions mid-run, so it also works unattended.
+## Statuses
 
-## Epic (the spec lives here)
+| Status | Meaning |
+|---|---|
+| `ready` | Can be built once every `depends_on` ticket is `done` |
+| `needs-info` | Waiting on the user. The questions are in its Questions section |
+| `parked` | Built but not pushed: the push gate failed. Its commits wait in its worktree (see Worktrees), and the Log says why. This status exists only in the worktree's copy of the file |
+| `done` | Its commits are on `origin/<base>` |
+| `dropped` | Will not be built |
 
-One tracking issue per idea. Its body is the spec, so planning produces only GitHub issues: no files, no branches, no pull requests.
+An epic is `open`, `done`, or `dropped`. Skills never set an epic `done` or `dropped`: they say in their report when every ticket is `done`, and the user decides.
 
-- Title: `[epic] <idea in a few words>`
-- Labels: `epic`
-- Body:
+## Epic file
+
+One file per idea. It is the spec.
 
 ```markdown
+---
+id: 10
+kind: epic
+title: Habit tracker
+status: open
+---
+
 ## Problem
 ## Users
 ## MVP scope
@@ -83,124 +128,170 @@ One tracking issue per idea. Its body is the spec, so planning produces only Git
 <every TODO lives here>
 
 ## Tickets
-- [ ] #12 Scaffold project and CI
-- [ ] #13 <...>
+- [ ] W11 Scaffold project and CI
+- [ ] W12 <...>
+
+## Log
 ```
 
-The Tickets task list holds the children in the order they should land. When the spec changes, edit the epic body and say what changed in a comment on it.
+The Tickets list holds the children in the order they should land. The skill that pushes a ticket ticks its line in the same push. When the spec changes, edit the epic and add a Log line saying what changed. A run report (`next`, `autopilot`) is appended to the epic's Log as a short block headed with the skill and the date.
 
-`ticket-to-pr` never picks an issue labeled `epic`. It reads the epic as the spec for any ticket that links it.
+## Sizing rule
+
+One ticket is one push that can be verified on its own: it adds or changes a check, a test, or a visible behavior. Prefer vertical slices (a thin path through every layer) over horizontal layers (all models, then all endpoints, then all UI).
+
+A repo is greenfield (empty) when it has no commits, or no files besides `README*`, `LICENSE*`, `.gitignore`, `CLAUDE.md`, and `work/`. Skills that need to know whether a repo is empty use this definition.
+
+In a greenfield repo the first ticket is always the scaffold: project skeleton, the lint, typecheck, test, and build commands, a CI workflow that runs them on every push to the base branch, and a first `work/verify.md`. Every later ticket depends on it, so `ticket-to-main` always has real checks to run. A JS/TS scaffold ticket's Hints tell `ticket-to-main` to build those from `/spkstack:setup`'s `profiles/typescript-skeleton.md` and `profiles/typescript.md`, and to add setup's `## spkstack` section to `CLAUDE.md`. The scaffold stays one ticket and one push, with no questions mid-run, so it also works unattended.
+
+A flow with many states and transitions (payments, sync, retries, concurrent edits, permissions) or an intricate algorithm gets a model ticket before the tickets that build it, as `constraints.md` describes under Verification. Simple code does not.
 
 ## Eligibility
 
-An open issue can be worked unless any of these is true (label matches are case-insensitive):
+A ticket can be built unless any of these is true:
 
-- It has a label `blocked`, `wontfix`, `question`, or `epic`, or a label that starts with `needs-` (for example `needs-info`, `needs-design`). An `epic` is a tracking issue: work its children, never the epic itself.
-- It is assigned to someone other than the current `gh` user. Unassigned issues are eligible. Already assigned to the current user is eligible (treat as already claimed).
-- An open PR already closes or links it (`closingIssuesReferences`, or the PR title or body cites `#N`), or `origin` has a branch named `N-*`.
-- A `Depends on #N` or `Blocked by #N` line in the body points at an issue that is still open. A dependency is met only when that issue is closed, or its closing PR is merged. Also parse a `Dependencies:` line that lists `#N`.
+- Its `status` is not `ready`.
+- A `depends_on` id is not `done`.
+- It already has a worktree (`../<repo>-worktrees/<id>`) with commits that are not on `origin/<base>`: it is parked or being built. `/spkstack:ship` works it, not a fresh build.
 
-Which eligible issue goes first is up to the skill that picks.
+`hold: true` does not stop a build, only the push. Read status from `origin/<base>` (`git show origin/<base>:work/<file>`) after `git fetch origin`, not from a local checkout that may be behind. Which eligible ticket goes first is up to the skill that picks.
 
-## Preview
+## Commits and pushes
 
-A pull request that changes what a user sees, or how they move through the app, carries a `## Preview` section in its body with images that render on the PR page. `/spkstack:ticket-to-pr` writes it. Other PRs write `N/A` there. `/spkstack:review` gives such a PR a `Preview` row, `not met` when the section is missing, and `/spkstack:ship` meets that row by adding the section.
+- The base branch is the repo's default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, usually `origin/main`). There are no feature branches. Never create, push, or delete a remote branch.
+- Builds and fixes commit in a linked worktree detached at `origin/<base>` (see Worktrees), and push with `git push origin HEAD:<base>`. Never force-push.
+- Attended planning skills (`idea-to-tickets`, `retro`, `setup`) commit in the main checkout on the base branch, only when it is clean and not behind `origin/<base>`, and push with `git push origin <base>`.
+- Commit messages: `W12: <what changed>` for a ticket's code, `work: <what changed>` for a commit that touches only `work/`.
+- Before every push: `git fetch origin`, then rebase onto `origin/<base>`. If the rebase conflicts in code and the conflict cannot be resolved with confidence, `git rebase --abort` and park the ticket. If the rebase brought in new commits, run the repo's checks again before pushing code.
+- A rejected push (something else was pushed first): fetch, rebase, check, and push again, up to 3 times. Then park.
+- A commit that touches only `work/` (a new ticket, answered questions, a run report) skips the push gate. A commit that touches anything else needs it.
+- Unattended skills never push. They commit in their worktree and end with a result line. The skill that called them pushes, by the Push steps below.
 
-What it holds:
+## Push gate
 
-- Before and after screenshots of each changed screen, labeled with the screen and the state.
-- A GIF for a change to a flow (several steps, a transition, an animation). No mp4.
+A ticket's code reaches `origin/<base>` only when all of these hold for the head of its worktree, after the rebase:
 
-How it is made:
+- The repo's checks pass locally: the `### Checks` line in the `## spkstack` section of `CLAUDE.md`, or else what CI runs. A repo with no checks yet passes this line only for its scaffold ticket.
+- `/spkstack:review W<id> --unattended`, run by an agent that did not write the code, ended with `review: pass`. A clean rebase keeps that result. A rebase that needed conflicts resolved needs a new review.
+- Every Evidence item is captured in `work/evidence/<id>/` or named in the Log with its output, or the Log says why it cannot be (see Evidence).
+- No unticked Adjustment.
+- `hold: false`.
+- In a repo that bumps a version on every change (its `CLAUDE.md`, `CONTRIBUTING.md`, or `README.md` says so), the version is above the version on `origin/<base>`.
 
-1. Run the app and capture with the tool the session has: the browser pane, Chrome, Playwright, or the simulator. Take "before" from the base branch and "after" from the work branch.
-2. Commit the images to `pr-previews/<N>/` on the PR branch, where `<N>` is the issue number. Note that commit's SHA.
-3. In the next commit, remove `pr-previews/<N>/`, so the images never reach the base branch. Push both commits.
-4. Link each image in the section as `![<label>](https://github.com/OWNER/REPO/blob/<sha>/pr-previews/<N>/<file>?raw=true)`, with the SHA of the commit that added it. The PR keeps that commit reachable.
+A gate that fails sets `status: parked` in the worktree copy with a Log line naming every failed line, and pushes nothing.
 
-With no capture tool, or no way to run the app (missing secrets, a device, a service), the section says which and why instead of images. It never holds made-up or placeholder images.
+## Push steps
+
+Any skill that pushes a ticket runs these, in the ticket's worktree:
+
+1. `git fetch origin`, then `git rebase origin/<base>`. A conflict in code that cannot be resolved with confidence: `git rebase --abort`, park, stop. A conflict only in `work/`: keep the worktree's copy of this ticket's file, and both sides of anything else (two tickets ticking the same epic).
+2. Version rule: set the version one step above `origin/<base>`'s, if it is not already above, in a `W<id>: bump version` commit.
+3. If the rebase brought new commits, or step 2 changed a file: run the checks. Red: park, stop.
+4. Check the push gate. Any line fails: park, stop.
+5. Commit the ticket file (status `done`, Review, Log) and the epic's ticked line: `work: W<id> done`.
+6. `git push origin HEAD:<base>`. Rejected: back to step 1, at most 3 times, then park.
+7. If the repo has CI: `gh run list --branch <base> --commit <sha> --json status,conclusion`. Record the result in the report. A run still going is not waited on. A red run on the base branch is work for `/spkstack:ship --base`.
+8. Remove the worktree: `git worktree remove <path>`.
+
+## Evidence
+
+An agent that cannot observe the running software cannot tell a good theory from a plausible mistake. So every ticket names its evidence before the build, and the build captures it.
+
+`work/verify.md` is the map an agent reads before capturing:
+
+```markdown
+# Verify
+
+## Run
+<the command that starts the app, the URL or port, anything it needs (env vars, a seeded database, a device)>
+
+## Drive
+<the tool that drives it: a CLI, the browser pane, Playwright, the simulator, curl>
+
+## Features
+| Feature | How to reach it | What to capture |
+|---|---|---|
+| Login | `/login`, sign in as the seeded user | screenshot after sign-in |
+
+## Limits
+<what cannot be run here, and why>
+```
+
+- `ticket-to-main` reads it before capturing, and adds or fixes the row for every feature it touched, in the same push. Every run leaves the map a little better, so later agents do not wander.
+- Evidence goes in `work/evidence/<id>/`: text output as `.txt`, screenshots as `.png`, flows as `.gif`. Before and after shots are named `before-<state>.png` and `after-<state>.png`. Keep each file under 1 MB. No mp4. No made-up or placeholder images.
+- A test name and its passing run count as evidence, and are usually the cheapest. A change to what a user sees, or how they move through the app, also needs a screenshot or a GIF.
+- With no way to run the app (missing secrets, a device, a service) or no capture tool, the Log says which and why. That is a stated reason, not a pass: `review` judges whether it is enough.
 
 ## Adjustments
 
-An adjustment is a change request on a PR: a PR comment whose first line is `## adjustment`. The rest of the comment says what to change. The user posts it on GitHub, or a skill posts it for them.
+An adjustment is a change the user asks for on a ticket that is not `done`: a line in its Adjustments section. The user adds it by hand, or a skill adds it for them, quoting their words unchanged.
 
-- It is answered when a later PR comment that starts with `## ship` links it by the comment URL. Until then it is unanswered.
-- `/spkstack:ship` treats an unanswered adjustment as work. It makes the change when it fits the ticket, and its `## ship` comment links the adjustment with what changed (and the commit) or why it was not made.
-- An adjustment that changes the ticket's scope is not made. Ship links it with that reason, so it is answered, and the run is `not fixed`.
+- `/spkstack:ship` treats an unticked adjustment as work. It makes the change when it fits the ticket, and ticks the line with the commit, or with why it was not made.
+- An adjustment that changes the ticket's scope is not made. Ship ticks it with that reason and the result is `not fixed`, so the user decides.
+- A change to a `done` ticket is a new ticket.
 
-## Merge gate
+## Worktrees
 
-`/spkstack:autopilot` merges a PR only when all of these hold at once, for its current head commit:
+Builds and fixes run in a linked git worktree, so the main checkout is never touched while the run goes on.
 
-- `/spkstack:review <P> --unattended` ended with `review: pass` on this head commit.
-- CI is green: every check passed or was skipped. A PR with no checks at all passes this line. A pending check means wait.
-- The wait has passed since the latest push to the PR. The default is 3 minutes. A repo sets its own with a line `autopilot wait: <minutes>` in the `## spkstack` section of its `CLAUDE.md`.
-- Every review thread is addressed: resolved, outdated by a later commit, or its latest comment is a reply from the PR author (a fix commit or an answer). Autopilot never resolves threads.
-- Neither the PR nor the ticket it closes has the `hold` label. `hold` is how the user stops a merge.
-- No unanswered adjustment on the PR (see Adjustments).
-- The PR is not a draft, and GitHub reports it mergeable (no conflicts).
-- In a repo that bumps a version on every change (its `CLAUDE.md`, `CONTRIBUTING.md`, or `README.md` says so), the PR's version is above the base branch's version. Identical changes do not conflict, so a PR built from an older base can carry the same version as the base and still be mergeable. Repos that do not bump a version skip this line.
-
-A PR that only waits (wait not over, checks pending, review not yet run on the head, mergeability not computed) is waiting. Any other unmet line means the gate failed.
+- Path: `../<repo>-worktrees/<id>`, relative to the main checkout's root. `<repo>` is the repository's directory name, `<id>` the ticket's id. A fix to the base branch itself (`ship --base`) uses `../<repo>-worktrees/base`.
+- The caller creates it, from the main checkout, after `git fetch origin`: `git worktree add --detach <path> origin/<base>`. A worktree left by an earlier run is reused: it holds the parked commits.
+- Subagents do not keep `cd` between commands. The caller's prompt gives the path and says to prefix every command with `cd <path> &&`.
+- A skill knows it is in a linked worktree when `git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`. Inside one it never checks out a branch.
+- The worktree is removed after its push (Push steps 8), or when the run made no commits worth keeping. A parked worktree is kept until `ship` pushes it or the user drops the ticket.
+- The main checkout falls behind `origin/<base>` as work is pushed. Skills say so in their report: `git pull` brings it up to date.
 
 ## Unattended runs
 
-Another skill can run `ticket-to-pr` on one ticket without anyone answering questions mid-run. The caller passes `<N> --unattended`, and must already have the user's approval for the whole run (claim, branch, push, PR). The hard limits of `ticket-to-pr` still apply.
+Another skill can run `ticket-to-main`, `review`, or `ship` on one ticket without anyone answering questions mid-run. The caller passes `--unattended`, and must already have the user's approval for the whole run. Unattended runs commit in the worktree and never push.
 
-At every point where `ticket-to-pr` would stop and ask, it does this instead:
+### ticket-to-main (`W<id> --unattended`)
+
+At every point where it would stop and ask, it does this instead:
 
 | Situation | Action | Result |
 |---|---|---|
-| No issue number given | Nothing | `skipped: no issue number` |
-| Not a git checkout, no GitHub remote or more than one plausible one, `gh` not signed in or cannot write, dirty tree, base branch missing on the remote | Nothing. The issue is not touched | `skipped: <problem>` |
-| Issue is not eligible (closed, a label above, assigned to someone else, open PR or branch, unmet dependency) | Nothing. No other issue is picked | `skipped: <rule that failed>` |
-| Acceptance criteria are ambiguous, or the ticket needs facts only the user can supply | Comment the questions on the issue as a numbered list, each followed by `Recommended: <answer>` when it is a decision, add `needs-info` (create the label first if missing), no branch, no PR | `skipped: needs-info` |
-| Content or docs ticket missing sources | Draft structure with `TODO`s, as in an attended run | `draft #<PR>` |
-| A check stays red and this run cannot fix it | Push the branch and open a draft PR that names the failing check and the command that shows it | `draft #<PR>` |
+| No ticket given | Nothing | `skipped: no ticket` |
+| Not a git checkout, no GitHub remote, dirty tree, base branch missing on the remote, not inside a linked worktree | Nothing | `skipped: <problem>` |
+| Ticket is not eligible | Nothing. No other ticket is picked | `skipped: <rule that failed>` |
+| Acceptance criteria are ambiguous, or the ticket needs facts only the user can supply | Write the questions in Questions, each with `Recommended:` when it is a decision, set `status: needs-info`, commit `work: W<id> needs-info`. No code | `needs-info W<id>` |
+| A check stays red, evidence cannot be captured, or `TODO`s remain | Commit what was built, set `status: parked` with the reason in the Log | `parked W<id>: <reason>` |
+| Built, checks green, evidence captured | Commit, with the Plan and Log filled in | `built W<id>` |
 
-The run ends on the base branch with a clean tree, so the caller can start the next ticket. A run inside a linked worktree (see Worktrees) ends on its work branch with a clean tree instead, and never checks out the base branch. The result lines are the same either way. Its last line is exactly one of:
+The last line of output is exactly one of:
 
 ```
-opened #<PR>
-draft #<PR>
+built W<id>
+parked W<id>: <reason on one line>
+needs-info W<id>
 skipped: <reason on one line>
 ```
 
-### review (`<P> --unattended`)
+The caller then runs `review` on a `built` ticket and the Push steps on a pass, pushes the commit of a `needs-info` ticket (it touches only `work/`, so no gate), and keeps the worktree of a `parked` one.
 
-Another skill can run `review` on one PR without asking before posting. It requires a PR number or URL, never asks, posts the one review comment without confirmation, and ends with one of:
+### review (`W<id> --unattended`)
+
+Needs a ticket. Reviews the commits in the current worktree that are not on `origin/<base>` (or, for a `done` ticket, the commits whose message starts `W<id>:`), never asks, writes nothing, and ends with one of:
 
 ```
 review: pass
 review: fail <n> not met
 ```
 
-`review: pass` means every acceptance criterion is `met`. `review: fail <n> not met` counts both `not met` and `unclear` criteria in `<n>`. If a prerequisite fails (no PR number given, no closing ticket, no acceptance criteria, or posting fails), report the error without posting and do not emit `review: pass`.
+`review: pass` means every acceptance criterion, and the Evidence row, is `met`. `<n>` counts `not met` and `unclear` rows. If a prerequisite fails (no ticket, no acceptance criteria, no commits to review), report the error and do not emit `review: pass`.
 
-### ship (`--pr <P> --unattended`)
+### ship (`W<id> --unattended`, or `--base --unattended`)
 
-Another skill can run `ship` on one PR without the approval table. It requires `--pr <P>`, needs no epic (the PR's ticket may be in none), never asks, keeps ship's hard limits, ends on the base branch with a clean tree (on the PR branch with a clean tree inside a linked worktree, see Worktrees), and ends with one of:
+Works one parked ticket in its worktree, or a red base branch in `../<repo>-worktrees/base`. Never asks, never pushes, keeps ship's hard limits, and ends with one of:
 
 ```
-fixed #<P>
-nothing to do #<P>
-not fixed #<P>: <reason on one line>
+fixed W<id>
+nothing to do W<id>
+not fixed W<id>: <reason on one line>
 ```
 
-- `fixed #<P>`: there was work (conflicts, behind the base, failing checks, unresolved review threads, a failed review on the head, unanswered adjustments, or a version not above the base), and all of it was pushed or replied to. An adjustment counts only when it was made and its `## ship` comment answered it.
-- `nothing to do #<P>`: no conflicts, not behind, no failing checks, no unresolved, non-outdated threads, no failed review on the head, no unanswered adjustment, and the Merge gate's version line holds. An unanswered adjustment is always work, never `nothing to do`. A PR whose version is not above the base is work, not `nothing to do`: ship sets it to one step above the base. A failed review on the head is the latest `## review` comment, posted after the head commit, with a `not met` or `unclear` row. Nothing was pushed or posted. Pending checks are not waited on and do not count as failing.
-- `not fixed #<P>: <reason>`: anything is left, even after partial fixes, or the run could not start (dirty tree, `gh` cannot write, PR not open, PR from a fork, push rejected). The reason names what is left, including each review criterion not met and each adjustment not made (for example one that changes the ticket's scope).
+For `--base`, the lines read `fixed base`, `nothing to do base`, `not fixed base: <reason>`.
 
-## Worktrees
-
-A caller can run `ticket-to-pr <N> --unattended` or `ship --pr <P> --unattended` inside a linked git worktree, so the main checkout is never touched while the run goes on.
-
-- Path: `../<repo>-worktrees/<N>`, relative to the main checkout's root. `<repo>` is the repository's directory name, `<N>` the ticket number (for ship, the number of the ticket the PR closes).
-- The caller creates it, from the main checkout, after `git fetch origin`:
-  - For a build: `git worktree add --detach <path> origin/<base>`.
-  - For an existing PR: `git worktree add <path> <headRefName>`, which checks out the PR branch (created from `origin/<headRefName>` when there is no local branch). If the worktree already exists from an earlier run, reuse it.
-- A branch can be checked out in only one place. If the PR branch is already checked out in the main checkout or another worktree, `git worktree add` fails. The caller does not run the skill for that PR and reports `skipped: <branch> is checked out in <place>` (for ship, `not fixed #<P>: <branch> is checked out in <place>`). It never switches the main checkout's branch to free it.
-- Subagents do not keep `cd` between commands. The caller's prompt gives the path and says to prefix every command with `cd <path> &&`.
-- The skills detect a linked worktree when `git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`. Inside one they never check out or pull the base branch: ticket-to-pr branches `<N>-<slug>` from `origin/<base>`, and ship stays on the PR branch. Both end on their work branch with a clean tree.
-- The caller removes it when the work is done: `git worktree remove <path>`, then `git branch -D <branch>`.
-- Outside a linked worktree the skills behave as before.
+- `fixed`: there was work (red checks, a failed review, unticked adjustments, a rebase conflict, a version not above the base) and all of it is committed in the worktree. The caller reviews again and pushes.
+- `nothing to do`: none of that holds. Nothing was committed.
+- `not fixed`: anything is left, even after partial fixes. The reason names what is left, including each review criterion not met and each adjustment not made.
