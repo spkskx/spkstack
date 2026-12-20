@@ -1,0 +1,19 @@
+Ticket relies on: generateImage (MCP generate tool)
+
+=== search the repo for generateImage ===
+./src/mcp/removed.ts:1:export const removed = ["generateImage"];
+
+=== search removal lists and deprecation notes ===
+./src/mcp/removed.ts:1:export const removed = ["generateImage"];
+
+=== git log -S generateImage ===
+6f2a6c1 remove generateImage on purpose
+4c5f189 add MCP generate tools
+
+=== current tree still has generateImage? ===
+missing from current tools.ts
+
+=== finding ===
+HIT: generateImage is named in src/mcp/removed.ts and git log -S shows it was deleted.
+Grilling question: W5 relies on generateImage, which src/mcp/removed.ts lists as removed on purpose. Recommended: drop generateImage from the plan and use a tool that still exists.
+Approval table finding: W5 relies on generateImage, listed in src/mcp/removed.ts (removed on purpose).
