@@ -82,6 +82,8 @@ Assign ids now: the epic gets the next id after the highest in `work/` on `origi
 
 Before the approval, check the plan against deliberately removed code. For each ticket, list every tool, file, and API it relies on, from its Goal, Acceptance criteria, Hints, and Evidence. For each item, search the repo for it, search the repo for removal lists and deprecation notes that name it, and run `git log -S '<item>' --oneline` for its removal. A hit is: the item is missing from the current tree, a removal list or deprecation note names it, or `git log -S` shows it was deleted. Each hit becomes a grilling question before the table is shown. Do not check third-party APIs online.
 
+Before the approval table, check ticket file paths. Collect every repo path named in each ticket's Acceptance criteria and Hints. A repo path is a relative path with a slash or a file extension; skip URLs, `W<id>` references, and commands. Confirm each path exists in the repo, or that that ticket's Acceptance criteria or Hints say the ticket will create it (for example create `path`, add `path`, or write `path`). A path that does not exist and is not marked as created becomes a grilling question, as `grilling.md` describes. When the closest existing file is obvious, put it first as `Recommended:`. Look up which files exist yourself. Do not approve a ticket that names a missing path unless the ticket says it will create that file.
+
 Show the spec draft and the full ticket table together, and wait for approval:
 
 | Id | Title | Type | Priority | Size | Depends on | Evidence |
@@ -89,7 +91,7 @@ Show the spec draft and the full ticket table together, and wait for approval:
 | W11 | Scaffold project and CI | engineering | p1 | s | - | `pnpm test` green in CI |
 | W12 | ... | feature | p1 | m | W11 | screenshot of ... |
 
-Under the table, show one line per finding from the removed-code check, or `none found`.
+Under the table, show one line per finding from the removed-code check, or `none found`. Then one line per missing path still unresolved, or `Missing paths: none found`.
 
 Apply edits and show again until the user approves. The approval covers writing the files, one commit, and the push to the base branch.
 

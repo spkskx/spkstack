@@ -34,6 +34,12 @@ Level verification: before approval, plan-implementation checks that every file 
 - Copy: `skills/plan-implementation/SKILL.md` step 6.4, which already checks that every `W<id>` reference points at a file that exists.
 
 ## Plan
+- Approach: in `skills/plan-implementation/SKILL.md` step 5, before the approval table, collect every repo path named in each ticket's Acceptance criteria and Hints. Confirm each path exists, or that the ticket says it will create that file. A missing unmarked path becomes a grilling question, with the closest existing file as `Recommended:` when one is obvious. Under the approval table, one line per missing path, or `none found`.
+- Files: `skills/plan-implementation/SKILL.md`, `.claude-plugin/plugin.json` (bump above 0.27.0), `work/verify.md`, `work/evidence/7/`, this ticket.
+- Copy: `skills/plan-implementation/SKILL.md` step 6.4, which already checks that every `W<id>` reference points at a file that exists.
+- Out of scope: W2 (deliberately removed code), paths named only in the epic Approach, correcting kramacut `work/0026-platform-updater-bridge.md`.
+- Evidence: a fresh `claude --plugin-dir` run of plan-implementation on a fixture repo whose browser Platform lives at `src/platform/browser.ts`, with an idea that names `src/platform/web.ts`. Capture the grilling question or approval table. If Claude CLI auth fails, save that output and record why in the Log. Do not invent an installed run.
+- Risks: W2 also edits plan-implementation; this ticket only adds the missing-path check. Claude CLI is logged out, so the live run may be impossible.
 
 ## Questions
 
@@ -43,3 +49,4 @@ Level verification: before approval, plan-implementation checks that every file 
 
 ## Log
 - 2026-12-20 retro: filed from kramacut W24
+- 2026-12-20 build-ticket: built. Checks: `claude plugin validate .` passed with warnings. Evidence files: `work/evidence/7/plugin-validate.txt`, `work/evidence/7/claude-auth-status.txt`, `work/evidence/7/installed-run.txt`. The live installed plan-implementation run could not be done: `claude auth status` shows loggedIn false, and `claude --plugin-dir` failed because the login reached its time limit. No grilling question or approval table from that run was captured.

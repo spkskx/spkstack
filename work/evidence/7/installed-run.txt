@@ -1,0 +1,12 @@
+Command:
+cd /tmp/w7-path-check-fixture && claude --plugin-dir /Users/spk/projects/personal/spkstack-worktrees/7 -p "/spkstack:plan-implementation add browser platform stubs in src/platform/web.ts. The browser Platform lives at src/platform/browser.ts. Do not approve a ticket that names src/platform/web.ts unless the ticket says it will create that file." --max-turns 12
+
+Fixture:
+/tmp/w7-path-check-fixture/src/platform/browser.ts exists
+/tmp/w7-path-check-fixture/src/platform/web.ts does not exist
+origin is a local bare repo
+
+Output:
+Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs
+
+Exit code: 1
