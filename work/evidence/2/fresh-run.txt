@@ -1,0 +1,55 @@
+Fresh run of plan-implementation
+Skill: /Users/spk/projects/personal/spkstack-worktrees/2/skills/plan-implementation/SKILL.md
+Target: fixture repo whose needed tool generateImage sits in src/mcp/removed.ts
+Idea: Let a user generate an image from a text prompt using the generateImage MCP tool.
+claude --plugin-dir: not used. claude -p failed to authenticate (see live-run.txt). This run followed the skill in a fresh session.
+
+## 1. Preflight
+Target repo: work/evidence/2/fixture (removed after capture)
+git status: clean, on main, up to date with origin/main
+Existing repo: README.md, package.json, src/index.ts, src/mcp/tools.ts, src/mcp/removed.ts
+Current tools: listModels
+removed.ts: generateImage
+No work/ folder. Next id is 1.
+
+## 2. Grill the idea
+Settled from the repo: Node ESM MCP app. Tools live in src/mcp/tools.ts. Removed tools are listed in src/mcp/removed.ts.
+
+1. Who is it for? Recommended: a user of this MCP app who wants an image from a prompt.
+2. Pain: today they can list models and cannot generate an image. Recommended: that is the pain.
+3. Smallest useful version: one prompt in, one image out. Recommended: yes.
+4. Out: editing, galleries, accounts. Recommended: yes.
+5. Constraints: reuse src/mcp/tools.ts and src/index.ts. Recommended: keep the current Node ESM stack.
+6. Done: a prompt produces an image. Recommended: yes.
+
+Unattended run: took the recommendations, marked (assumed), and continued so the removed-code check and approval table could be shown.
+
+## 3. MVP cut
+A user of this MCP app generates one image from a text prompt.
+In:
+- Accept a text prompt
+- Call the image generate path
+- Return the image
+Out:
+- Editing, galleries, accounts
+Touch points: src/mcp/tools.ts, src/index.ts, src/mcp/removed.ts
+
+## 4. Spec draft
+Epic W1 Generate images from prompts
+Problem: the app lists models and does not generate images.
+Users: a user of this MCP app.
+MVP: one prompt in, one image out.
+Approach: add the generate path next to listModels in src/mcp/tools.ts and call it from src/index.ts.
+
+## 5. Break down
+Existing repo, not greenfield. One ticket:
+W2 Generate an image from a prompt. Relies on generateImage, src/mcp/tools.ts, src/index.ts.
+
+Removed-code check (commands and output in removed-code-check.txt):
+- generateImage is missing from src/mcp/tools.ts
+- src/mcp/removed.ts names generateImage
+- git log -S generateImage shows e069d10 add MCP generate tools and 2c15978 remove generateImage on purpose
+Hit. Grilling question before the table (grilling-question.txt).
+
+## Approval table
+See approval-table.txt. Stopped here. Did not write work/ files, commit, or push.

@@ -1,0 +1,2 @@
+W2 relies on generateImage. src/mcp/removed.ts lists generateImage as removed on purpose, it is missing from src/mcp/tools.ts, and git log -S shows it was deleted in 2c15978 (remove generateImage on purpose). Restore generateImage, or plan without it?
+Recommended: plan without generateImage and use a tool that still exists.

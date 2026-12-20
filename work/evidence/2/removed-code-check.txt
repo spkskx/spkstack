@@ -1,0 +1,22 @@
+Ticket relies on: generateImage, src/mcp/tools.ts, src/index.ts
+
+=== search the repo for generateImage ===
+./src/mcp/removed.ts:1:export const removed = ["generateImage"];
+
+=== search the repo for tools.ts ===
+./README.md:3:MCP tools live in `src/mcp/tools.ts`. Removed tools are listed in `src/mcp/removed.ts`.
+./src/index.ts:1:import { tools } from "./mcp/tools.ts";
+
+=== search removal lists and deprecation notes ===
+./README.md:3:MCP tools live in `src/mcp/tools.ts`. Removed tools are listed in `src/mcp/removed.ts`.
+./src/mcp/removed.ts:1:export const removed = ["generateImage"];
+
+=== git log -S generateImage --oneline ===
+2c15978 remove generateImage on purpose
+e069d10 add MCP generate tools
+
+=== current tree: generateImage in tools.ts? ===
+missing from current tools.ts
+
+=== finding ===
+HIT: generateImage is missing from src/mcp/tools.ts, named in src/mcp/removed.ts, and git log -S shows it was deleted.

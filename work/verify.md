@@ -9,7 +9,7 @@ CLI: `claude`. Skill text is in `skills/<name>/SKILL.md`.
 ## Features
 | Feature | How to reach it | What to capture |
 |---|---|---|
-| plan-implementation removed-code check | `/spkstack:plan-implementation` with `claude --plugin-dir .` on a repo whose needed tool sits in a removed-tools list | grilling question and approval table findings, or "none found" |
+| plan-implementation removed-code check | `/spkstack:plan-implementation` with `claude --plugin-dir .` on a repo whose needed tool sits in a removed-tools list. If `claude` cannot authenticate, follow `skills/plan-implementation/SKILL.md` in a fresh session on that repo | grilling question and approval table findings, or "none found" |
 
 ## Limits
-A live plan-implementation run needs a signed-in `claude` and the user for grilling and approval. An unattended build records why that run could not finish and captures the skill text, a dry check, and `claude plugin validate .`.
+A `claude --plugin-dir .` run needs a signed-in `claude`. When auth fails, record the error and capture a fresh session that follows the skill on a fixture whose needed tool sits in a removed-tools list, stopping at the grilling question and approval table.

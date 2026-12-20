@@ -1,0 +1,10 @@
+Spec draft: W1 Generate images from prompts. A user of this MCP app generates one image from a text prompt.
+
+| Id | Title | Type | Priority | Size | Depends on | Evidence |
+|---|---|---|---|---|---|---|
+| W2 | Generate an image from a prompt | feature | p1 | s | - | a prompt returns an image |
+
+Removed-code check:
+- W2 relies on generateImage, listed in src/mcp/removed.ts (removed on purpose).
+
+Wait for approval. No files written.
