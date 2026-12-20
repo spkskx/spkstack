@@ -48,22 +48,23 @@ Level verification: before approval, plan-implementation checks that every file 
 
 ## Review
 
-Ticket: W7 plan-implementation: check ticket file paths exist. Reviewed: d6c78ae (2 commits)
+Ticket: W7 plan-implementation: check ticket file paths exist. Reviewed: 4b70c67 (6 commits)
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
-| SKILL.md adds a path check before the approval table | met | `skills/plan-implementation/SKILL.md:83` |
-| Missing unmarked path becomes a grilling question with `Recommended:` | met | `skills/plan-implementation/SKILL.md:83` |
-| Approval table shows a line per missing path, or "none found" | met | `skills/plan-implementation/SKILL.md:93` |
-| Fresh installed run does not approve a ticket naming `src/platform/web.ts` | unclear | `work/evidence/7/installed-run.txt` shows auth failure, not a grilling question or approval table. A signed-in `claude --plugin-dir` run on the fixture repo would show it. |
-| Evidence | unclear | Ticket Evidence asks for the fresh run's grilling question or approval table. Log and `work/evidence/7/claude-auth-status.txt` (`loggedIn: false`) plus `work/evidence/7/installed-run.txt` (login time limit) give the reason. The reason holds. A signed-in run capturing that output would settle it. |
+| SKILL.md adds a path check before the approval table | met | `skills/plan-implementation/SKILL.md:85` collects repo paths from each ticket's Acceptance criteria and Hints, then confirms each exists or that the ticket will create it. The approval table is at line 87. |
+| Missing unmarked path becomes a grilling question with `Recommended:` | met | `skills/plan-implementation/SKILL.md:85`. Fresh run: `work/evidence/7/grilling-question.txt` asks about `src/platform/web.ts` with `Recommended: src/platform/browser.ts`. |
+| Approval table shows a line per missing path, or "none found" | met | `skills/plan-implementation/SKILL.md:94`. `work/evidence/7/approval-table.txt:58` lists `src/platform/web.ts`. |
+| Fresh run does not approve a ticket naming `src/platform/web.ts` | met | `work/evidence/7/fresh-run.txt:513` raises the grilling question, then `fresh-run.txt:528` shows the table and `Not approved`. Fixture `/tmp/spkstack-w7-fixture` HEAD `e531383` matches cited SHAs; `src/platform/browser.ts` exists and `src/platform/web.ts` is missing. Adjustment treats the stack as harness-agnostic, matching `work/verify.md` Limits. |
+| Evidence | met | `work/evidence/7/grilling-question.txt` and `work/evidence/7/approval-table.txt` are the fresh run's question and table, and both show the missing-path check. |
+| Adjustments | met | `- [x] 2026-12-20: this is AI harness/tool agnostic stack for development. (done in f3c42e3)` |
 | Comments | met | no new comments outside the keep list |
 
-Scope: in scope. Skill text, version bump 0.27.0 to 0.28.0, `work/` ticket updates, evidence files, and a new `work/verify.md` row.
+Scope: in scope. Skill step, version bump 0.27.1 to 0.27.2, `work/` updates, `work/verify.md` row, and evidence files serve this ticket. W2's removed-code check stays in place.
 
 Tautological tests: 0 tests added or changed. None found.
 
-Result: 2 unclear, no tautological tests. For bugs and security, run `/code-review`.
+Result: all met, no tautological tests. For bugs and security, run `/code-review`.
 
 ## Log
 - 2026-12-20 retro: filed from kramacut W24
