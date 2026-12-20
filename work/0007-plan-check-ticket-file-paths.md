@@ -47,6 +47,23 @@ Level verification: before approval, plan-implementation checks that every file 
 
 ## Review
 
+Ticket: W7 plan-implementation: check ticket file paths exist. Reviewed: d6c78ae (2 commits)
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| SKILL.md adds a path check before the approval table | met | `skills/plan-implementation/SKILL.md:83` |
+| Missing unmarked path becomes a grilling question with `Recommended:` | met | `skills/plan-implementation/SKILL.md:83` |
+| Approval table shows a line per missing path, or "none found" | met | `skills/plan-implementation/SKILL.md:93` |
+| Fresh installed run does not approve a ticket naming `src/platform/web.ts` | unclear | `work/evidence/7/installed-run.txt` shows auth failure, not a grilling question or approval table. A signed-in `claude --plugin-dir` run on the fixture repo would show it. |
+| Evidence | unclear | Ticket Evidence asks for the fresh run's grilling question or approval table. Log and `work/evidence/7/claude-auth-status.txt` (`loggedIn: false`) plus `work/evidence/7/installed-run.txt` (login time limit) give the reason. The reason holds. A signed-in run capturing that output would settle it. |
+| Comments | met | no new comments outside the keep list |
+
+Scope: in scope. Skill text, version bump 0.27.0 to 0.28.0, `work/` ticket updates, evidence files, and a new `work/verify.md` row.
+
+Tautological tests: 0 tests added or changed. None found.
+
+Result: 2 unclear, no tautological tests. For bugs and security, run `/code-review`.
+
 ## Log
 - 2026-12-20 retro: filed from kramacut W24
 - 2026-12-20 build-ticket: built. Checks: `claude plugin validate .` passed with warnings. Evidence files: `work/evidence/7/plugin-validate.txt`, `work/evidence/7/claude-auth-status.txt`, `work/evidence/7/installed-run.txt`. The live installed plan-implementation run could not be done: `claude auth status` shows loggedIn false, and `claude --plugin-dir` failed because the login reached its time limit. No grilling question or approval table from that run was captured. (3d735e6)
