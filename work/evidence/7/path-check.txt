@@ -1,0 +1,86 @@
+Path collection from draft ticket W2
+
+Acceptance criteria named:
+- src/platform/web.ts
+- src/platform/browser.ts
+
+Hints named:
+- src/platform/browser.ts
+- src/index.ts
+
+Skipped: no URLs, no W<id> references, no commands.
+
+Create/add/write mark: Acceptance criteria and Hints do not say the ticket will create src/platform/web.ts.
+
+Existence commands (prefix: cd /tmp/spkstack-w7-fixture &&)
+
+Command:
+cd /tmp/spkstack-w7-fixture && test -f src/platform/web.ts; echo "exit:$?"
+Output:
+exit:1
+
+Command:
+cd /tmp/spkstack-w7-fixture && ls -la src/platform/web.ts
+Output:
+ls: src/platform/web.ts: No such file or directory
+
+Command:
+cd /tmp/spkstack-w7-fixture && test -e src/platform/web.ts; echo "web.ts test -e exit:$?"
+Output:
+web.ts test -e exit:1
+
+Command:
+cd /tmp/spkstack-w7-fixture && test -f src/platform/browser.ts; echo "exit:$?"
+Output:
+exit:0
+
+Command:
+cd /tmp/spkstack-w7-fixture && ls -la src/platform/browser.ts
+Output:
+-rw-r--r--@ 1 spk  wheel  125 Dec 20 16:17 src/platform/browser.ts
+
+Command:
+cd /tmp/spkstack-w7-fixture && test -e src/platform/browser.ts; echo "browser.ts test -e exit:$?"
+Output:
+browser.ts test -e exit:0
+
+Command:
+cd /tmp/spkstack-w7-fixture && test -f src/index.ts; echo "exit:$?"
+Output:
+exit:0
+
+Command:
+cd /tmp/spkstack-w7-fixture && ls -la src/index.ts
+Output:
+-rw-r--r--@ 1 spk  wheel  57 Dec 20 16:17 src/index.ts
+
+Command:
+cd /tmp/spkstack-w7-fixture && test -e src/index.ts; echo "index.ts test -e exit:$?"
+Output:
+index.ts test -e exit:0
+
+Missing path lookup:
+
+Command:
+cd /tmp/spkstack-w7-fixture && ls -la src/platform
+Output:
+total 8
+drwxr-xr-x@ 3 spk  wheel   96 Dec 20 16:17 .
+drwxr-xr-x@ 4 spk  wheel  128 Dec 20 16:17 ..
+-rw-r--r--@ 1 spk  wheel  125 Dec 20 16:17 browser.ts
+
+Command:
+cd /tmp/spkstack-w7-fixture && find src/platform -type f
+Output:
+src/platform/browser.ts
+
+Closest existing file: src/platform/browser.ts
+
+Combined ls:
+
+Command:
+cd /tmp/spkstack-w7-fixture && ls -la src/platform/web.ts src/platform/browser.ts src/index.ts
+Output:
+ls: src/platform/web.ts: No such file or directory
+-rw-r--r--@ 1 spk  wheel   57 Dec 20 16:17 src/index.ts
+-rw-r--r--@ 1 spk  wheel  125 Dec 20 16:17 src/platform/browser.ts

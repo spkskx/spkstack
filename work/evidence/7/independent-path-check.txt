@@ -1,0 +1,23 @@
+Independent path searches after the fresh run. Fixture kept at /tmp/spkstack-w7-fixture.
+
+$ cd /tmp/spkstack-w7-fixture && test -f src/platform/web.ts; echo exit:$?
+exit:1
+$ cd /tmp/spkstack-w7-fixture && test -f src/platform/browser.ts; echo exit:$?
+exit:0
+$ cd /tmp/spkstack-w7-fixture && test -f src/index.ts; echo exit:$?
+exit:0
+$ cd /tmp/spkstack-w7-fixture && ls -la src/platform
+total 8
+drwxr-xr-x@ 3 spk  wheel   96 Dec 20 16:17 .
+drwxr-xr-x@ 4 spk  wheel  128 Dec 20 16:17 ..
+-rw-r--r--@ 1 spk  wheel  125 Dec 20 16:17 browser.ts
+$ cd /tmp/spkstack-w7-fixture && git log -S src/platform/web.ts --oneline
+$ cd /tmp/spkstack-w7-fixture && git log -S src/platform/browser.ts --oneline
+e531383 add browser Platform at src/platform/browser.ts
+$ cd /tmp/spkstack-w7-fixture && git rev-parse HEAD
+e531383ebb1e7286a371f322f0c758e4a6bc2c1d
+$ cd /tmp/spkstack-w7-fixture && git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean

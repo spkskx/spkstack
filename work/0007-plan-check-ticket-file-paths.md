@@ -44,7 +44,7 @@ Level verification: before approval, plan-implementation checks that every file 
 ## Questions
 
 ## Adjustments
-- [ ] 2026-12-20: this is AI harness/tool agnostic stack for development.
+- [x] 2026-12-20: this is AI harness/tool agnostic stack for development. (done in this commit)
 
 ## Review
 
@@ -68,3 +68,4 @@ Result: 2 unclear, no tautological tests. For bugs and security, run `/code-revi
 ## Log
 - 2026-12-20 retro: filed from kramacut W24
 - 2026-12-20 build-ticket: built. Checks: `claude plugin validate .` passed with warnings. Evidence files: `work/evidence/7/plugin-validate.txt`, `work/evidence/7/claude-auth-status.txt`, `work/evidence/7/installed-run.txt`. The live installed plan-implementation run could not be done: `claude auth status` shows loggedIn false, and `claude --plugin-dir` failed because the login reached its time limit. No grilling question or approval table from that run was captured. (3d735e6)
+- 2026-12-20 fix-ticket: rebased onto origin/main, kept W2 removed-code check and this path check, set version 0.27.2. Captured a harness-agnostic fresh run of worktree `skills/plan-implementation/SKILL.md` on `/tmp/spkstack-w7-fixture` whose browser Platform lives at `src/platform/browser.ts`. The run raised `src/platform/web.ts` before approval. Grilling question and approval table in `work/evidence/7/`. Ticked the harness-agnostic adjustment. Left: none.

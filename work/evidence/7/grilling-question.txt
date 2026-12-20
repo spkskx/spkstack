@@ -1,0 +1,4 @@
+Settled so far: W2 names src/platform/web.ts; that file is not in the repo; src/platform/ currently contains only browser.ts. Looked up the tree instead of asking which files exist.
+
+1. W2 names src/platform/web.ts in Acceptance criteria, and that path is not in the repo. Use the closest existing file src/platform/browser.ts, or keep src/platform/web.ts and say the ticket will create it?
+Recommended: src/platform/browser.ts

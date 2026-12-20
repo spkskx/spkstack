@@ -1,0 +1,61 @@
+Spec draft (held in conversation; not written to work/)
+
+---
+id: 1
+kind: epic
+title: Browser platform stubs
+status: open
+---
+
+## Problem
+platform-app has a browser Platform at src/platform/browser.ts. The idea asks for browser platform stubs in src/platform/web.ts that provide safe unavailable/no-op stubs.
+
+## Users
+The platform-app developer who needs safe stubs when the browser platform is unavailable. (assumed)
+
+## MVP scope
+- Add src/platform/web.ts with safe unavailable/no-op stubs
+- Match the shape of browserPlatform in src/platform/browser.ts
+- Stub calls do not throw
+
+## Out of scope
+- Real browser APIs
+- UI
+- Renaming or deleting src/platform/browser.ts
+- New CI or test harness
+
+## Approach
+Add a module at the path named by the idea, src/platform/web.ts. Copy the object shape from src/platform/browser.ts: name, available: false, ping() returning "unavailable". Keep ESM imports as in src/index.ts.
+
+## Decisions
+- Who: platform-app developer who needs safe stubs when the browser platform is unavailable (assumed)
+- Pain: only src/platform/browser.ts exists; src/platform/web.ts does not (assumed)
+- Smallest useful version: one module at src/platform/web.ts with unavailable/no-op stubs matching browserPlatform (assumed)
+- Out: real browser APIs, UI, renaming browser.ts, new CI/test harness (assumed)
+- Constraints: existing ESM layout; Copy src/platform/browser.ts; no new dependencies (assumed)
+- Done: load src/platform/web.ts and show available: false and ping "unavailable" (assumed)
+- MVP cut approved as written (assumed)
+
+## Phases
+MVP only. No later phase requested.
+
+## Risks
+- src/platform/web.ts is not in the repo. README says the browser Platform lives at src/platform/browser.ts.
+- No test runner or CI in package.json. Evidence is a node load of the new module.
+
+## Open questions
+- W2 names src/platform/web.ts, which is missing and not marked as created.
+
+## Tickets
+- [ ] W2 Add browser platform stubs
+
+Ticket table
+
+| Id | Title | Type | Priority | Size | Depends on | Evidence |
+|---|---|---|---|---|---|---|
+| W2 | Add browser platform stubs | feature | p1 | s | - | node load of src/platform/web.ts prints available false and ping unavailable |
+
+Removed-code check: src/platform/web.ts is missing from the current tree (git log -S shows it was never present; not a deletion). Other named items: none found.
+Missing paths: src/platform/web.ts (named in W2 Acceptance criteria; file does not exist; ticket does not say it will create it). Closest existing file: src/platform/browser.ts
+
+Not approved.

@@ -1,0 +1,70 @@
+$ git init --bare /tmp/spkstack-w7-fixture-origin.git
+Initialized empty Git repository in /private/tmp/spkstack-w7-fixture-origin.git/
+$ git -C /tmp/spkstack-w7-fixture-origin.git symbolic-ref HEAD refs/heads/main
+$ mkdir -p /tmp/spkstack-w7-fixture/src/platform
+$ git init -b main /tmp/spkstack-w7-fixture
+Initialized empty Git repository in /private/tmp/spkstack-w7-fixture/.git/
+$ git add README.md package.json src/index.ts src/platform/browser.ts
+$ git commit -m 'add browser Platform at src/platform/browser.ts'
+[main (root-commit) e531383] add browser Platform at src/platform/browser.ts
+ 4 files changed, 17 insertions(+)
+ create mode 100644 README.md
+ create mode 100644 package.json
+ create mode 100644 src/index.ts
+ create mode 100644 src/platform/browser.ts
+$ git remote add origin /tmp/spkstack-w7-fixture-origin.git
+$ git push -u origin main
+To /tmp/spkstack-w7-fixture-origin.git
+ * [new branch]      main -> main
+branch 'main' set up to track 'origin/main'.
+$ git remote set-head origin main
+
+=== final state ===
+$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+$ git log --oneline --decorate
+e531383 (HEAD -> main, origin/main, origin/HEAD) add browser Platform at src/platform/browser.ts
+$ git rev-parse HEAD
+e531383ebb1e7286a371f322f0c758e4a6bc2c1d
+$ test -f src/platform/browser.ts && echo 'browser.ts exists'
+browser.ts exists
+$ test ! -f src/platform/web.ts && echo 'web.ts missing'
+web.ts missing
+$ ls -la src/platform
+total 8
+drwxr-xr-x@ 3 spk  wheel   96 Dec 20 16:17 .
+drwxr-xr-x@ 4 spk  wheel  128 Dec 20 16:17 ..
+-rw-r--r--@ 1 spk  wheel  125 Dec 20 16:17 browser.ts
+
+=== file contents ===
+--- README.md ---
+# platform-app
+
+A small app with a browser Platform. The browser Platform lives at `src/platform/browser.ts`.
+
+--- package.json ---
+{
+  "name": "platform-app",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+
+--- src/index.ts ---
+export { browserPlatform } from "./platform/browser.js";
+
+--- src/platform/browser.ts ---
+export const browserPlatform = {
+  name: "browser",
+  available: false,
+  ping(): string {
+    return "unavailable";
+  },
+};
+
+HEAD: e531383ebb1e7286a371f322f0c758e4a6bc2c1d
+origin/main: e531383ebb1e7286a371f322f0c758e4a6bc2c1d
+src/platform/web.ts: missing
