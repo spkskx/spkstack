@@ -44,6 +44,7 @@ Level verification: before approval, plan-implementation checks that every file 
 ## Questions
 
 ## Adjustments
+- [ ] 2026-12-20: this is AI harness/tool agnostic stack for development.
 
 ## Review
 
