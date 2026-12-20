@@ -42,14 +42,14 @@ Level verification: before approval, plan-implementation checks that every tool,
 
 ## Review
 
-Ticket: W2 plan-implementation: check the plan against deliberately removed code. Reviewed: 0c02f09 (2 commits)
+Ticket: W2 plan-implementation: check the plan against deliberately removed code. Reviewed: 42edada (5 commits)
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
 | Skill adds removed-code check before approval | met | `skills/plan-implementation/SKILL.md:83` lists tools, files, and APIs per ticket, searches the repo, removal lists, and deprecation notes, runs `git log -S`, and turns each hit into a grilling question |
 | Approval table shows one line per finding, or none found | met | `skills/plan-implementation/SKILL.md:92` |
-| Fresh run of installed plan-implementation raises a removed tool before approval | not met | No run output. `work/evidence/2/dry-check-removed-tool.txt` is a hand search, not plan-implementation. `work/evidence/2/live-run.txt` records the run did not happen |
-| Evidence | unclear | Ticket Evidence is "The fresh run's grilling question and approval table." Log and `work/evidence/2/live-run.txt` say `claude -p` failed to authenticate and an unattended run cannot finish grilling. Auth failure holds as a capture limit. A signed-in `claude --plugin-dir .` run on a repo whose needed tool sits in a removed-tools list, with the grilling question and approval table, would settle it |
+| Fresh run of installed plan-implementation raises a removed tool before approval | not met | No installed run. `work/evidence/2/fresh-run.txt:5` says `claude --plugin-dir` was not used and the session followed `SKILL.md`. `work/evidence/2/live-run.txt` records auth failure. A walkthrough is not a run of the installed skill |
+| Evidence | unclear | Ticket Evidence is "The fresh run's grilling question and approval table." `work/evidence/2/grilling-question.txt` and `work/evidence/2/approval-table.txt` come from that walkthrough. Log and `live-run.txt` say `claude -p --plugin-dir .` cannot authenticate. Auth failure holds (`claude auth status`: loggedIn false). A signed-in `claude --plugin-dir .` run of `/spkstack:plan-implementation` on a repo whose needed tool sits in a removed-tools list, with the grilling question and approval table, would settle it |
 | Comments | met | no new comments outside the keep list |
 
 Scope: in scope. Skill step, version bump to 0.27.1, `work/` updates, first `work/verify.md`, and evidence files serve this ticket. W3, W4, and W7 also touch plan-implementation later; this diff does not do their work.
