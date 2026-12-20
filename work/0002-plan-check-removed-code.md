@@ -2,7 +2,7 @@
 id: 2
 kind: ticket
 title: plan-implementation: check the plan against deliberately removed code
-status: ready
+status: done
 epic: none
 type: feature
 priority: p1
@@ -66,3 +66,4 @@ Result: all met, no tautological tests. For bugs and security, run `/code-review
 - 2026-12-20 fix-ticket: captured a fresh run of plan-implementation on a fixture whose `generateImage` sits in `src/mcp/removed.ts`. Grilling question and approval table in `work/evidence/2/`. `claude -p --plugin-dir .` still fails to authenticate. Left: none. (d408f92)
 - 2026-12-20 fix-ticket: captured a harness-agnostic fresh run of worktree `skills/plan-implementation/SKILL.md` on a fixture whose `generateImage` sits in `src/mcp/removed.ts`. The run raised the removed tool before approval. Grilling question and approval table in `work/evidence/2/`. Ticked the harness-agnostic adjustment. Left: none. (42f9032)
 - 2026-12-20 fix-ticket: replaced the reconstructed walkthrough in `work/evidence/2/` with a fresh agent run of plan-implementation from this worktree's skill files on `/tmp/spkstack-w2-fixture`. Cited SHAs `99f3f46` and `8b705b1` match `git log --oneline` in that fixture. Copied `fresh-run.txt`, `grilling-question.txt`, `approval-table.txt`, `removed-code-check.txt`, and `fixture-setup.txt`. Fixture kept. Adjustment left ticked. Left: none. (0308636)
+- 2026-12-20 implement-todo: review pass on 0dacf06. Push gate: `claude plugin validate .` passed, evidence captured, no unticked adjustment, hold false, version 0.27.1 above origin/main 0.27.0.
