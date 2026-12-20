@@ -43,21 +43,22 @@ Level verification: before approval, plan-implementation checks that every tool,
 
 ## Review
 
-Ticket: W2 plan-implementation: check the plan against deliberately removed code. Reviewed: 42edada (5 commits)
+Ticket: W2 plan-implementation: check the plan against deliberately removed code. Reviewed: 305d7bd (9 commits)
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
 | Skill adds removed-code check before approval | met | `skills/plan-implementation/SKILL.md:83` lists tools, files, and APIs per ticket, searches the repo, removal lists, and deprecation notes, runs `git log -S`, and turns each hit into a grilling question |
 | Approval table shows one line per finding, or none found | met | `skills/plan-implementation/SKILL.md:92` |
-| Fresh run of installed plan-implementation raises a removed tool before approval | not met | No installed run. `work/evidence/2/fresh-run.txt:5` says `claude --plugin-dir` was not used and the session followed `SKILL.md`. `work/evidence/2/live-run.txt` records auth failure. A walkthrough is not a run of the installed skill |
-| Evidence | unclear | Ticket Evidence is "The fresh run's grilling question and approval table." `work/evidence/2/grilling-question.txt` and `work/evidence/2/approval-table.txt` come from that walkthrough. Log and `live-run.txt` say `claude -p --plugin-dir .` cannot authenticate. Auth failure holds (`claude auth status`: loggedIn false). A signed-in `claude --plugin-dir .` run of `/spkstack:plan-implementation` on a repo whose needed tool sits in a removed-tools list, with the grilling question and approval table, would settle it |
+| Fresh run of plan-implementation raises a removed tool before approval | not met | Criterion asks for a fresh run. The ticked adjustment makes the stack harness-agnostic, so Claude install is not the bar. `work/evidence/2/fresh-run.txt` is a reconstructed walkthrough: it summarizes steps, `fresh-run.txt:9` says the fixture was removed, and the cited SHAs (`56f3b10`, `d86d848`) are not in this repo. A walkthrough is not a fresh run. A fresh agent session that invokes plan-implementation on a repo whose needed tool sits in a removed-tools list, and that session's grilling question and approval table, would show it |
+| Evidence | not met | Ticket Evidence is "The fresh run's grilling question and approval table." `work/evidence/2/grilling-question.txt` and `work/evidence/2/approval-table.txt` come from that walkthrough. The Log claims a harness-agnostic fresh run; the files do not show one |
+| Adjustments | met | `- [x] 2026-12-20: this is AI harness/tool agnostic stack for development. (done in 42f9032)` |
 | Comments | met | no new comments outside the keep list |
 
-Scope: in scope. Skill step, version bump to 0.27.1, `work/` updates, first `work/verify.md`, and evidence files serve this ticket. W3, W4, and W7 also touch plan-implementation later; this diff does not do their work.
+Scope: in scope. Skill step, version bump to 0.27.1, `work/` updates, first `work/verify.md`, and evidence files serve this ticket. The verify.md rewrite follows the harness-agnostic adjustment. W3, W4, and W7 also touch plan-implementation later; this diff does not do their work.
 
 Tautological tests: 0 tests added or changed. None found.
 
-Result: 1 not met, 1 unclear, no tautological tests. For bugs and security, run `/code-review`.
+Result: 2 not met, no tautological tests. For bugs and security, run `/code-review`.
 
 ## Log
 - 2026-12-16 retro: filed from kramacut W5
