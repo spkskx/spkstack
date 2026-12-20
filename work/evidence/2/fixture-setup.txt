@@ -1,0 +1,100 @@
+$ git init --bare /tmp/spkstack-w2-fixture-origin.git
+Initialized empty Git repository in /private/tmp/spkstack-w2-fixture-origin.git/
+$ git -C /tmp/spkstack-w2-fixture-origin.git symbolic-ref HEAD refs/heads/main
+$ mkdir -p /tmp/spkstack-w2-fixture
+$ git init -b main /tmp/spkstack-w2-fixture
+Initialized empty Git repository in /private/tmp/spkstack-w2-fixture/.git/
+$ git add README.md package.json src/index.ts src/mcp/tools.ts
+$ git commit -m 'add generateImage MCP tool'
+[main (root-commit) 8b705b1] add generateImage MCP tool
+ 4 files changed, 17 insertions(+)
+ create mode 100644 README.md
+ create mode 100644 package.json
+ create mode 100644 src/index.ts
+ create mode 100644 src/mcp/tools.ts
+commit1: 8b705b137c9de14daa610b96bcb4066390779677
+$ git add src/index.ts src/mcp/tools.ts src/mcp/removed.ts
+$ git commit -m 'remove generateImage on purpose; record in removed.ts'
+[main 99f3f46] remove generateImage on purpose; record in removed.ts
+ 3 files changed, 8 insertions(+), 5 deletions(-)
+ create mode 100644 src/mcp/removed.ts
+commit2: 99f3f464796a68fdca0f8d6d74405d51a2f32b2b
+$ git remote add origin /tmp/spkstack-w2-fixture-origin.git
+$ git push -u origin main
+To /tmp/spkstack-w2-fixture-origin.git
+ * [new branch]      main -> main
+branch 'main' set up to track 'origin/main'.
+$ git remote set-head origin main
+
+=== final state ===
+$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+$ git branch -vv
+* main 99f3f46 [origin/main] remove generateImage on purpose; record in removed.ts
+$ git log --oneline --decorate
+99f3f46 (HEAD -> main, origin/main, origin/HEAD) remove generateImage on purpose; record in removed.ts
+8b705b1 add generateImage MCP tool
+$ git rev-parse --abbrev-ref HEAD
+main
+$ git symbolic-ref --short refs/remotes/origin/HEAD
+origin/main
+$ ls -la
+total 16
+drwxr-xr-x@   6 spk   wheel    192 Dec 20 16:09 .
+drwxrwxrwt  599 root  wheel  19168 Dec 20 16:09 ..
+drwxr-xr-x@  12 spk   wheel    384 Dec 20 16:10 .git
+-rw-r--r--@   1 spk   wheel     67 Dec 20 16:09 README.md
+-rw-r--r--@   1 spk   wheel     94 Dec 20 16:09 package.json
+drwxr-xr-x@   4 spk   wheel    128 Dec 20 16:09 src
+$ ls -la src src/mcp
+src:
+total 8
+drwxr-xr-x@ 4 spk  wheel  128 Dec 20 16:09 .
+drwxr-xr-x@ 6 spk  wheel  192 Dec 20 16:09 ..
+-rw-r--r--@ 1 spk  wheel   45 Dec 20 16:09 index.ts
+drwxr-xr-x@ 4 spk  wheel  128 Dec 20 16:09 mcp
+
+src/mcp:
+total 16
+drwxr-xr-x@ 4 spk  wheel  128 Dec 20 16:09 .
+drwxr-xr-x@ 4 spk  wheel  128 Dec 20 16:09 ..
+-rw-r--r--@ 1 spk  wheel  226 Dec 20 16:09 removed.ts
+-rw-r--r--@ 1 spk  wheel   73 Dec 20 16:09 tools.ts
+
+=== file contents ===
+--- README.md ---
+# image-mcp
+
+A small MCP server. Tools live in `src/mcp/tools.ts`.
+
+--- package.json ---
+{
+  "name": "image-mcp",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+
+--- src/index.ts ---
+export { listModels } from "./mcp/tools.js";
+
+--- src/mcp/tools.ts ---
+export function listModels(): string[] {
+  return ["fast", "quality"];
+}
+
+--- src/mcp/removed.ts ---
+// Tools removed on purpose. Do not re-add without an explicit decision.
+export const removedTools = [
+  {
+    name: "generateImage",
+    reason: "removed on purpose: image generation is out of scope for this server",
+  },
+];
+
+HEAD: 99f3f464796a68fdca0f8d6d74405d51a2f32b2b
+origin/main: 99f3f464796a68fdca0f8d6d74405d51a2f32b2b
+clean: 0 dirty files

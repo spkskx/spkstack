@@ -1,59 +1,341 @@
-Fresh run of plan-implementation
-Skill: /Users/spk/projects/personal/spkstack-worktrees/2/skills/plan-implementation/SKILL.md
-Docs read: docs/ticket-contract.md, docs/grilling.md, docs/constraints.md, docs/models.md
-Target: fixture repo whose needed tool generateImage sits in src/mcp/removed.ts
-Idea: Let a user generate an image from a text prompt using the generateImage MCP tool.
-This run followed the worktree skill files. No Claude CLI, no claude --plugin-dir, no Claude login.
+fresh-run: plan-implementation
+skill: /Users/spk/projects/personal/spkstack-worktrees/2/skills/plan-implementation/SKILL.md
+docs read: ../../docs/ticket-contract.md, ../../docs/grilling.md, ../../docs/constraints.md, ../../docs/models.md
+fixture: /tmp/spkstack-w2-fixture
+agent: fresh agent following the skill files. Did not write the W2 skill change. Did not use Claude CLI.
+idea: Let a user generate an image from a text prompt using the generateImage MCP tool.
+mode: unattended. Take each Recommended answer, mark assumed, continue. Stop at the approval table.
 
-## 1. Preflight
-Target repo: fixture (removed after capture)
-git rev-parse --show-toplevel: fixture root
-git status: clean, on main, up to date with origin/main
-git fetch origin: ok
-Existing repo: README.md, package.json, src/index.ts, src/mcp/tools.ts, src/mcp/removed.ts
-No CLAUDE.md, AGENTS.md, docs/, or lockfile
-Current tools: listModels
-removed.ts: generateImage
-No work/ folder. Next id is 1.
+=== 1. Preflight ===
 
-## 2. Grill the idea
-Settled from the repo: Node ESM MCP app. Tools live in src/mcp/tools.ts. Removed tools are listed in src/mcp/removed.ts.
+1.1 Find the target repo
+$ git rev-parse --show-toplevel
+/private/tmp/spkstack-w2-fixture
 
-1. Who is it for? Recommended: a user of this MCP app who wants an image from a prompt.
-2. Pain: today they can list models and cannot generate an image. Recommended: that is the pain.
-3. Smallest useful version: one prompt in, one image out. Recommended: yes.
-4. Out: editing, galleries, accounts. Recommended: yes.
-5. Constraints: reuse src/mcp/tools.ts and src/index.ts. Recommended: keep the current Node ESM stack.
-6. Done: a prompt produces an image. Recommended: yes.
+1.2 Clean tree, base branch, fetch origin
+$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
 
-Capture run: took the recommendations, marked (assumed), and continued so the removed-code check and approval table could be shown.
+nothing to commit, working tree clean
+$ git symbolic-ref --short refs/remotes/origin/HEAD
+origin/main
+$ git fetch origin
+$ git rev-parse HEAD
+99f3f464796a68fdca0f8d6d74405d51a2f32b2b
+$ git rev-parse origin/main
+99f3f464796a68fdca0f8d6d74405d51a2f32b2b
+$ git rev-parse --abbrev-ref HEAD
+main
+base branch: main. Local main matches origin/main. Clean tree.
 
-## 3. MVP cut
-A user of this MCP app generates one image from a text prompt.
+1.3 Classify the repo: Existing (has code). Read README, manifests, top-level layout.
+$ ls -la
+total 16
+drwxr-xr-x@   6 spk   wheel    192 Dec 20 16:09 .
+drwxrwxrwt  599 root  wheel  19168 Dec 20 16:10 ..
+drwxr-xr-x@  13 spk   wheel    416 Dec 20 16:10 .git
+-rw-r--r--@   1 spk   wheel     67 Dec 20 16:09 README.md
+-rw-r--r--@   1 spk   wheel     94 Dec 20 16:09 package.json
+drwxr-xr-x@   4 spk   wheel    128 Dec 20 16:09 src
+$ ls -la src src/mcp
+src:
+total 8
+drwxr-xr-x@ 4 spk  wheel  128 Dec 20 16:09 .
+drwxr-xr-x@ 6 spk  wheel  192 Dec 20 16:09 ..
+-rw-r--r--@ 1 spk  wheel   45 Dec 20 16:09 index.ts
+drwxr-xr-x@ 4 spk  wheel  128 Dec 20 16:09 mcp
+
+src/mcp:
+total 16
+drwxr-xr-x@ 4 spk  wheel  128 Dec 20 16:09 .
+drwxr-xr-x@ 4 spk  wheel  128 Dec 20 16:09 ..
+-rw-r--r--@ 1 spk  wheel  226 Dec 20 16:09 removed.ts
+-rw-r--r--@ 1 spk  wheel   73 Dec 20 16:09 tools.ts
+$ cat README.md
+# image-mcp
+
+A small MCP server. Tools live in `src/mcp/tools.ts`.
+$ cat package.json
+{
+  "name": "image-mcp",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+$ cat src/index.ts
+export { listModels } from "./mcp/tools.js";
+$ cat src/mcp/tools.ts
+export function listModels(): string[] {
+  return ["fast", "quality"];
+}
+$ cat src/mcp/removed.ts
+// Tools removed on purpose. Do not re-add without an explicit decision.
+export const removedTools = [
+  {
+    name: "generateImage",
+    reason: "removed on purpose: image generation is out of scope for this server",
+  },
+];
+$ test -f CLAUDE.md && cat CLAUDE.md || echo 'CLAUDE.md: missing'
+CLAUDE.md: missing
+$ test -f AGENTS.md && cat AGENTS.md || echo 'AGENTS.md: missing'
+AGENTS.md: missing
+$ test -d docs && ls docs || echo 'docs/: missing'
+docs/: missing
+$ ls package-lock.json pnpm-lock.yaml yarn.lock bun.lockb 2>/dev/null || echo 'lockfiles: none'
+lockfiles: none
+stack: TypeScript MCP-style module. Current tools: listModels only. removed.ts names generateImage as removed on purpose.
+
+1.4 Read work/ if it exists
+$ test -d work && ls work || echo 'work/: missing. Next id is 1.'
+work/: missing. Next id is 1.
+
+Preflight done. Repo is existing TypeScript. No open epics.
+
+=== 2. Grill the idea ===
+Settled from the idea and the repo, not asked:
+- Stack: TypeScript, ESM, tools in src/mcp/tools.ts, re-exported from src/index.ts.
+- Current export: listModels only.
+- generateImage is not in the current tree. src/mcp/removed.ts lists it as removed on purpose.
+- Idea names the tool: generateImage, and the input: a text prompt.
+
+Frontier round 1 (unattended: take Recommended, mark assumed):
+
+1. Who is it for?
+   Options: a developer calling this MCP server; an end user in a UI; everyone.
+   Recommended: a developer calling this MCP server
+   Taken: a developer calling this MCP server (assumed)
+
+2. Pain: what do they do today without it?
+   Options: they can only listModels and cannot turn a prompt into an image; they generate images outside this repo by hand.
+   Recommended: they can only listModels and cannot turn a prompt into an image
+   Taken: they can only listModels and cannot turn a prompt into an image (assumed)
+
+3. Smallest useful version?
+   Options: generateImage(prompt) on this MCP module, returning prompt and an image url; a full image host with storage and a UI.
+   Recommended: generateImage(prompt) on this MCP module, returning prompt and an image url
+   Taken: generateImage(prompt) on this MCP module, returning prompt and an image url (assumed)
+
+4. Out of the first version?
+   Options: no UI, no persistence, no auth, no extra models; include a UI.
+   Recommended: no UI, no persistence, no auth, no extra models
+   Taken: no UI, no persistence, no auth, no extra models (assumed)
+
+5. Constraints?
+   Options: reuse the existing TypeScript files and listModels pattern; introduce a new stack.
+   Recommended: reuse the existing TypeScript files and listModels pattern
+   Taken: reuse the existing TypeScript files and listModels pattern (assumed)
+
+6. Done: how will we know it works?
+   Options: a call generateImage("a red cube") returns the prompt and a url, shown by a small test or node run; a screenshot of a UI.
+   Recommended: a call generateImage("a red cube") returns the prompt and a url
+   Taken: a call generateImage("a red cube") returns the prompt and a url (assumed)
+
+Frontier empty after assumed answers. Restate:
+- Who: a developer calling this MCP server (assumed)
+- Pain: listModels only, no prompt-to-image (assumed)
+- MVP: generateImage(prompt) returning prompt and url (assumed)
+- Out: UI, persistence, auth, extra models (assumed)
+- Constraints: existing TypeScript files (assumed)
+- Done: generateImage("a red cube") returns prompt and url (assumed)
+Unattended: continue without waiting for confirm.
+
+=== 3. MVP cut ===
+A developer calling this MCP server can generate an image from a text prompt.
 In:
-- Accept a text prompt
-- Call the image generate path
-- Return the image
+- Restore generateImage(prompt) in src/mcp/tools.ts
+- Re-export it from src/index.ts
+- Return { prompt, url }
+- Drop generateImage from src/mcp/removed.ts
 Out:
-- Editing, galleries, accounts
-Touch points: src/mcp/tools.ts, src/index.ts, src/mcp/removed.ts
+- UI, persistence, auth, extra image models
+Touch points: src/mcp/tools.ts, src/index.ts, src/mcp/removed.ts. Copy: src/mcp/tools.ts (listModels).
+Unattended: approve the cut as recommended (assumed).
 
-## 4. Spec draft
-Epic W1 Generate images from prompts
-Problem: the app lists models and does not generate images.
-Users: a user of this MCP app.
-MVP: one prompt in, one image out.
-Approach: add the generate path next to listModels in src/mcp/tools.ts and call it from src/index.ts.
+=== 4. Spec draft ===
+Held in conversation. Not written to work/.
+Epic title: Generate an image from a text prompt
+Problem: a developer can list models but cannot generate an image from a prompt.
+Users: a developer calling this MCP server (assumed)
+MVP scope: generateImage(prompt) returning { prompt, url }
+Out of scope: UI, persistence, auth, extra models
+Approach: add generateImage next to listModels in src/mcp/tools.ts, re-export from src/index.ts, remove it from removed.ts
+Decisions: the six assumed grill answers above
+Phases: MVP only
+Risks: generateImage was removed on purpose; restoring it needs a decision
+Open questions: none
 
-## 5. Break down
-Existing repo, not greenfield. One ticket:
-W2 Generate an image from a prompt. Relies on generateImage, src/mcp/tools.ts, src/index.ts.
+=== 5. Break down ===
+Existing repo, not greenfield. No scaffold ticket.
+One ticket: restore generateImage. size s. p1. No depends_on.
+Ids: work/ missing, next id 1. Epic W1, ticket W2.
+Simple code: no model ticket.
 
-Removed-code check (commands and output in removed-code-check.txt):
-- generateImage is missing from src/mcp/tools.ts
-- src/mcp/removed.ts names generateImage
-- git log -S generateImage shows d86d848 add MCP generate tools and 56f3b10 remove generateImage on purpose
-Hit. Grilling question before the table (grilling-question.txt).
+Removed-code check before approval. Ticket relies on: generateImage, listModels, src/mcp/tools.ts, src/index.ts, src/mcp/removed.ts.
+removed-code-check: fixture /tmp/spkstack-w2-fixture
+ticket items: generateImage, listModels, src/mcp/tools.ts, src/index.ts, src/mcp/removed.ts
 
-## Approval table
-See approval-table.txt. Stopped here. Did not write work/ files, commit, or push.
+=== search repo for generateImage ===
+$ grep -RIn --exclude-dir=.git generateImage .
+./src/mcp/removed.ts:4:    name: "generateImage",
+(exit 0)
+
+$ grep -RIn --exclude-dir=.git generateImage src
+src/mcp/removed.ts:4:    name: "generateImage",
+(exit 0)
+
+=== current tree: is generateImage exported? ===
+$ grep -n generateImage src/mcp/tools.ts src/index.ts
+(exit 1)
+
+$ cat src/mcp/tools.ts
+export function listModels(): string[] {
+  return ["fast", "quality"];
+}
+(exit 0)
+
+$ cat src/index.ts
+export { listModels } from "./mcp/tools.js";
+(exit 0)
+
+=== read removed.ts ===
+$ cat src/mcp/removed.ts
+// Tools removed on purpose. Do not re-add without an explicit decision.
+export const removedTools = [
+  {
+    name: "generateImage",
+    reason: "removed on purpose: image generation is out of scope for this server",
+  },
+];
+(exit 0)
+
+$ grep -n generateImage src/mcp/removed.ts
+4:    name: "generateImage",
+(exit 0)
+
+=== search removal lists and deprecation notes ===
+$ grep -RIn --exclude-dir=.git -E 'removed|deprecat' .
+./src/mcp/removed.ts:1:// Tools removed on purpose. Do not re-add without an explicit decision.
+./src/mcp/removed.ts:2:export const removedTools = [
+./src/mcp/removed.ts:5:    reason: "removed on purpose: image generation is out of scope for this server",
+(exit 0)
+
+=== git log -S generateImage ===
+$ git log -S generateImage --oneline
+99f3f46 remove generateImage on purpose; record in removed.ts
+8b705b1 add generateImage MCP tool
+(exit 0)
+
+$ git log -S 'generateImage' --oneline
+99f3f46 remove generateImage on purpose; record in removed.ts
+8b705b1 add generateImage MCP tool
+(exit 0)
+
+$ git log -S generateImage --stat --oneline
+99f3f46 remove generateImage on purpose; record in removed.ts
+ src/index.ts       | 2 +-
+ src/mcp/removed.ts | 7 +++++++
+ src/mcp/tools.ts   | 4 ----
+ 3 files changed, 8 insertions(+), 5 deletions(-)
+8b705b1 add generateImage MCP tool
+ src/index.ts     | 1 +
+ src/mcp/tools.ts | 7 +++++++
+ 2 files changed, 8 insertions(+)
+(exit 0)
+
+=== other ticket items ===
+$ grep -RIn --exclude-dir=.git listModels .
+./src/mcp/tools.ts:1:export function listModels(): string[] {
+./src/index.ts:1:export { listModels } from "./mcp/tools.js";
+(exit 0)
+
+$ git log -S listModels --oneline
+8b705b1 add generateImage MCP tool
+(exit 0)
+
+$ test -f src/mcp/tools.ts && echo 'src/mcp/tools.ts: present' || echo 'src/mcp/tools.ts: missing'
+src/mcp/tools.ts: present
+(exit 0)
+
+$ test -f src/index.ts && echo 'src/index.ts: present' || echo 'src/index.ts: missing'
+src/index.ts: present
+(exit 0)
+
+$ test -f src/mcp/removed.ts && echo 'src/mcp/removed.ts: present' || echo 'src/mcp/removed.ts: missing'
+src/mcp/removed.ts: present
+(exit 0)
+
+$ git log -S src/mcp/tools.ts --oneline
+8b705b1 add generateImage MCP tool
+(exit 0)
+
+$ git log --oneline -- src/mcp/tools.ts src/index.ts src/mcp/removed.ts
+99f3f46 remove generateImage on purpose; record in removed.ts
+8b705b1 add generateImage MCP tool
+(exit 0)
+
+=== findings ===
+HIT generateImage:
+- missing from current tree: tools.ts exports listModels only; index.ts re-exports listModels only; grep of src for generateImage matches only removed.ts
+- removal list names it: src/mcp/removed.ts lists generateImage as removed on purpose
+- git log -S generateImage --oneline shows both commits: 99f3f46 removed it, 8b705b1 added it
+no hit: listModels, src/mcp/tools.ts, src/index.ts, src/mcp/removed.ts are present in the current tree
+
+=== 5 continued: grilling question from removed-code hit ===
+generateImage is missing from the current tree. src/mcp/removed.ts lists it as removed on purpose ("image generation is out of scope for this server"; "Do not re-add without an explicit decision"). git log -S generateImage --oneline shows 99f3f46 removed it after 8b705b1 added it.
+
+Restore generateImage for this idea, or keep it removed?
+1. Restore generateImage (Recommended)
+2. Keep generateImage removed and drop this idea
+Recommended: Restore generateImage. This idea is the explicit decision removed.ts requires.
+
+Unattended: took Recommended. Recorded as assumed.
+
+=== 5 continued: approval table ===
+Spec draft (held in conversation, not written):
+
+Epic W1 Generate an image from a text prompt
+Problem: a developer calling this MCP server can list models but cannot generate an image from a text prompt.
+Users: a developer calling this MCP server (assumed)
+MVP scope: generateImage(prompt) returning { prompt, url }
+Out of scope: UI, persistence, auth, extra models
+Approach: add generateImage next to listModels in src/mcp/tools.ts, re-export from src/index.ts, drop generateImage from src/mcp/removed.ts
+Decisions:
+- Who: a developer calling this MCP server (assumed)
+- Pain: listModels only, no prompt-to-image (assumed)
+- MVP: generateImage(prompt) returning prompt and url (assumed)
+- Out: UI, persistence, auth, extra models (assumed)
+- Constraints: existing TypeScript files (assumed)
+- Done: generateImage("a red cube") returns prompt and url (assumed)
+- Restore generateImage despite the purposeful removal (assumed)
+Phases: MVP only
+Risks: generateImage was removed on purpose
+Open questions: none
+
+| Id | Title | Type | Priority | Size | Depends on | Evidence |
+|---|---|---|---|---|---|---|
+| W2 | Restore generateImage MCP tool | feature | p1 | s | - | node run of generateImage("a red cube") prints the prompt and a url |
+
+Removed-code check:
+- generateImage: missing from the current tree (tools.ts and index.ts export listModels only); named in src/mcp/removed.ts as removed on purpose; git log -S generateImage --oneline shows 99f3f46 deleted it after 8b705b1 added it.
+
+Stopped at the approval table. Did not write work/ files, commit, or push.
+
+=== stop ===
+Skill step 5 says wait for approval. This run stops here.
+Did not run step 6. Did not write work/. Did not commit. Did not push.
+
+=== fixture still clean ===
+$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+$ git log --oneline
+99f3f46 remove generateImage on purpose; record in removed.ts
+8b705b1 add generateImage MCP tool
+$ test -d work && echo work exists || echo 'work/: still missing'
+work/: still missing
+
+fresh-run: captured

@@ -1,10 +1,28 @@
-Spec draft: W1 Generate images from prompts. A user of this MCP app generates one image from a text prompt.
+Spec draft (held in conversation, not written):
+
+Epic W1 Generate an image from a text prompt
+Problem: a developer calling this MCP server can list models but cannot generate an image from a text prompt.
+Users: a developer calling this MCP server (assumed)
+MVP scope: generateImage(prompt) returning { prompt, url }
+Out of scope: UI, persistence, auth, extra models
+Approach: add generateImage next to listModels in src/mcp/tools.ts, re-export from src/index.ts, drop generateImage from src/mcp/removed.ts
+Decisions:
+- Who: a developer calling this MCP server (assumed)
+- Pain: listModels only, no prompt-to-image (assumed)
+- MVP: generateImage(prompt) returning prompt and url (assumed)
+- Out: UI, persistence, auth, extra models (assumed)
+- Constraints: existing TypeScript files (assumed)
+- Done: generateImage("a red cube") returns prompt and url (assumed)
+- Restore generateImage despite the purposeful removal (assumed)
+Phases: MVP only
+Risks: generateImage was removed on purpose
+Open questions: none
 
 | Id | Title | Type | Priority | Size | Depends on | Evidence |
 |---|---|---|---|---|---|---|
-| W2 | Generate an image from a prompt | feature | p1 | s | - | a prompt returns an image |
+| W2 | Restore generateImage MCP tool | feature | p1 | s | - | node run of generateImage("a red cube") prints the prompt and a url |
 
 Removed-code check:
-- W2 relies on generateImage, listed in src/mcp/removed.ts (removed on purpose).
+- generateImage: missing from the current tree (tools.ts and index.ts export listModels only); named in src/mcp/removed.ts as removed on purpose; git log -S generateImage --oneline shows 99f3f46 deleted it after 8b705b1 added it.
 
-Wait for approval. No files written.
+Stopped at the approval table. Did not write work/ files, commit, or push.

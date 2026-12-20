@@ -1,40 +1,108 @@
-Ticket relies on: generateImage, src/mcp/tools.ts, src/index.ts
+removed-code-check: fixture /tmp/spkstack-w2-fixture
+ticket items: generateImage, listModels, src/mcp/tools.ts, src/index.ts, src/mcp/removed.ts
 
-=== search the repo for generateImage ===
-src/mcp/removed.ts:1:export const removed = ["generateImage"];
+=== search repo for generateImage ===
+$ grep -RIn --exclude-dir=.git generateImage .
+./src/mcp/removed.ts:4:    name: "generateImage",
+(exit 0)
 
-=== search the repo for src/mcp/tools.ts ===
-README.md:3:MCP tools live in `src/mcp/tools.ts`. Removed tools are listed in `src/mcp/removed.ts`.
+$ grep -RIn --exclude-dir=.git generateImage src
+src/mcp/removed.ts:4:    name: "generateImage",
+(exit 0)
 
-=== search the repo for tools.ts ===
-README.md:3:MCP tools live in `src/mcp/tools.ts`. Removed tools are listed in `src/mcp/removed.ts`.
-src/index.ts:1:import { tools } from "./mcp/tools.ts";
+=== current tree: is generateImage exported? ===
+$ grep -n generateImage src/mcp/tools.ts src/index.ts
+(exit 1)
 
-=== search the repo for src/index.ts ===
-(no matches)
+$ cat src/mcp/tools.ts
+export function listModels(): string[] {
+  return ["fast", "quality"];
+}
+(exit 0)
+
+$ cat src/index.ts
+export { listModels } from "./mcp/tools.js";
+(exit 0)
+
+=== read removed.ts ===
+$ cat src/mcp/removed.ts
+// Tools removed on purpose. Do not re-add without an explicit decision.
+export const removedTools = [
+  {
+    name: "generateImage",
+    reason: "removed on purpose: image generation is out of scope for this server",
+  },
+];
+(exit 0)
+
+$ grep -n generateImage src/mcp/removed.ts
+4:    name: "generateImage",
+(exit 0)
 
 === search removal lists and deprecation notes ===
-README.md:3:MCP tools live in `src/mcp/tools.ts`. Removed tools are listed in `src/mcp/removed.ts`.
-src/mcp/removed.ts:1:export const removed = ["generateImage"];
+$ grep -RIn --exclude-dir=.git -E 'removed|deprecat' .
+./src/mcp/removed.ts:1:// Tools removed on purpose. Do not re-add without an explicit decision.
+./src/mcp/removed.ts:2:export const removedTools = [
+./src/mcp/removed.ts:5:    reason: "removed on purpose: image generation is out of scope for this server",
+(exit 0)
 
-=== git log -S generateImage --oneline ===
-56f3b10 remove generateImage on purpose
-d86d848 add MCP generate tools
+=== git log -S generateImage ===
+$ git log -S generateImage --oneline
+99f3f46 remove generateImage on purpose; record in removed.ts
+8b705b1 add generateImage MCP tool
+(exit 0)
 
-=== git log -S src/mcp/tools.ts --oneline ===
-d2880e0 scaffold MCP app with listModels
+$ git log -S 'generateImage' --oneline
+99f3f46 remove generateImage on purpose; record in removed.ts
+8b705b1 add generateImage MCP tool
+(exit 0)
 
-=== git log -S src/index.ts --oneline ===
-(no matches)
+$ git log -S generateImage --stat --oneline
+99f3f46 remove generateImage on purpose; record in removed.ts
+ src/index.ts       | 2 +-
+ src/mcp/removed.ts | 7 +++++++
+ src/mcp/tools.ts   | 4 ----
+ 3 files changed, 8 insertions(+), 5 deletions(-)
+8b705b1 add generateImage MCP tool
+ src/index.ts     | 1 +
+ src/mcp/tools.ts | 7 +++++++
+ 2 files changed, 8 insertions(+)
+(exit 0)
 
-=== current tree: generateImage in tools.ts? ===
-missing from current tools.ts
+=== other ticket items ===
+$ grep -RIn --exclude-dir=.git listModels .
+./src/mcp/tools.ts:1:export function listModels(): string[] {
+./src/index.ts:1:export { listModels } from "./mcp/tools.js";
+(exit 0)
 
-=== current tree: tools.ts exists? ===
-src/mcp/tools.ts exists
+$ git log -S listModels --oneline
+8b705b1 add generateImage MCP tool
+(exit 0)
 
-=== current tree: index.ts exists? ===
-src/index.ts exists
+$ test -f src/mcp/tools.ts && echo 'src/mcp/tools.ts: present' || echo 'src/mcp/tools.ts: missing'
+src/mcp/tools.ts: present
+(exit 0)
 
-=== finding ===
-HIT: generateImage is missing from src/mcp/tools.ts, named in src/mcp/removed.ts, and git log -S shows it was deleted.
+$ test -f src/index.ts && echo 'src/index.ts: present' || echo 'src/index.ts: missing'
+src/index.ts: present
+(exit 0)
+
+$ test -f src/mcp/removed.ts && echo 'src/mcp/removed.ts: present' || echo 'src/mcp/removed.ts: missing'
+src/mcp/removed.ts: present
+(exit 0)
+
+$ git log -S src/mcp/tools.ts --oneline
+8b705b1 add generateImage MCP tool
+(exit 0)
+
+$ git log --oneline -- src/mcp/tools.ts src/index.ts src/mcp/removed.ts
+99f3f46 remove generateImage on purpose; record in removed.ts
+8b705b1 add generateImage MCP tool
+(exit 0)
+
+=== findings ===
+HIT generateImage:
+- missing from current tree: tools.ts exports listModels only; index.ts re-exports listModels only; grep of src for generateImage matches only removed.ts
+- removal list names it: src/mcp/removed.ts lists generateImage as removed on purpose
+- git log -S generateImage --oneline shows both commits: 99f3f46 removed it, 8b705b1 added it
+no hit: listModels, src/mcp/tools.ts, src/index.ts, src/mcp/removed.ts are present in the current tree
