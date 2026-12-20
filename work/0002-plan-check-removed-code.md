@@ -42,6 +42,22 @@ Level verification: before approval, plan-implementation checks that every tool,
 
 ## Review
 
+Ticket: W2 plan-implementation: check the plan against deliberately removed code. Reviewed: 0c02f09 (2 commits)
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Skill adds removed-code check before approval | met | `skills/plan-implementation/SKILL.md:83` lists tools, files, and APIs per ticket, searches the repo, removal lists, and deprecation notes, runs `git log -S`, and turns each hit into a grilling question |
+| Approval table shows one line per finding, or none found | met | `skills/plan-implementation/SKILL.md:92` |
+| Fresh run of installed plan-implementation raises a removed tool before approval | not met | No run output. `work/evidence/2/dry-check-removed-tool.txt` is a hand search, not plan-implementation. `work/evidence/2/live-run.txt` records the run did not happen |
+| Evidence | unclear | Ticket Evidence is "The fresh run's grilling question and approval table." Log and `work/evidence/2/live-run.txt` say `claude -p` failed to authenticate and an unattended run cannot finish grilling. Auth failure holds as a capture limit. A signed-in `claude --plugin-dir .` run on a repo whose needed tool sits in a removed-tools list, with the grilling question and approval table, would settle it |
+| Comments | met | no new comments outside the keep list |
+
+Scope: in scope. Skill step, version bump to 0.27.1, `work/` updates, first `work/verify.md`, and evidence files serve this ticket. W3, W4, and W7 also touch plan-implementation later; this diff does not do their work.
+
+Tautological tests: 0 tests added or changed. None found.
+
+Result: 1 not met, 1 unclear, no tautological tests. For bugs and security, run `/code-review`.
+
 ## Log
 - 2026-12-16 retro: filed from kramacut W5
 - 2026-12-20 build-ticket: built. Checks: `claude plugin validate .` passed with warnings (pre-existing CLAUDE.md and missing icon). Evidence in `work/evidence/2/`: skill step, dry check on a fixture whose `generateImage` sits in `src/mcp/removed.ts`, plugin validate, version 0.27.1. Live fresh run of plan-implementation not captured: `claude -p` failed to authenticate, and the skill waits for grilling and approval so an unattended interactive run cannot finish. Dry check is the stand-in. (4b3a92e)
