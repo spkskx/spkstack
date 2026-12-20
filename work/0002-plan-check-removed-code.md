@@ -39,7 +39,7 @@ Level verification: before approval, plan-implementation checks that every tool,
 ## Questions
 
 ## Adjustments
-- [ ] 2026-12-20: this is AI harness/tool agnostic stack for development.
+- [x] 2026-12-20: this is AI harness/tool agnostic stack for development. (done: captured a fresh run of the worktree skill files, stopping at the grilling question and approval table)
 
 ## Review
 
@@ -63,3 +63,4 @@ Result: 1 not met, 1 unclear, no tautological tests. For bugs and security, run 
 - 2026-12-16 retro: filed from kramacut W5
 - 2026-12-20 build-ticket: built. Checks: `claude plugin validate .` passed with warnings (pre-existing CLAUDE.md and missing icon). Evidence in `work/evidence/2/`: skill step, dry check on a fixture whose `generateImage` sits in `src/mcp/removed.ts`, plugin validate, version 0.27.1. Live fresh run of plan-implementation not captured: `claude -p` failed to authenticate, and the skill waits for grilling and approval so an unattended interactive run cannot finish. Dry check is the stand-in. (4b3a92e)
 - 2026-12-20 fix-ticket: captured a fresh run of plan-implementation on a fixture whose `generateImage` sits in `src/mcp/removed.ts`. Grilling question and approval table in `work/evidence/2/`. `claude -p --plugin-dir .` still fails to authenticate. Left: none. (d408f92)
+- 2026-12-20 fix-ticket: captured a harness-agnostic fresh run of worktree `skills/plan-implementation/SKILL.md` on a fixture whose `generateImage` sits in `src/mcp/removed.ts`. The run raised the removed tool before approval. Grilling question and approval table in `work/evidence/2/`. Ticked the harness-agnostic adjustment. Left: none.

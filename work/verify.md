@@ -1,15 +1,15 @@
 # Verify
 
 ## Run
-This repo is the spkstack Claude Code plugin. Validate with `claude plugin validate .`. Try locally with `claude --plugin-dir .`.
+This repo is the spkstack plugin. Validate with `claude plugin validate .`. Skill text is in `skills/<name>/SKILL.md`.
 
 ## Drive
-CLI: `claude`. Skill text is in `skills/<name>/SKILL.md`.
+Follow `skills/<name>/SKILL.md` and the docs it points at. `claude plugin validate .` is the named check.
 
 ## Features
 | Feature | How to reach it | What to capture |
 |---|---|---|
-| plan-implementation removed-code check | `/spkstack:plan-implementation` with `claude --plugin-dir .` on a repo whose needed tool sits in a removed-tools list. If `claude` cannot authenticate, follow `skills/plan-implementation/SKILL.md` in a fresh session on that repo | grilling question and approval table findings, or "none found" |
+| plan-implementation removed-code check | Follow `skills/plan-implementation/SKILL.md` in a fresh session on a repo whose needed tool sits in a removed-tools list. Stop at the grilling question and approval table | grilling question and approval table findings, or "none found" |
 
 ## Limits
-A `claude --plugin-dir .` run needs a signed-in `claude`. When auth fails, record the error and capture a fresh session that follows the skill on a fixture whose needed tool sits in a removed-tools list, stopping at the grilling question and approval table.
+A fresh run is a fresh agent following the skill files in this repo. Capture the grilling question and approval table on a fixture whose needed tool sits in a removed-tools list.

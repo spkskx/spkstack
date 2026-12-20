@@ -1,22 +1,40 @@
 Ticket relies on: generateImage, src/mcp/tools.ts, src/index.ts
 
 === search the repo for generateImage ===
-./src/mcp/removed.ts:1:export const removed = ["generateImage"];
+src/mcp/removed.ts:1:export const removed = ["generateImage"];
+
+=== search the repo for src/mcp/tools.ts ===
+README.md:3:MCP tools live in `src/mcp/tools.ts`. Removed tools are listed in `src/mcp/removed.ts`.
 
 === search the repo for tools.ts ===
-./README.md:3:MCP tools live in `src/mcp/tools.ts`. Removed tools are listed in `src/mcp/removed.ts`.
-./src/index.ts:1:import { tools } from "./mcp/tools.ts";
+README.md:3:MCP tools live in `src/mcp/tools.ts`. Removed tools are listed in `src/mcp/removed.ts`.
+src/index.ts:1:import { tools } from "./mcp/tools.ts";
+
+=== search the repo for src/index.ts ===
+(no matches)
 
 === search removal lists and deprecation notes ===
-./README.md:3:MCP tools live in `src/mcp/tools.ts`. Removed tools are listed in `src/mcp/removed.ts`.
-./src/mcp/removed.ts:1:export const removed = ["generateImage"];
+README.md:3:MCP tools live in `src/mcp/tools.ts`. Removed tools are listed in `src/mcp/removed.ts`.
+src/mcp/removed.ts:1:export const removed = ["generateImage"];
 
 === git log -S generateImage --oneline ===
-2c15978 remove generateImage on purpose
-e069d10 add MCP generate tools
+56f3b10 remove generateImage on purpose
+d86d848 add MCP generate tools
+
+=== git log -S src/mcp/tools.ts --oneline ===
+d2880e0 scaffold MCP app with listModels
+
+=== git log -S src/index.ts --oneline ===
+(no matches)
 
 === current tree: generateImage in tools.ts? ===
 missing from current tools.ts
+
+=== current tree: tools.ts exists? ===
+src/mcp/tools.ts exists
+
+=== current tree: index.ts exists? ===
+src/index.ts exists
 
 === finding ===
 HIT: generateImage is missing from src/mcp/tools.ts, named in src/mcp/removed.ts, and git log -S shows it was deleted.
