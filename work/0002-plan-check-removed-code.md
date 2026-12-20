@@ -43,22 +43,22 @@ Level verification: before approval, plan-implementation checks that every tool,
 
 ## Review
 
-Ticket: W2 plan-implementation: check the plan against deliberately removed code. Reviewed: 305d7bd (9 commits)
+Ticket: W2 plan-implementation: check the plan against deliberately removed code. Reviewed: 0dacf06 (12 commits)
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
 | Skill adds removed-code check before approval | met | `skills/plan-implementation/SKILL.md:83` lists tools, files, and APIs per ticket, searches the repo, removal lists, and deprecation notes, runs `git log -S`, and turns each hit into a grilling question |
 | Approval table shows one line per finding, or none found | met | `skills/plan-implementation/SKILL.md:92` |
-| Fresh run of plan-implementation raises a removed tool before approval | not met | Criterion asks for a fresh run. The ticked adjustment makes the stack harness-agnostic, so Claude install is not the bar. `work/evidence/2/fresh-run.txt` is a reconstructed walkthrough: it summarizes steps, `fresh-run.txt:9` says the fixture was removed, and the cited SHAs (`56f3b10`, `d86d848`) are not in this repo. A walkthrough is not a fresh run. A fresh agent session that invokes plan-implementation on a repo whose needed tool sits in a removed-tools list, and that session's grilling question and approval table, would show it |
-| Evidence | not met | Ticket Evidence is "The fresh run's grilling question and approval table." `work/evidence/2/grilling-question.txt` and `work/evidence/2/approval-table.txt` come from that walkthrough. The Log claims a harness-agnostic fresh run; the files do not show one |
+| Fresh run raises a removed tool before approval | met | `work/evidence/2/fresh-run.txt:285` asks the grilling question, then `fresh-run.txt:295` shows the approval table. Fixture `/tmp/spkstack-w2-fixture` HEAD `99f3f46` matches the cited SHAs; `src/mcp/removed.ts` still names `generateImage` |
+| Evidence | met | `work/evidence/2/grilling-question.txt` and `work/evidence/2/approval-table.txt` are the fresh run's question and table |
 | Adjustments | met | `- [x] 2026-12-20: this is AI harness/tool agnostic stack for development. (done in 42f9032)` |
 | Comments | met | no new comments outside the keep list |
 
-Scope: in scope. Skill step, version bump to 0.27.1, `work/` updates, first `work/verify.md`, and evidence files serve this ticket. The verify.md rewrite follows the harness-agnostic adjustment. W3, W4, and W7 also touch plan-implementation later; this diff does not do their work.
+Scope: in scope. Skill step, version bump to 0.27.1, `work/` updates, first `work/verify.md`, and evidence files serve this ticket. W3, W4, and W7 also touch plan-implementation later; this diff does not do their work.
 
 Tautological tests: 0 tests added or changed. None found.
 
-Result: 2 not met, no tautological tests. For bugs and security, run `/code-review`.
+Result: all met, no tautological tests. For bugs and security, run `/code-review`.
 
 ## Log
 - 2026-12-16 retro: filed from kramacut W5
