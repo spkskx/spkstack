@@ -2,7 +2,7 @@
 id: 10
 kind: ticket
 title: "ticket-contract: one verify file per feature"
-status: ready
+status: done
 epic: none
 type: engineering
 priority: p2
@@ -49,7 +49,23 @@ Level codebase: two builds that touch different features cannot conflict in the 
 
 ## Review
 
+Reviewed: b9b0c22 (3 commits), 2026-12-21. Result: `review: pass`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Contract moves the Features table to `work/verify/<feature>.md` | met | `docs/ticket-contract.md`, Evidence |
+| Contract says how an existing repo moves over | met | old rows stay valid, a build moves each row it touches. Text only, the move was not run |
+| The six named docs and skills describe the new layout | met | the reviewer's own grep found no leftover row instruction |
+| Push gate and Push step 1 agree on when a new review is needed | met | `docs/ticket-contract.md`, Push gate and Push steps |
+| This repo's own rows are moved | met | two files under `work/verify/`, same text |
+| Fresh implement-todo run rebases the second ticket with no verify map conflict | met | `work/evidence/10/second-ticket-rebase.txt`. The reviewer replayed it, and showed that the old table does conflict |
+| Evidence | met | rebase output, fixture verify files, grep |
+| Comments | met | none added |
+
+Scope: in scope. Tautological tests: none.
+
 ## Log
 - 2026-12-21 retro: filed from kramacut W52
 - 2026-12-21 build-ticket: built. Checks: `claude plugin validate .` passed with warnings (`work/evidence/10/plugin-validate.txt`). A fresh agent followed this worktree's `skills/implement-todo/SKILL.md` on a fixture with a local bare origin and W1, W2 each adding a CLI command. Both worktrees started at the same commit, W1 was pushed first, and W2 rebased onto it with no conflict (`second-ticket-rebase.txt`). The verify map ends with `slug.md` and `count.md`, and the old table row for an untouched feature is unchanged (`fixture-verify-map.txt`). `grep-verify.txt` has no instruction to add a row. Limits of the run: its queue approval came from the build's prompt, not a person, and reviewers read this worktree's review skill because the Skill tool loads an older installed copy. Not exercised: moving a row out of an old table, and a rebase conflict in that table. W6 is left as it is. (3bb0dc9)
 - 2026-12-21 build-ticket: lessons from the fresh run, outside this ticket: after a rebase the Log and Review still cite the old shas, and nothing says who ticks the acceptance criteria.
+- 2026-12-21 implement-todo: review passed, pushed (3bb0dc9)
