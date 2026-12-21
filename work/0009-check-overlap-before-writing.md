@@ -2,7 +2,7 @@
 id: 9
 kind: ticket
 title: "plan-implementation: check for overlapping work before writing"
-status: ready
+status: done
 epic: none
 type: feature
 priority: p2
@@ -45,8 +45,22 @@ Level verification: work filed while a plan was being made is compared with that
 
 ## Review
 
+Reviewed: a5c970a (3 commits), 2026-12-21. Result: `review: pass`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Step 6 lists epics and tickets changed since step 1.4 and compares them with the plan | met | `skills/plan-implementation/SKILL.md` steps 1.4 and 6. The reviewer ran the listed command on the fixture |
+| An overlap becomes a question with `Recommended:` before any file is written | met | `work/evidence/9/overlap-run.txt` |
+| With no overlap, one line and no second approval | met | `no-overlap-changed-ticket-run.txt`. In `no-overlap-new-ticket-run.txt` the stop came from the id collision rule, W8's scope |
+| Fresh run raises an overlap with a ticket pushed while the approval is pending | met | `overlap-run.txt`. The fixture's reflog shows no commit before the answer |
+| Evidence | met | the question names both tickets by id and title |
+| Comments | met | none added |
+
+Scope: in scope. Tautological tests: none. Not exercised: the "depend on it" and "drop it" answers, an empty repo, work pushed after the check.
+
 ## Log
 - 2026-12-21 retro: filed from kramacut W52
 - 2026-12-21 build-ticket: built. Checks: `claude plugin validate .` passed with warnings (`work/evidence/9/plugin-validate.txt`). Three fresh agents followed this worktree's `skills/plan-implementation/SKILL.md` on fixtures with a local bare origin, and other work was pushed while each approval was pending. Overlap (`overlap-run.txt`): a ticket removing `export_csv` was pushed, and before writing the agent asked about it once per planned ticket, naming both by id and title, with `Recommended: drop`. Answered "do both planned tickets first", it checked again, wrote the plan, and set `depends_on: [4, 5]` on the pushed ticket (`fixture-origins.txt`). No overlap, existing ticket reworded (`no-overlap-changed-ticket-run.txt`): one line, then written and pushed with no second approval. No overlap, new ticket pushed (`no-overlap-new-ticket-run.txt`): the check found none, but the agent then stopped to ask about renumbering, because the new ticket took a planned id. That is the existing id collision rule, which W8 changes. (1c4ff54)
 - 2026-12-21 build-ticket: limits of the runs: approvals and answers came from the build agent, not a person, and the agents read the skill files because the Skill tool loads an older installed copy. Not exercised: the "depend on it" and "drop it" answers, an empty repo, and work pushed after the check but before the push.
 - 2026-12-21 build-ticket: for the rebase if W8 lands first: step 6 conflicts, because both change its start. Keep this ticket's block above W8's whole numbered list.
+- 2026-12-21 implement-todo: review passed, rebased onto W12 with no conflict, pushed (92e6a73)
