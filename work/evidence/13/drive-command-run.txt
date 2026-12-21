@@ -1,0 +1,11 @@
+# New clone of the fixture's origin after the fresh setup run
+$ git log --oneline
+4be2a49 setup: spkstack rules
+44808a2 notes page
+$ npm start   (in the background)
+$ playwright screenshot http://localhost:4173/ /tmp/notes.png   (extracted from work/verify.md)
+Navigating to http://localhost:4173/
+Capturing screenshot into /tmp/notes.png
+exit 0
+$ file /tmp/notes.png
+/tmp/notes.png: PNG image data, 1280 x 720, 8-bit/color RGB, non-interlaced

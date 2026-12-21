@@ -1,0 +1,14 @@
+# Verify
+
+## Run
+
+`npm start` serves the app at `http://localhost:4173`. Set `PORT` to use another port. Nothing to install, no env vars needed.
+
+## Drive
+
+- Screenshot, with the app running: `playwright screenshot http://localhost:4173/ /tmp/notes.png`. Change the URL for another port, and the last argument for another output path.
+- HTML as served, before scripts run: `curl -s http://localhost:4173/`. The list items are added by a script, so check them in the screenshot.
+
+## Limits
+
+- `playwright` is a global install on the machine where setup ran (1.62.1, with its browsers), not a dependency of this repo. On a machine without it, the screenshot command does not work.
