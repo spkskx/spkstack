@@ -36,6 +36,12 @@ Level codebase: two builds that touch different features cannot conflict in the 
 - W6 removes duplicate rows after such a merge. With this layout it is mostly unnecessary: settle with the user whether to drop it.
 
 ## Plan
+- Approach: `work/verify.md` keeps Run, Drive, and Limits, and each feature gets its own file, `work/verify/<feature>.md`, so two builds touching different features write different files. No index of features: it would be a new shared file to conflict in. The contract defines the layout, the move from an old Features table, and one rule for a rebase conflict: only a conflict resolved outside `work/` needs a new review. Every doc and skill that mentions verify rows points at the new layout.
+- Files: `docs/ticket-contract.md`, `docs/build-ticket.md`, `docs/fix-ticket.md`, `docs/constraints.md`, `skills/setup/SKILL.md`, `skills/plan-implementation/SKILL.md`, `skills/review/SKILL.md`, `work/verify.md`, `work/verify/`, `.claude-plugin/plugin.json`, `work/evidence/10/`, this ticket.
+- Copy: the contract's one file per epic or ticket, `work/<id>-<slug>.md`.
+- Out of scope: conflicts in the epic, migrating other repos, W6 (stays as it is), W13 (what a feature entry holds beyond today's columns).
+- Evidence: a fresh agent follows this worktree's `skills/implement-todo/SKILL.md` on a fixture repo with a local bare `origin` and two tickets that each add a feature. Save the second ticket's rebase output and the files under `work/verify/`. Save the `grep` output.
+- Risks: the run may push the first ticket before the second is built, so no real rebase happens. The Log says so if it does.
 
 ## Questions
 
