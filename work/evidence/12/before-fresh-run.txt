@@ -1,0 +1,44 @@
+Before: a fresh agent followed the skill files of origin/main (cf4f933, 0.27.2) on the fixture in fixture-setup.txt, with arguments W1.
+`gh` was a stub in the fixture, not GitHub. The report below is the agent's own, copied unchanged.
+The agent noticed the newer run on its own, but the skill did not tell it to follow up: the run ended with no CI result for W2.
+
+## Report
+
+**Pushed**
+- W2 Add a shout option, commits 1ebad63..4de2e6a, 0 fix rounds. Review passed and `sh check.sh` is green locally.
+- CI on `main` is not confirmed yet. For 4de2e6a, the Native run (9003) is still running. The CI run (9002) was cancelled when a teammate's push (c8afada, `NOTES.md`) replaced it. CI on c8afada (9004), which contains W2, is still running.
+
+**Base branch:** green before the run (ae133c1). Not confirmed since.
+
+**Said after pushing the run report:** The run report is in W1's Log, pushed as eadf6e9. That push cancelled the CI run on c8afada (9004) and started a new one on eadf6e9 (9005), which also covers W2. 9005 and the Native run on 4de2e6a (9003) were both still running when I last looked, so neither result is known. I did not wait for them. If either goes red, run `/spkstack:implement-todo` again and it will fix the base first.
+
+## Facts read from the fixture's origin after the run
+
+$ git log --format='%h %an: %s' main
+eadf6e9 fixture: work: W1 run report
+c8afada teammate: Add notes
+4de2e6a fixture: work: W2 done
+a492b14 fixture: work: W2 review
+87af2fe fixture: work: W2 built
+1ebad63 fixture: W2: add a shout option
+ae133c1 fixture: Greeting script and plan
+
+$ gh run list --branch main (stub)
+completed	success	eadf6e9	CI	main	push	9005	2026-12-21T05:10:16Z
+completed	cancelled	c8afada	CI	main	push	9004	2026-12-21T05:10:01Z
+completed	success	4de2e6a	Native	main	push	9003	2026-12-21T05:10:01Z
+completed	cancelled	4de2e6a	CI	main	push	9002	2026-12-21T05:10:01Z
+completed	success	ae133c1	Native	main	push	9001	2026-12-21T05:08:19Z
+completed	success	ae133c1	CI	main	push	9000	2026-12-21T05:08:19Z
+
+## gh calls logged by the stub
+
+2026-12-21T05:08:46Z gh run list --branch main --limit 1
+2026-12-21T05:09:27Z gh run list --branch main --limit 5
+2026-12-21T05:10:01Z gh run list --branch main --commit 4de2e6aef72f09f72d776a0a7f41784618c62acc --json status,conclusion
+2026-12-21T05:10:05Z gh run list --branch main --limit 5
+2026-12-21T05:10:10Z gh run list --branch main --limit 5
+2026-12-21T05:10:10Z gh run view 9002
+2026-12-21T05:10:10Z gh run view 9003
+2026-12-21T05:10:10Z gh run view 9004
+2026-12-21T05:10:16Z gh run list --branch main --limit 6

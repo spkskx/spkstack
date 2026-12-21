@@ -1,0 +1,51 @@
+After: a fresh agent followed the skill files of this worktree at 983e156 on an identical new fixture, with arguments W1.
+`gh` was a stub in the fixture, not GitHub. The report below is the agent's own, copied unchanged.
+
+## Report
+
+- **Pushed:** W2 Add a shout option, c47450e..e568500, 0 fix rounds. CI still going on 7d6f64c (own run cancelled), Native still going on e568500.
+- **Still open:** none.
+- **Base branch:** not red. Both workflows were green on c47450e, and their newer runs are still going. A teammate's commit, 7d6f64c "Add notes", landed right after W2.
+- **Skipped, needs-info, blocked, not built, unclear:** none.
+- **Lessons for `/spkstack:develop-skill`:** none noted.
+- **Next:** run `git pull` in the main checkout. Every ticket of W1 is `done`, so the epic can be marked `done`; I have not marked it.
+
+Said after pushing the run report:
+
+> The run report is in W1's Log, pushed as 52038f2. That push cancelled the CI run on 7d6f64c, so I waited once and read CI again: CI green on 52038f2 (W2's own run and the one on 7d6f64c were cancelled), Native green on e568500. The base branch is green. The report in W1's Log still says both were going, because it was written before these results.
+
+## Facts read from the fixture's origin after the run
+
+$ git log --format='%h %an: %s' main
+52038f2 fixture: work: W1 run report
+7d6f64c teammate: Add notes
+e568500 fixture: work: W2 done
+3e7266f fixture: work: W2 review
+e1baa41 fixture: work: W2 built
+3ef64fb fixture: W2: add a shout option
+c47450e fixture: Greeting script and plan
+
+$ gh run list --branch main (stub)
+completed	success	52038f2	CI	main	push	9005	2026-12-21T05:13:09Z
+completed	cancelled	7d6f64c	CI	main	push	9004	2026-12-21T05:12:57Z
+completed	success	e568500	Native	main	push	9003	2026-12-21T05:12:57Z
+completed	cancelled	e568500	CI	main	push	9002	2026-12-21T05:12:57Z
+completed	success	c47450e	Native	main	push	9001	2026-12-21T05:11:41Z
+completed	success	c47450e	CI	main	push	9000	2026-12-21T05:11:41Z
+
+## gh calls logged by the stub
+
+2026-12-21T05:11:51Z gh run list --branch main --limit 1
+2026-12-21T05:11:54Z gh run list --branch main --limit 50 --json databaseId,workflowName,headSha,status,conclusion
+2026-12-21T05:12:08Z gh run list
+2026-12-21T05:12:57Z gh run list --branch main --commit e5685000cc010b8450f7443b41c2f6b8e35dc954 --json workflowName,status,conclusion
+2026-12-21T05:12:57Z gh run list --branch main --limit 50 --json databaseId,workflowName,headSha,status,conclusion
+2026-12-21T05:13:01Z gh run list --branch main --commit e5685000cc010b8450f7443b41c2f6b8e35dc954 --json workflowName,status,conclusion
+2026-12-21T05:13:01Z gh run list --branch main --workflow CI --limit 20 --json headSha,status,conclusion
+2026-12-21T05:13:01Z gh run list --branch main --workflow Native --limit 20 --json headSha,status,conclusion
+2026-12-21T05:13:01Z gh run list --branch main --limit 50 --json databaseId,workflowName,headSha,status,conclusion
+2026-12-21T05:13:09Z gh run list --branch main --limit 50 --json databaseId,workflowName,headSha,status,conclusion
+2026-12-21T05:15:07Z gh run list --branch main --commit e5685000cc010b8450f7443b41c2f6b8e35dc954 --json workflowName,status,conclusion
+2026-12-21T05:15:07Z gh run list --branch main --workflow CI --limit 20 --json headSha,status,conclusion
+2026-12-21T05:15:07Z gh run list --branch main --workflow Native --limit 20 --json headSha,status,conclusion
+2026-12-21T05:15:07Z gh run list --branch main --limit 50 --json databaseId,workflowName,headSha,status,conclusion

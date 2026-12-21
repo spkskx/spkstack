@@ -1,0 +1,26 @@
+The new Push step 7 applied by hand to ebd7bd9. Real gh, read-only, not a stub.
+
+$ gh run list --branch main --commit ebd7bd97ba6b72f18da0b51e0c42e2d796c46cd3 --json workflowName,status,conclusion
+[{"conclusion":"cancelled","status":"completed","workflowName":"CI"},{"conclusion":"success","status":"completed","workflowName":"Native"}]
+
+$ gh run list --branch main --workflow CI --limit 20 --json headSha,status,conclusion   (then git merge-base --is-ancestor ebd7bd97ba6b72f18da0b51e0c42e2d796c46cd3 <headSha> per run)
+6914a5eaea38ef8755eaafbd3a957947e6691f6f in_progress  contains
+0648e55ab54fe71412100b811ab95d3342be5d6d completed success contains
+403485ccf868d9ee33efeb8e33c60490d1d51b6c completed success contains
+1f241276d9ae025cac757669001653cd97e0ee1c completed cancelled contains
+6ff252f05ce0371841621526763c457fa0397f57 completed success contains
+dfbc6d3ac7010d4eb8ed6e85ea26ccab5eb61783 completed success contains
+9c7e100991da12c4c16f6906e02edbeb799c70d9 completed success contains
+cfabcb8f078733533f810546d5dbd878eee8a4f0 completed success contains
+ebd7bd97ba6b72f18da0b51e0c42e2d796c46cd3 completed cancelled contains
+e0bbccb36cafb989fd292b5d8d3a770dfa5af8f2 completed cancelled no
+ee83f734e957ade84e2ba2cf35b184bb023c20f9 completed success no
+710b83b954300f078754886b27dba627cc9149bc completed success no
+f8a5c1ea5cdf8576f99a1ce8edb8f91ea935745d completed success no
+f5ea700cb4a7a878e82a451403ab4ab15fd82b4d completed success no
+a87d60f0bd1a3a41b67a376c7322137b4cae9b0b completed cancelled no
+9b1598cfc75243763f80e2af3c3c7dc0ac1a187c completed cancelled no
+df639498146a41313508e2ae93dbc82cd6734abb completed success no
+ae8a14eac04d57bd761870c56fe655c91c19df09 completed success no
+fdc16e065b5a380a9e17ff63c094c04386d83b49 completed success no
+b512a5b7651dd81ecf0eb52d4ca6c4696dafae50 completed success no

@@ -47,3 +47,6 @@ Level verification: when a newer push cancels a commit's CI run, the result is r
 
 ## Log
 - 2026-12-21 retro: filed from kramacut W52
+- 2026-12-21 build-ticket: built. Checks: `claude plugin validate .` passed with warnings (`plugin-validate.txt`). Evidence in `work/evidence/12/`. Real `gh`, read-only, on kramacut: `before-kramacut.txt`, `after-kramacut.txt`. Fresh runs on a local fixture where `gh` was a stub, not GitHub (`fixture-setup.txt`): `before-fresh-run.txt` (skill files of origin/main) ended with no CI result for the ticket, `after-fresh-run.txt` (this worktree) reported `CI green on 52038f2`, the newer commit, and started no base fix. The newer push in the fixture was scripted. No red run, and no missing result, was exercised. (983e156)
+- 2026-12-21 build-ticket: an earlier fresh run at 26b8e15 got the final result only because the agent chose to wait 60 seconds, which the skill did not say. The skill now says to wait once after the run report push, and the evidence is from the rerun. The report appended to the epic's Log is written before that push, so it can still say `still going`.
+- 2026-12-21 build-ticket: also changed `docs/fix-ticket.md`, whose base fix read only the newest run. Lesson: `skills/spkmode/SKILL.md` reports CI on `<base>` without pointing at Push step 7, left as out of scope.

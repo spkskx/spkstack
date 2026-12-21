@@ -1,0 +1,217 @@
+The fixture for both fresh runs: a local bare origin, a repo with one ready ticket, and a stub gh.
+The stub answers from runs that the origin's post-receive hook records: 40 seconds per run, a newer run of the same workflow cancels an unfinished one. Right after the ticket's push the hook lands a teammate commit.
+Before used a git archive of origin/main's skills and docs.
+
+===== make.sh
+#!/bin/bash
+set -e
+W=$(cd "$(dirname "$0")" && pwd); D=$W/$1; mkdir -p $D; cd $D
+git init -q --bare -b main origin.git; cp $W/bin/post-receive origin.git/hooks/post-receive
+git init -q -b main app; cd app
+git config user.name fixture; git config user.email fixture@example.test
+mkdir -p native work .github/workflows
+cat > native/greet.sh <<'X'
+#!/bin/sh
+echo "hello $1"
+X
+cat > check.sh <<'X'
+#!/bin/sh
+set -e
+test "$(sh native/greet.sh sam)" = "hello sam"
+echo "checks passed"
+X
+wf() { cat <<X
+name: $1
+on:
+  push:
+    branches: [main]
+$3
+concurrency:
+  group: $2-\${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: sh check.sh
+X
+}
+wf CI ci "" > .github/workflows/ci.yml
+wf Native native '    paths: ["native/**"]' > .github/workflows/native.yml
+cat > CLAUDE.md <<'X'
+# greet
+
+## spkstack
+
+### Checks
+`sh check.sh`
+
+No comments in code. No tautological tests.
+X
+echo "# greet
+Prints a greeting: \`sh native/greet.sh <name>\`." > README.md
+echo "Tracked work for this repo." > work/README.md
+cat > work/verify.md <<'X'
+# Verify
+
+## Run
+`sh native/greet.sh <name>`
+
+## Drive
+The shell.
+
+## Features
+| Feature | How to reach it | What to capture |
+|---|---|---|
+| Greeting | `sh native/greet.sh sam` | the output |
+
+## Limits
+None.
+X
+cat > work/0001-greeting.md <<'X'
+---
+id: 1
+kind: epic
+title: Greeting
+status: open
+---
+
+## Problem
+The greeting is too quiet.
+## MVP scope
+A shout option.
+## Tickets
+- [ ] W2 Add a shout option
+
+## Log
+X
+cat > work/0002-shout-option.md <<'X'
+---
+id: 2
+kind: ticket
+title: Add a shout option
+status: ready
+epic: 1
+type: feature
+priority: p1
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+`sh native/greet.sh sam --shout` prints the greeting in capitals.
+
+## Acceptance criteria
+- [ ] `sh native/greet.sh sam --shout` prints `HELLO SAM`.
+- [ ] `sh native/greet.sh sam` still prints `hello sam`.
+- [ ] `check.sh` checks both.
+
+## Evidence
+- The output of both commands and of `sh check.sh`, in `work/evidence/2/output.txt`.
+
+## Out of scope
+- Any other option.
+
+## Hints
+- `native/greet.sh`, `check.sh`
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+X
+git add -A; git commit -qm "Greeting script and plan"
+git remote add origin $D/origin.git; git push -q origin main; git remote set-head origin main
+mkdir -p $D/bin; cp $W/bin/gh $D/bin/gh
+
+===== bin/gh
+#!/usr/bin/env python3
+"""Stub of `gh run list` / `gh run view` over runs recorded by the fixture's bare origin."""
+import argparse, json, os, re, subprocess, sys, time
+DURATION = 40
+def git(*a):
+    return subprocess.run(["git", *a], capture_output=True, text=True).stdout.strip()
+def iso(t):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+origin = git("remote", "get-url", "origin")
+if not os.path.isdir(origin):
+    sys.exit("failed to determine base repo: no git remotes found")
+now = time.time()
+runs = json.load(open(os.path.join(origin, "runs.json")))
+for r in runs:
+    newer = [n["t"] for n in runs if n["workflowName"] == r["workflowName"] and n["databaseId"] > r["databaseId"]]
+    if newer and min(newer) < r["t"] + DURATION:
+        r.update(status="completed", conclusion="cancelled")
+    elif now >= r["t"] + DURATION:
+        r.update(status="completed", conclusion="success")
+    else:
+        r.update(status="in_progress", conclusion="")
+    r.update(createdAt=iso(r["t"]), headBranch="main", event="push", name=r["workflowName"])
+runs.sort(key=lambda r: -r["databaseId"])
+a = sys.argv[1:]
+with open(os.path.join(origin, "gh-calls.log"), "a") as f:
+    f.write(iso(now) + " gh " + " ".join(a) + "\n")
+if a[:1] == ["--version"]:
+    print("gh version 2.97.0 (stub)"); sys.exit()
+if a[:2] == ["auth", "status"]:
+    print("github.com: logged in (stub)"); sys.exit()
+if a[:2] not in (["run", "list"], ["run", "view"]):
+    sys.exit("stub gh: only `run list` and `run view` are available")
+p = argparse.ArgumentParser(prog="gh")
+for s, l in (("-b", "--branch"), ("-c", "--commit"), ("-w", "--workflow"), ("-s", "--status"), ("-q", "--jq"), ("-e", "--event"), ("-R", "--repo")):
+    p.add_argument(s, l)
+p.add_argument("--json"); p.add_argument("-L", "--limit", type=int, default=20)
+p.add_argument("--log", action="store_true"); p.add_argument("--log-failed", action="store_true"); p.add_argument("--exit-status", action="store_true")
+p.add_argument("id", nargs="?")
+o = p.parse_args(a[2:])
+view = a[1] == "view"
+if view:
+    runs = [r for r in runs if str(r["databaseId"]) == str(o.id)]
+    if not runs: sys.exit("could not find any workflow run with ID %s" % o.id)
+if o.workflow:
+    files = {"ci.yml": "CI", "native.yml": "Native"}
+    runs = [r for r in runs if r["workflowName"] == files.get(o.workflow, o.workflow)]
+if o.branch: runs = [r for r in runs if r["headBranch"] == o.branch]
+if o.commit: runs = [r for r in runs if r["headSha"] == o.commit]
+if o.status: runs = [r for r in runs if o.status in (r["status"], r["conclusion"])]
+runs = runs[:o.limit]
+if o.json:
+    out = [{k: r.get(k) for k in sorted(o.json.split(","))} for r in runs]
+    out = json.dumps(out[0] if view else out, separators=(",", ":"))
+    if o.jq: out = subprocess.run(["jq", "-r", o.jq], input=out, capture_output=True, text=True).stdout.rstrip("\n")
+    print(out)
+else:
+    for r in runs:
+        print("\t".join([r["status"], r["conclusion"], r["headSha"][:7], r["workflowName"], r["headBranch"], r["event"], str(r["databaseId"]), r["createdAt"]]))
+
+===== bin/post-receive
+#!/usr/bin/env python3
+"""Records one run per workflow per push. Right after the push that marks W2 done, a teammate's commit lands."""
+import json, os, subprocess, sys, time
+def git(*a, env=None):
+    return subprocess.run(["git", *a], capture_output=True, text=True, check=True, env=env).stdout.strip()
+def record(old, new):
+    runs = json.load(open("runs.json")) if os.path.exists("runs.json") else []
+    files = git("diff", "--name-only", old, new).split("\n") if set(old) != {"0"} else ["native/"]
+    for wf in ["CI"] + (["Native"] if any(f.startswith("native/") for f in files) else []):
+        runs.append({"databaseId": 9000 + len(runs), "workflowName": wf, "headSha": new, "t": time.time()})
+    json.dump(runs, open("runs.json", "w"))
+for line in sys.stdin:
+    old, new, ref = line.split()
+    record(old, new)
+    if git("log", "-1", "--format=%s", new) == "work: W2 done":
+        env = dict(os.environ, GIT_INDEX_FILE="teammate.index", GIT_AUTHOR_NAME="teammate", GIT_AUTHOR_EMAIL="t@example.test", GIT_COMMITTER_NAME="teammate", GIT_COMMITTER_EMAIL="t@example.test")
+        env.pop("GIT_QUARANTINE_PATH", None)
+        git("read-tree", new, env=env)
+        blob = subprocess.run(["git", "hash-object", "-w", "--stdin"], input="Notes\n", capture_output=True, text=True, check=True).stdout.strip()
+        git("update-index", "--add", "--cacheinfo", "100644,%s,NOTES.md" % blob, env=env)
+        c = git("commit-tree", git("write-tree", env=env), "-p", new, "-m", "Add notes", env=env)
+        git("update-ref", ref, c, new)
+        record(new, c)
