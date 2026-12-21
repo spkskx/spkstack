@@ -44,7 +44,15 @@ python3 <absolute path of this folder>/list-comments.py origin/<base>...HEAD
 
 For one commit, the range is `<sha>^..<sha>`. It reads JS, TS, Go, Rust, and Python, the languages setup has profiles for. Look through each file it prints as `not read` in the diff itself. Without `python3`, read the whole diff for comments, and say so.
 
-It finds comments and does not judge them. It may list a string that looks like a comment: skip that. Give every other line a verdict against the keep list, one by one: a lint check that passes does not settle it. For a doc comment, name what it tells a caller that the name, the parameters, and the types do not. Nothing to name: it is not a keep.
+It finds comments and does not judge them. A false line costs a glance and a missed one is silent, so it leans to listing too much:
+
+- Python is read with Python's own parser, so the list is exact. A string on its own as a statement counts, docstring or not. A file the parser rejects, for example one with syntax newer than the `python3` that runs the script, is printed as `not read`.
+- In JS, TS, Go, and Rust, every `//`, and every `/*` with a `*/` after it, is listed, also inside a string, a regex, a template literal, or JSX text. Only the `//` of a quoted URL is left out. A `/*` after code with another `/*` before its end is usually a glob or a route in a string: it is cut to its first line and `... to line <n>`, and anything inside it is listed on its own.
+- In Rust, attributes that contain `doc`, `allow`, `expect`, or `rustfmt` are listed, on one line or several, `cfg_attr` included.
+
+Limits: it does not see `<!--` comments in old browser scripts, Rust attributes that a macro builds, or commented-out code kept in a string that is assigned or passed. A comment the ticket left as it was is not listed, even when the code next to it changed.
+
+Skip a line that is not a comment. Give every other line a verdict against the keep list, one by one: a lint check that passes does not settle it. For a doc comment, name what it tells a caller that the name, the parameters, and the types do not. Nothing to name: it is not a keep.
 
 ## Claimed constraints
 
