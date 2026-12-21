@@ -2,7 +2,7 @@
 id: 13
 kind: ticket
 title: "setup: verify map names a working screenshot command"
-status: ready
+status: done
 epic: none
 type: feature
 priority: p3
@@ -45,7 +45,21 @@ Level verification: the verify map names a command that saves a screenshot to a 
 
 ## Review
 
+Reviewed: 4dd78a4 (5 commits), 2026-12-21. Result: `review: pass`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Contract's Evidence: Drive names what writes a `.png` to a given path, and the browser pane alone is not enough | met | `docs/ticket-contract.md`, Evidence |
+| Setup runs the command once before writing Drive, and says so under Limits when none works | met | `skills/setup/SKILL.md` step 6. The "none works" and step 7 paths were not exercised |
+| Scaffold paragraph asks the same of the first `work/verify.md` | met | `docs/ticket-contract.md`, Sizing rule |
+| Fresh setup run writes a Drive command that produces a `.png` as written | met | the reviewer cloned the fixture, ran the command with only the output path changed, and got a byte-identical image |
+| Evidence | met | `drive-command.png` shows the fixture's notes page |
+| Comments | met | none added |
+
+Scope: in scope. Tautological tests: none.
+
 ## Log
 - 2026-12-21 retro: filed from kramacut W52
 - 2026-12-21 build-ticket: built. Checks: `claude plugin validate .` passed with warnings (`work/evidence/13/plugin-validate.txt`). A fresh agent followed this worktree's `skills/setup/SKILL.md` on a fixture web app with a local bare origin, with no screenshot tool named in its prompt. It tried `playwright screenshot` once in step 6 and pushed the `work/verify.md` in `fresh-run-verify-md.txt`. The build then cloned that origin, started the app, and ran the Drive command as written: exit 0 (`drive-command-run.txt`), and the image shows the notes page (`drive-command.png`). An earlier fresh run, on the first wording, tried a different output path than the one it wrote down, so step 6 now says to run the command exactly as Drive will have it. Limits of the run: its answers and approval came from the build's prompt, not a person, and the fresh agent read this worktree's files by path because the Skill tool loads an older installed copy. Not exercised: no screenshot command works, an app that needs an install first (the step 7 trial), and a scaffold ticket's first `work/verify.md`. (a85b9df)
 - 2026-12-21 build-ticket: lessons from the fresh runs, outside this ticket: setup step 4 has no path for a user who declines all tooling when a profile exists, the JS/TS profile knows only vitest and jest as test runners, and the Work paragraph does not say whether to fill in `<base>`.
+- 2026-12-21 implement-todo: review passed, pushed (2c945ac, a85b9df)
