@@ -117,9 +117,9 @@ Ask which model and reasoning level runs each kind of work, as `../../docs/model
 - No `work/verify.md`: write it in the contract's Evidence format from step 2.5: Run, Drive, and Limits. Builds add a file per feature in `work/verify/`. Write `TODO` for what step 2.5 could not find. An existing one is left as it is.
 - Writing `work/verify.md` for an app with a screen: try the screenshot command before writing Drive.
   1. Start the app with the Run command.
-  2. Run the command once, saving the `.png` to a temporary folder outside the repo. Open the image: it must show the app, not an error or a blank page. If it does not, try the next tool from step 2.5. Do not install one.
-  3. Stop the app, by the process you started. `git status` is still clean.
-  4. Write in Drive the exact command that worked, runnable as written, and which parts to change (the URL, the output path). When none works, say so under Limits, with what was tried and how each failed.
+  2. Run the command once, exactly as Drive will have it, with an output path outside the repo that works in any session (`/tmp/<repo>.png`). Open the image: it must show the app, not an error or a blank page. If it does not, try the next tool from step 2.5. Do not install one.
+  3. Stop the app, by the process you started, and check that its port is free. `git status` is still clean.
+  4. Write in Drive the command that worked, unchanged, and which parts to change (the URL, the output path). A tool that is on this machine but not in the repo goes under Limits. When none works, say so under Limits, with what was tried and how each failed.
 
   If the app cannot start before the approval (its dependencies are not installed), mark the command `not tried yet` in the step 7 plan and try it in step 7, after the install and before the commit.
 

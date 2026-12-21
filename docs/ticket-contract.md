@@ -212,7 +212,7 @@ The verify map is what an agent reads before capturing. `work/verify.md` holds w
 
 ## Drive
 <the tool that drives it: a CLI, Playwright, the simulator, curl, the browser pane>
-<for an app with a screen: the command or tool that writes a `.png` to a given path, tried once, for example `npx playwright screenshot http://localhost:5173 /tmp/shot.png`>
+<for an app with a screen: the command or tool that writes a `.png` to a given path, tried once, for example `playwright screenshot http://localhost:5173 /tmp/shot.png`>
 
 ## Limits
 <what cannot be run here, and why>
