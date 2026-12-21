@@ -1,4 +1,4 @@
-Before: a fresh agent followed the skill files of origin/main (cf4f933, 0.27.2) on the fixture in fixture-setup.txt, with arguments W1.
+Before: a fresh agent followed the skill files of origin/main (0dfc43c, 0.27.3) on the fixture in fixture-setup.txt, with arguments W1.
 `gh` was a stub in the fixture, not GitHub.
 The sections below are copied from the agent's own report. Its Still open, Skipped, Lessons, and Next sections are left out.
 

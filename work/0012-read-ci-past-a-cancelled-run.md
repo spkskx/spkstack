@@ -2,7 +2,7 @@
 id: 12
 kind: ticket
 title: "implement-todo: read CI past a cancelled run"
-status: ready
+status: done
 epic: none
 type: bug
 priority: p2
@@ -45,8 +45,22 @@ Level verification: when a newer push cancels a commit's CI run, the result is r
 
 ## Review
 
+Reviewed: 6045f31 (5 commits), 2026-12-21. Result: `review: pass`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Push step 7: `cancelled` is neither red nor green, read the newest commit that contains the pushed one, record its sha | met | `docs/ticket-contract.md`, Push steps. The reviewer ran the lookup with real `gh` on kramacut |
+| implement-todo steps 1, 4.5, and 6 follow it, and a cancelled run starts no base fix | met | `skills/implement-todo/SKILL.md` |
+| Each workflow's latest result counts | met | `after-fresh-run.txt` reports two workflows on different shas |
+| Fresh run reports the newest commit's result for a ticket whose own run was cancelled | met | `after-fresh-run.txt`, on a stubbed `gh`. Judged sufficient: this repo has no CI, and the same lookup works on real `gh` |
+| Evidence | met | before and after captured. One wrong version label, corrected after the review |
+| Comments | met | none added |
+
+Scope: in scope. Tautological tests: none. Not exercised: a red run, and the `no result` case.
+
 ## Log
 - 2026-12-21 retro: filed from kramacut W52
 - 2026-12-21 build-ticket: built. Checks: `claude plugin validate .` passed with warnings (`plugin-validate.txt`). Evidence in `work/evidence/12/`. Real `gh`, read-only, on kramacut: `before-kramacut.txt`, `after-kramacut.txt`. Fresh runs on a local fixture where `gh` was a stub, not GitHub (`fixture-setup.txt`): `before-fresh-run.txt` (skill files of origin/main) ended with no CI result for the ticket, `after-fresh-run.txt` (this worktree) reported `CI green on 52038f2`, the newer commit, and started no base fix. The newer push in the fixture was scripted. No red run, and no missing result, was exercised. (983e156)
 - 2026-12-21 build-ticket: an earlier fresh run at 26b8e15 got the final result only because the agent chose to wait 60 seconds, which the skill did not say. The skill now says to wait once after the run report push, and the evidence is from the rerun. The report appended to the epic's Log is written before that push, so it can still say `still going`.
 - 2026-12-21 build-ticket: also changed `docs/fix-ticket.md`, whose base fix read only the newest run. Lesson: `skills/spkmode/SKILL.md` reports CI on `<base>` without pointing at Push step 7, left as out of scope.
+- 2026-12-21 implement-todo: review passed. Rebased onto W10 with one conflict, in `work/verify.md` only: the row is now `work/verify/implement-todo-cancelled-ci.md`. Corrected the version label in `before-fresh-run.txt`: the old skill files were 0dfc43c (0.27.3). Pushed (682fe65, 5849268)
