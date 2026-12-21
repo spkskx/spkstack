@@ -32,6 +32,12 @@ Level verification: when a newer push cancels a commit's CI run, the result is r
 - implement-todo's own run report can cause it: `cfabcb8` ("work: W52 run report") was pushed within a minute of `ebd7bd9` ("work: W54 done"), and the result that counts was the one on `cfabcb8`.
 
 ## Plan
+- Approach: Push step 7 becomes the one place that says how to read CI: per workflow, skip `cancelled`, take the newest run whose commit contains the pushed one, record it with its sha. It also defines when the base is red. implement-todo steps 1, 4.5, and 6 point at it.
+- Files: `docs/ticket-contract.md`, `skills/implement-todo/SKILL.md`, `docs/fix-ticket.md` (its base fix read `--limit 1`, which can be a cancelled run or another workflow's), `.claude-plugin/plugin.json` (0.27.3), `work/verify.md`, `work/evidence/12/`, this ticket.
+- Copy: none. The closest text is the current step 7.
+- Out of scope: jobs that never started (W1), concurrency settings, `skills/spkmode/SKILL.md`.
+- Evidence: reproduce first with read-only `gh run list` on kramacut's commits. Then a fresh agent per version (origin/main's skill files, then this worktree's) runs implement-todo on identical fixtures: local bare origin, `cancel-in-progress: true`, two workflows, stubbed `gh`. The stub follows the real output's shape. Only shas, statuses, conclusions, and commands from kramacut are committed.
+- Risks: a path filter means the newest commit may have no run of a workflow (kramacut's Native has none on `cfabcb8`), so the lookup is per workflow. The stub is not GitHub.
 
 ## Questions
 

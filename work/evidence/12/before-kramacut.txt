@@ -1,0 +1,13 @@
+Read-only, in the local kramacut repo, 2026-12-21. Real gh, not a stub.
+
+$ gh run list --branch main --commit $(git rev-parse 9b1598c) --json headSha,workflowName,status,conclusion
+[{"conclusion":"cancelled","headSha":"9b1598cfc75243763f80e2af3c3c7dc0ac1a187c","status":"completed","workflowName":"CI"}]
+
+$ gh run list --branch main --commit $(git rev-parse a87d60f) --json headSha,workflowName,status,conclusion
+[{"conclusion":"cancelled","headSha":"a87d60f0bd1a3a41b67a376c7322137b4cae9b0b","status":"completed","workflowName":"CI"}]
+
+$ gh run list --branch main --commit $(git rev-parse e0bbccb) --json headSha,workflowName,status,conclusion
+[{"conclusion":"cancelled","headSha":"e0bbccb36cafb989fd292b5d8d3a770dfa5af8f2","status":"completed","workflowName":"CI"}]
+
+$ gh run list --branch main --commit $(git rev-parse ebd7bd9) --json headSha,workflowName,status,conclusion
+[{"conclusion":"cancelled","headSha":"ebd7bd97ba6b72f18da0b51e0c42e2d796c46cd3","status":"completed","workflowName":"CI"},{"conclusion":"success","headSha":"ebd7bd97ba6b72f18da0b51e0c42e2d796c46cd3","status":"completed","workflowName":"Native"}]
