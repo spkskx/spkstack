@@ -30,7 +30,7 @@ If no idea was given, ask for it in one line and wait.
 3. Classify the repo:
    - **Greenfield**: as defined in the contract's Sizing rule.
    - **Existing**: has code. Read `README.md`, `CLAUDE.md`, `AGENTS.md`, `docs/`, manifests and lockfiles, and skim the top-level layout. Tickets must fit the real stack and name real files.
-4. Read `work/` if it exists: the highest id (the new files continue the sequence), open epics, and tickets that are not `done` or `dropped`. If an open epic already covers this idea, say so and ask whether to extend it or start a new one.
+4. Read `work/` if it exists: the highest id (the new files continue the sequence), open epics, and tickets that are not `done` or `dropped`. If an open epic already covers this idea, say so and ask whether to extend it or start a new one. Note the commit you read it at (`git rev-parse HEAD`, or none in an empty repo): step 6 compares against it.
 
 ## 2. Grill the idea
 
@@ -96,6 +96,14 @@ Under the table, show one line per finding from the removed-code check, or `none
 Apply edits and show again until the user approves. The approval covers writing the files, one commit, and the push to the base branch.
 
 ## 6. Write and push
+
+After the approval and before writing any file, check the plan against work pushed while it was being made:
+
+- `git fetch origin`, then list the epics and tickets added or changed since the commit noted in step 1.4: `git diff --name-status <commit> origin/<base> -- ':(glob)work/[0-9]*.md'`. With no noted commit, list every one now on `origin/<base>`.
+- Read each with `git show origin/<base>:<file>`, skip the `dropped` ones, and compare its Goal, Acceptance criteria, and Hints (for an epic, its MVP scope, Approach, and Decisions) with every planned ticket. An overlap is a tool, file, or API that both touch and at least one changes or removes.
+- Each overlap becomes a question, as `grilling.md` describes, before any file is written. Name both tickets by id and title (their ids can be equal), what they share, and what each does to it. Offer: drop the planned ticket, make it depend on the pushed one, or do the planned one first (only while the pushed one is `ready`: its `depends_on` gets the planned id in the same commit). Put the best one first as `Recommended:`.
+- Apply the answers to the plan and add them to the epic's Decisions. The answers are the approval for those edits. If no ticket is left, stop and say so. Then run this check again from the commit just compared, until it lists nothing new.
+- No overlap: say so in one line (`No overlap with the 2 epics or tickets pushed since step 1`) and go on. Do not ask for a second approval.
 
 1. If `work/README.md` is missing, write it: one paragraph saying this folder tracks the repo's work as files, with a link to the ticket contract (`https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md`). If `work/verify.md` is missing, write it in the contract's Evidence format with every section `TODO`, unless the repo already tells you how to run the app. Write no `work/verify/<feature>.md` files: the builds add them.
 2. Write the epic file `work/<id>-<slug>.md`: the approved spec, `status: open`, the Tickets list in landing order, and a Log line `- <date> plan-implementation: filed`.
