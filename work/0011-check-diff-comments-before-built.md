@@ -2,7 +2,7 @@
 id: 11
 kind: ticket
 title: "build-ticket: check the diff's comments before built"
-status: ready
+status: parked
 epic: none
 type: feature
 priority: p2
@@ -46,8 +46,22 @@ Level check: a build does not end with `built` while its diff adds or changes a 
 
 ## Review
 
+Reviewed: 9fd64ca (3 commits), 2026-12-21. Result: `review: fail 1 not met`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| `docs/no-comments.md` gives one way to list every comment the commits add or change, for the profile languages | not met | `docs/list-comments.py` misses ordinary comments and prints `0 comments` with no `not read` line. TSX: a comment after a self-closing tag whose last attribute ends in `}`, as in `<Icon name={n} />; // the row icon` and `<Icon name={n} /> {/* spacer */}`, because the `/` of `/>` is read as the start of a regex (line 14). Rust: `#[cfg_attr(not(windows), allow(dead_code))]` is not listed (line 20). Rust: a multi-line `#![doc = r#"..."]` is only read to the end of its first line, which hides later `///` comments. Rare in Python: nested f-strings, and one-line `def f(): """doc"""` |
+| `docs/build-ticket.md` step 3 runs it before the `built` Log line, judges each comment, deletes the ones that do not qualify | met | `docs/build-ticket.md` step 3.5 |
+| `skills/review/SKILL.md` step 3 uses the same list and names every comment outside the keep list | met | `review-names-every-comment.txt`, 3 of 3 named |
+| Fresh run ends `built` without the comment, and the first review's Comments row is `met` | met | `after-fresh-run.txt`, `after-first-review.txt` |
+| Evidence | met | both match the surviving fixtures |
+| Comments | met | the script lists 0 on this ticket |
+
+Scope: in scope. Tautological tests: none. Note: `work/verify/build-ticket-comment-check.md` describes the first fixture (functions moved to a new file), which did not exercise the deletion. The one that changes functions in place did.
+
 ## Log
 - 2026-12-21 retro: filed from kramacut W52
 - 2026-12-21 build-ticket: built. Checks: `claude plugin validate .` (`plugin-validate.txt`). Comments: `list-comments.py` on this ticket's range lists 0, and the Markdown and JSON it does not read add none. Evidence in `work/evidence/11/`. Comment list: `after-fresh-run.txt`, 5 listed, 4 deleted, 1 kept, `built W1`. First review table: `after-first-review.txt`, Comments `met`, `review: pass`. The script on all profile languages: `list-comments-languages.txt`. (e84d051)
 - 2026-12-21 build-ticket: the first fixture did not exercise the deletion, because the agent dropped the restating comments while moving the code (`first-fixture-run.txt`). The second fixture, functions changed in place, did. The old docs on that fixture left all 5 comments (`before-fresh-run.txt`).
 - 2026-12-21 build-ticket: naming every comment in one review was shown on a hand-scripted build (`review-names-every-comment.txt`). Limit: the verdict on a doc comment is still a judgment. A reviewer accepted all 5 of the old run's comments because they name the locale format, where the new build deleted 4 similar ones. The build was the stricter of the two, so this did not cost a fix round.
+- 2026-12-21 implement-todo: parked. Review 1 not met: `list-comments.py` silently misses comments in TSX and Rust. (9fd64ca)
