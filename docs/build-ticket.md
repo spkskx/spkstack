@@ -22,7 +22,7 @@ Read `ticket-contract.md` and `constraints.md`, in this folder, before starting.
 ## 2. Plan
 
 1. Read the ticket and its epic: the spec, the decisions, and the Tickets list, so the build stays out of sibling tickets' scope.
-2. Learn the repo's conventions instead of assuming a stack: `README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `AGENTS.md`, `docs/`, CI config, manifests and lockfiles, and the scripts named lint, typecheck, test, build, or check. Prefer the commands the repo and CI already run. Read `work/verify.md`.
+2. Learn the repo's conventions instead of assuming a stack: `README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `AGENTS.md`, `docs/`, CI config, manifests and lockfiles, and the scripts named lint, typecheck, test, build, or check. Prefer the commands the repo and CI already run. Read `work/verify.md` and the files in `work/verify/` for the features this ticket touches.
 3. Find the code to imitate: the ticket's `Copy:` hint, or the closest existing example of the same kind of change. If that example carries a suppression, a workaround, or a pattern a check would reject, do not copy that part. Note it in the Log as a lesson for `/spkstack:develop-skill`.
 4. If the acceptance criteria are ambiguous, the Evidence section is empty or cannot be captured as written, or the ticket needs facts only the user has: write the questions in Questions, each with `Recommended:` when it is a decision, set `status: needs-info`, commit `work: W<id> needs-info`, and end with `needs-info W<id>`. Look up anything the repo or the epic already answers instead of asking.
 5. Write the Plan section: approach, files to touch, the example copied, out of scope, how each Evidence item will be captured, and risks. For a `bug` ticket the plan starts by reproducing the bug.
@@ -32,7 +32,7 @@ Read `ticket-contract.md` and `constraints.md`, in this folder, before starting.
 1. `bug` ticket: reproduce first, and capture the "before" evidence (a failing test is best) into `work/evidence/<id>/`.
 2. Make small, focused commits: `W<id>: <what changed>`.
 3. Install and run the repo's checks. Fix until green. On the scaffold ticket, run what exists and add what it requires.
-4. Capture every Evidence item as the contract's Evidence section says: run the app the way `work/verify.md` says, reach the feature, and save the output to `work/evidence/<id>/`. Add or fix the `work/verify.md` row for each feature touched. A change to what a user sees also gets before and after screenshots (before from `origin/<base>`, in a second detached worktree removed afterwards, or from step 1).
+4. Capture every Evidence item as the contract's Evidence section says: run the app the way `work/verify.md` says, reach the feature, and save the output to `work/evidence/<id>/`. Add or fix `work/verify/<feature>.md` for each feature touched, and move its row there if it is still in a Features table in `work/verify.md`. A change to what a user sees also gets before and after screenshots (before from `origin/<base>`, in a second detached worktree removed afterwards, or from step 1).
 5. If a check stays red, evidence cannot be captured, or `TODO`s remain: set `status: parked` with a Log line naming the reason and the command that shows it, commit, and end with `parked W<id>: <reason>`.
 6. Otherwise add a Log line (`built`, with the checks run), commit, and end with `built W<id>`.
 

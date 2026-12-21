@@ -97,7 +97,7 @@ Apply edits and show again until the user approves. The approval covers writing 
 
 ## 6. Write and push
 
-1. If `work/README.md` is missing, write it: one paragraph saying this folder tracks the repo's work as files, with a link to the ticket contract (`https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md`). If `work/verify.md` is missing, write it in the contract's Evidence format with every section `TODO`, unless the repo already tells you how to run the app.
+1. If `work/README.md` is missing, write it: one paragraph saying this folder tracks the repo's work as files, with a link to the ticket contract (`https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md`). If `work/verify.md` is missing, write it in the contract's Evidence format with every section `TODO`, unless the repo already tells you how to run the app. Write no `work/verify/<feature>.md` files: the builds add them.
 2. Write the epic file `work/<id>-<slug>.md`: the approved spec, `status: open`, the Tickets list in landing order, and a Log line `- <date> plan-implementation: filed`.
 3. Write each ticket file in the contract's Ticket file format: `status: ready` (or `needs-info` when a fact is still `TODO`, with the question in Questions), its `epic`, and a Log line `- <date> plan-implementation: filed`.
 4. Re-read every file and confirm the frontmatter parses, every `W<id>` reference points at a file that exists, and no plan position or placeholder name is left.

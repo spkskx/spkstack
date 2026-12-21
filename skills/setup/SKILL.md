@@ -7,7 +7,7 @@ compatibility: Requires git. Run from the root of the main checkout of a git rep
 
 # setup
 
-Give a repo the checks and rules that make AI-written code match the user's taste, so results depend on checks that fail, not on an agent remembering preferences: the strong end of `../../docs/constraints.md`'s pyramid. Writes one `## spkstack` section into the repo's `CLAUDE.md` (the rules, the checks, and which model runs each kind of work), language tooling when a profile exists, and the start of `work/` (its README and the `verify.md` map that tells agents how to run the app and capture evidence), as one commit pushed to the base branch. No branches or pull requests. Re-runnable: it owns only its own section and never duplicates it.
+Give a repo the checks and rules that make AI-written code match the user's taste, so results depend on checks that fail, not on an agent remembering preferences: the strong end of `../../docs/constraints.md`'s pyramid. Writes one `## spkstack` section into the repo's `CLAUDE.md` (the rules, the checks, and which model runs each kind of work), language tooling when a profile exists, and the start of `work/` (its README and `verify.md`, which tells agents how to run the app and capture evidence), as one commit pushed to the base branch. No branches or pull requests. Re-runnable: it owns only its own section and never duplicates it.
 
 The rules it writes are defined once, relative to this skill's base directory:
 
@@ -86,7 +86,7 @@ Run before every push: <the commands from step 4, for example `pnpm lint && pnpm
 
 ### Work
 
-Work is tracked in `work/` as described in the [spkstack ticket contract](https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md). No GitHub issues or pull requests: commit on top of `origin/<base>` and push to `<base>` once the checks pass. Before changing a feature, read `work/verify.md` to run the app and capture evidence, and update its row when the way to reach the feature changes.
+Work is tracked in `work/` as described in the [spkstack ticket contract](https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md). No GitHub issues or pull requests: commit on top of `origin/<base>` and push to `<base>` once the checks pass. Before changing a feature, read `work/verify.md` to run the app and `work/verify/<feature>.md` to reach the feature and capture evidence, and update that file when the way to reach the feature changes.
 ```
 
 Leave out `### Checks` when step 4 adds no commands and the repo has none. Keep an existing `### Workflow` subsection unchanged: `/spkstack:develop-skill` owns it.
@@ -114,7 +114,7 @@ Ask which model and reasoning level runs each kind of work, as `../../docs/model
 ## 6. Work folder
 
 - No `work/README.md`: write one paragraph saying this folder tracks the repo's work as files, with a link to the ticket contract (`https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md`).
-- No `work/verify.md`: write it in the contract's Evidence format from step 2.5: Run, Drive, an empty Features table, and Limits. Write `TODO` for what step 2.5 could not find. An existing one is left as it is.
+- No `work/verify.md`: write it in the contract's Evidence format from step 2.5: Run, Drive, and Limits. Builds add a file per feature in `work/verify/`. Write `TODO` for what step 2.5 could not find. An existing one is left as it is.
 
 ## 7. Approve, commit, and push
 

@@ -9,7 +9,8 @@ How spkstack tracks and lands work. Work is tracked in the repo, in a `work/` fo
 ```
 work/
   README.md                 one paragraph: what this folder is, and a link to this contract
-  verify.md                 how an agent runs the app, reaches each feature, and captures evidence
+  verify.md                 how an agent runs and drives the app, and what cannot be run
+  verify/login.md           one file per feature: how to reach it and what to capture
   0010-habit-tracker.md     an epic
   0011-scaffold.md          a ticket
   evidence/0011/            screenshots, recordings, and logs for ticket 11
@@ -162,7 +163,7 @@ A ticket can be built unless any of these is true:
 - Builds and fixes commit in a linked worktree detached at `origin/<base>` (see Worktrees), and push with `git push origin HEAD:<base>`. Never force-push.
 - Attended planning skills (`plan-implementation`, `develop-skill`, `retro`, `setup`) commit in the main checkout on the base branch, only when it is clean and not behind `origin/<base>`, and push with `git push origin <base>`.
 - Commit messages: `W12: <what changed>` for a ticket's code, `work: <what changed>` for a commit that touches only `work/`.
-- Before every push: `git fetch origin`, then rebase onto `origin/<base>`. If the rebase conflicts in code and the conflict cannot be resolved with confidence, `git rebase --abort` and park the ticket. If the rebase brought in new commits, run the repo's checks again before pushing code.
+- Before every push: `git fetch origin`, then rebase onto `origin/<base>`. If the rebase conflicts outside `work/` and the conflict cannot be resolved with confidence, `git rebase --abort` and park the ticket. If the rebase brought in new commits, run the repo's checks again before pushing code.
 - A rejected push (something else was pushed first): fetch, rebase, check, and push again, up to 3 times. Then park.
 - A commit that touches only `work/` (a new ticket, answered questions, a run report) skips the push gate. A commit that touches anything else needs it.
 - Two attended skills change files outside `work/` after the user approved the exact change in chat: `setup` (`setup:` commits) and `develop-skill` (`skill:` commits). They run the repo's checks before pushing and skip the rest of the gate: there is no ticket to review.
@@ -173,7 +174,7 @@ A ticket can be built unless any of these is true:
 A ticket's code reaches `origin/<base>` only when all of these hold for the head of its worktree, after the rebase:
 
 - The repo's checks pass locally: the `### Checks` line in the `## spkstack` section of `CLAUDE.md`, or else what CI runs. A repo with no checks yet passes this line only for its scaffold ticket.
-- `/spkstack:review W<id> --unattended`, run by an agent that did not write the code, ended with `review: pass`. A clean rebase keeps that result. A rebase that needed conflicts resolved needs a new review.
+- `/spkstack:review W<id> --unattended`, run by an agent that did not write the code, ended with `review: pass`. A rebase keeps that result, unless conflicts outside `work/` were resolved: that needs a new review.
 - Every Evidence item is captured in `work/evidence/<id>/` or named in the Log with its output, or the Log says why it cannot be (see Evidence).
 - No unticked Adjustment.
 - `hold: false`.
@@ -185,7 +186,7 @@ A gate that fails sets `status: parked` in the worktree copy with a Log line nam
 
 Any skill that pushes a ticket runs these, in the ticket's worktree:
 
-1. `git fetch origin`, then `git rebase origin/<base>`. A conflict in code that cannot be resolved with confidence: `git rebase --abort`, park, stop. A conflict only in `work/`: keep the worktree's copy of this ticket's file, and both sides of anything else (two tickets ticking the same epic).
+1. `git fetch origin`, then `git rebase origin/<base>`. A conflict outside `work/`: if it cannot be resolved with confidence, `git rebase --abort`, park, stop. Resolved, it needs a new review before the push. A conflict only in `work/`: keep the worktree's copy of this ticket's file, and both sides of anything else (two tickets ticking the same epic), then carry on with the review result it has.
 2. Version rule: set the version one step above `origin/<base>`'s, if it is not already above, in a `W<id>: bump version` commit.
 3. If the rebase brought new commits, or step 2 changed a file: run the checks. Red: park, stop.
 4. Check the push gate. Any line fails: park, stop.
@@ -198,7 +199,7 @@ Any skill that pushes a ticket runs these, in the ticket's worktree:
 
 An agent that cannot observe the running software cannot tell a good theory from a plausible mistake. So every ticket names its evidence before the build, and the build captures it.
 
-`work/verify.md` is the map an agent reads before capturing:
+The verify map is what an agent reads before capturing. `work/verify.md` holds what every feature shares:
 
 ```markdown
 # Verify
@@ -209,16 +210,24 @@ An agent that cannot observe the running software cannot tell a good theory from
 ## Drive
 <the tool that drives it: a CLI, the browser pane, Playwright, the simulator, curl>
 
-## Features
-| Feature | How to reach it | What to capture |
-|---|---|---|
-| Login | `/login`, sign in as the seeded user | screenshot after sign-in |
-
 ## Limits
 <what cannot be run here, and why>
 ```
 
-- The build reads it before capturing, and adds or fixes the row for every feature it touched, in the same push. Every run leaves the map a little better, so later agents do not wander.
+Each feature has its own file, `work/verify/<feature>.md`, named after the feature in short kebab-case, so two builds that touch different features never edit the same file:
+
+```markdown
+# Login
+
+## How to reach it
+`/login`, sign in as the seeded user
+
+## What to capture
+screenshot after sign-in
+```
+
+- The build reads `work/verify.md` and the files of the features it touches before capturing, and adds or fixes the file of every feature it touched, in the same push. `ls work/verify/` is the list of features: do not keep one in `work/verify.md`. Every run leaves the map a little better, so later agents do not wander.
+- An older repo may still have a `## Features` table in `work/verify.md`. Its rows stay valid. A build moves each row it touches into that feature's file and deletes it from the table, leaves the other rows alone, and never adds a row. The build that moves the last row deletes the section. A rebase conflict in the table: delete every row either side moved.
 - Evidence goes in `work/evidence/<id>/`: text output as `.txt`, screenshots as `.png`, flows as `.gif`. Before and after shots are named `before-<state>.png` and `after-<state>.png`. Keep each file under 1 MB. No mp4. No made-up or placeholder images.
 - A test name and its passing run count as evidence, and are usually the cheapest. A change to what a user sees, or how they move through the app, also needs a screenshot or a GIF.
 - With no way to run the app (missing secrets, a device, a service) or no capture tool, the Log says which and why. That is a stated reason, not a pass: `review` judges whether it is enough.

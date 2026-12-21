@@ -15,7 +15,7 @@ Read `ticket-contract.md` in this folder before starting.
 ## 1. Check
 
 1. Clean tree, `origin` exists, `git fetch origin`. Otherwise end with `not fixed W<id>: <problem>` (or `not fixed base: <problem>`).
-2. Read the repo's `README.md`, `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, CI config, and `work/verify.md`, to know its checks and conventions.
+2. Read the repo's `README.md`, `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, CI config, `work/verify.md`, and the files in `work/verify/` for the features this ticket touches, to know its checks and conventions.
 
 ## 2. Find the work
 
@@ -25,11 +25,11 @@ None of that: commit nothing and end with `nothing to do W<id>`.
 
 ## 3. Fix
 
-1. **Rebase**: `git rebase origin/<base>`. Resolve each conflict by keeping the intent of both sides. A conflict only in `work/`: keep the worktree's copy of this ticket's file, and both sides of anything else. A code conflict that cannot be resolved with confidence: `git rebase --abort` and record it as left.
+1. **Rebase**: `git rebase origin/<base>`. Resolve each conflict by keeping the intent of both sides. A conflict only in `work/`: resolve it as the contract's Push step 1 says. A conflict outside `work/` that cannot be resolved with confidence: `git rebase --abort` and record it as left.
 2. **Version**: with the version rule, set it one step above `origin/<base>`'s.
 3. **Red checks**: read the failure, fix the cause in this ticket's code, run the checks until green.
 4. **Failed review**: for each `not met` row, change the code and the tests that show it, if the ticket can meet it within its scope. For each `unclear` row, make the criterion checkable if that fits the ticket. Comments the review flagged outside the keep list in `no-comments.md`: delete them, except one that claims a constraint, which becomes a type, test, or lint rule when that is cheap, and is otherwise left with a Log line. If a row needs the user, falls outside the ticket, or the review misread the code, change nothing and record it as left.
-5. **Evidence**: capture each missing item as the contract says, and fix the `work/verify.md` row if it led you wrong.
+5. **Evidence**: capture each missing item as the contract says, and fix `work/verify.md` or the feature's file in `work/verify/` if it led you wrong.
 6. **Adjustments**: oldest first, make each change that fits the ticket, with its tests, and tick the line with the commit. One that changes scope: tick it `(not made: changes scope)` and record it as left. One that is unclear: make the reading that fits best and say which in the tick.
 7. Commit (`W<id>: <what>`) with a Log line naming what was fixed and what is left. If work stops partway, abort any rebase in progress and discard only this run's uncommitted changes.
 

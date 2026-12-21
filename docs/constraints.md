@@ -21,7 +21,7 @@ When the same correction comes up twice (in chat, in a review, in a retro), move
 1. **Find the example an agent copied.** Bad code usually has a parent: an old workaround, a suppression, a helper used the wrong way. Fix or delete the parent first, or the next agent copies it again. A ticket's `Copy:` hint names the good example to follow.
 2. **Make it hard to write.** Change the API, the type, or the structure so the bad approach does not fit.
 3. **Else make it fail.** A lint rule, a type, or a test that fails on the bad shape. Turn it on, fix every existing violation in the same ticket or one straight after, and remove the old suppressions instead of leaving them in place. Enforce it in CI.
-4. **Else make it visible.** An evidence item every similar ticket captures, or a row in `work/verify.md`.
+4. **Else make it visible.** An evidence item every similar ticket captures, or a feature's file in `work/verify/`.
 5. **Only then write prose.** One line in `CLAUDE.md` or a skill, with the reason.
 
 ## Verification

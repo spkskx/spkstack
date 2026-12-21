@@ -68,7 +68,7 @@ Then check scope:
 
 - Changes that serve no criterion or the ticket's goal.
 - Changes that hit the ticket's or the epic's Out of scope, or that belong to a sibling ticket (name it).
-- Version bumps, `work/` updates, `work/verify.md` rows, and housekeeping the repo's `CLAUDE.md` requires are in scope.
+- Version bumps, `work/` updates, `work/verify.md` and `work/verify/<feature>.md` changes, and housekeeping the repo's `CLAUDE.md` requires are in scope.
 - A copied suppression, workaround, or commented-out code: name it.
 
 Then check each test from step 2 with the doc's first edit: break the behavior the test name claims (a wrong value, a skipped effect, an effect done twice). Would the test still pass?
