@@ -1,6 +1,6 @@
 {
   "name": "spkstack",
-  "version": "0.27.3",
+  "version": "0.27.4",
   "description": "A personal AI stack for building software: spkmode picks the skill: plan an idea into tickets in the repo, build, review, and push them to main, and turn each session's lessons into better skills.",
   "author": {
     "name": "spkskx"
