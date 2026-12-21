@@ -32,6 +32,12 @@ Level verification: work filed while a plan was being made is compared with that
 - Step 1.4 reads open epics once, at the start.
 
 ## Plan
+- Approach: step 1.4 notes the commit it read. Step 6 opens with one self-contained paragraph block, before the numbered list: fetch, list the `work/` epics and tickets added or changed between that commit and `origin/<base>`, compare them with the planned tickets, then either ask about each overlap or say in one line that there is none. Nothing is written until the answers are in.
+- Files: `skills/plan-implementation/SKILL.md`, `work/verify/plan-implementation-overlap-check.md`, `.claude-plugin/plugin.json`, `work/evidence/9/`, this ticket.
+- Copy: the removed-code check in step 5 of the same skill (list, compare, each hit becomes a question).
+- Out of scope: shifting taken ids (W8), work not pushed.
+- Evidence: a fresh agent follows this worktree's skill on a fixture with a local bare origin and stops at the approval table. A ticket removing the same tool is then pushed from a second clone, the approval is sent, and the agent's question is saved. A second fixture, where an unrelated ticket is pushed, shows the one-line case.
+- Risks: W8 rewrites the numbered list of step 6. The new block sits above that list so the rebase stays small. A ticket pushed meanwhile usually takes an id the plan also uses, so the question names both by id and title.
 
 ## Questions
 
