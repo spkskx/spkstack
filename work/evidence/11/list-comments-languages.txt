@@ -1,0 +1,131 @@
+A sample repo at e84d051: one commit edits TS, Python, Go, and Rust files, renames a file whose doc comment is unchanged, and adds a YAML file.
+
+$ git show --format=%s HEAD
+change
+
+diff --git a/c.yml b/c.yml
+new file mode 100644
+index 0000000..c0f2feb
+--- /dev/null
++++ b/c.yml
+@@ -0,0 +1 @@
++x: 1 # yaml
+diff --git a/src/a.ts b/src/a.ts
+index 3e6259f..fd34345 100644
+--- a/src/a.ts
++++ b/src/a.ts
+@@ -3,8 +3,15 @@ export const keep = 1;
+ 
+ /**
+  * Parses a price.
+- * Old middle line.
++ * New middle line.
+  */
+ export function parse(s: string) {
+   return s;
+ }
++
++const url = "https://example.com/*not*/";
++const re = /["'`]\/\/x/;
++const tpl = `// not a comment ${url}`;
++const n = 4 / 2; // trailing
++// @ts-expect-error reason
++export const el = <p>{/* jsx note */}</p>;
+diff --git a/src/b.py b/src/b.py
+index c2476b6..9f01144 100644
+--- a/src/b.py
++++ b/src/b.py
+@@ -4,7 +4,7 @@
+ def f(x):
+     """Return x.
+ 
+-    Old middle line.
++    New middle line.
+     """
+     return x
+ 
+@@ -12,3 +12,21 @@ def f(x):
+ def g():
+     """Untouched."""
+     return "x"
++
++URL = "https://x/#frag"
++SQL = """
++# not a comment
++"""
++
++
++class C:
++    'Single quoted doc.'
++
++    async def h(
++        self,
++    ):
++        # above the docstring
++        r'''Raw doc.'''
++        call("""arg""", 
++             """not a doc""")
++        return 1  # noqa: E501
+diff --git a/src/c.go b/src/c.go
+index 29cdf52..5084d14 100644
+--- a/src/c.go
++++ b/src/c.go
+@@ -2,3 +2,9 @@ package c
+ 
+ // F untouched.
+ func F() string { return "a" }
++
++// G is new.
++func G() string { return "// no" + `/* no */` + string('"') }
++
++/* block */
++var x = 1 //nolint:gosec
+diff --git a/src/d.rs b/src/d.rs
+index d83270c..611a396 100644
+--- a/src/d.rs
++++ b/src/d.rs
+@@ -1,2 +1,11 @@
+ /// Untouched.
+ pub fn f() {}
++
++//! inner
++/// New doc on g.
++#[allow(dead_code)]
++pub fn g<'a>(s: &'a str) -> char { let _ = r#"// "no" "#; let _ = "// no"; '\'' } // tail
++#[doc = "attr doc"]
++/* block
++   two */
++pub fn h() {}
+diff --git a/src/old.ts b/src/new.ts
+similarity index 100%
+rename from src/old.ts
+rename to src/new.ts
+
+$ python3 docs/list-comments.py HEAD^..HEAD
+src/a.ts:4: /**
+ * Parses a price.
+ * New middle line.
+ */
+src/a.ts:15: // trailing
+src/a.ts:16: // @ts-expect-error reason
+src/a.ts:17: /* jsx note */
+src/b.py:5: """Return x.
+
+    New middle line.
+    """
+src/b.py:23: 'Single quoted doc.'
+src/b.py:28: # above the docstring
+src/b.py:29: r'''Raw doc.'''
+src/b.py:32: # noqa: E501
+src/c.go:6: // G is new.
+src/c.go:9: /* block */
+src/c.go:10: //nolint:gosec
+src/d.rs:4: //! inner
+src/d.rs:5: /// New doc on g.
+src/d.rs:6: #[allow(dead_code)]
+src/d.rs:7: // tail
+src/d.rs:8: #[doc = "attr doc"]
+src/d.rs:9: /* block
+   two */
+18 comments
+not read: c.yml

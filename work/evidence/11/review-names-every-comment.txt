@@ -1,0 +1,13 @@
+Two more reviews by fresh agents following skills/review/SKILL.md at e84d051. Only the Comments rows are copied here.
+
+1. A build scripted by hand, not by an agent, on the first fixture: the functions moved with their doc comments unchanged, plus one narration comment. Every offender is named in one review:
+
+| Comments | not met | 3 of 4 fall outside the keep list. `src/money.js:1`: doc comment on `formatMoney` only restates the name, the `cents` parameter, and the types (could be a check). `src/money.js:7`: `// Work out the sign` is narration (could be a check). `src/money.js:22`: `/** Adds up amounts. */` restates `sumMoney(amounts)` (could be a check). Kept: `src/money.js:12`, which tells a caller the accepted format, the unit returned, and the `RangeError` |
+
+review: fail 1 not met
+
+2. The before run (before-fresh-run.txt). All 5 were judged, and all accepted, where the after run's build deleted 4 comments nearly like these:
+
+| Comments | met | 5 doc comments changed, `src/format.js:1`, `:11`, `:21`, `:33`, `:43`. All are on exported functions, and each tells the caller that `locale` is a BCP 47 tag, which the untyped signature does not. None outside the keep list |
+
+review: pass

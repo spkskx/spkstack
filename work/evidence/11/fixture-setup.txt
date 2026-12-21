@@ -1,0 +1,90 @@
+The second fixture: a local repo with a bare origin, and CLAUDE.md with the no-comments rule block. Same start for both builds.
+
+$ git show HEAD:src/format.js
+/**
+ * Formats an amount of money.
+ * @param {number} cents The amount in cents.
+ * @returns {string} The formatted amount.
+ */
+export function formatMoney(cents) {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
+}
+
+/**
+ * Formats a quantity.
+ * @param {number} quantity The quantity.
+ * @returns {string} The formatted quantity.
+ */
+export function formatQuantity(quantity) {
+  return new Intl.NumberFormat("en-US").format(quantity);
+}
+
+/**
+ * Formats a discount.
+ * @param {number} ratio The discount ratio, where 0.25 is 25 percent off.
+ * @returns {string} The formatted discount.
+ * @throws {RangeError} When the ratio is below 0 or above 1.
+ */
+export function formatDiscount(ratio) {
+  if (ratio < 0 || ratio > 1) throw new RangeError(`not a discount: ${ratio}`);
+  return `-${new Intl.NumberFormat("en-US", { style: "percent" }).format(ratio)}`;
+}
+
+/**
+ * Formats a delivery date.
+ * @param {Date} date The delivery date.
+ * @returns {string} The formatted delivery date.
+ */
+export function formatDeliveryDate(date) {
+  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(date);
+}
+
+/**
+ * Formats a list of product names.
+ * @param {string[]} names The product names.
+ * @returns {string} The formatted list.
+ */
+export function formatNames(names) {
+  return new Intl.ListFormat("en-US").format(names);
+}
+
+$ git show HEAD:work/0001-format-for-a-locale.md
+---
+id: 1
+kind: ticket
+title: Format for the shopper's locale
+status: ready
+epic: none
+type: feature
+priority: p2
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+A shopper sees amounts, quantities, discounts, dates, and lists the way their locale writes them.
+
+## Acceptance criteria
+- [ ] Every function in `src/format.js` takes a `locale` as its last parameter, `en-US` when it is left out.
+- [ ] With `de-DE`, `formatMoney(123456, "de-DE")` shows `1.234,56 $` (the space is a no-break space) and `formatQuantity(12000, "de-DE")` shows `12.000`.
+- [ ] Each function has a test with a locale other than `en-US`.
+
+## Evidence
+- `npm test` passing, with the tests for the other locale.
+
+## Out of scope
+- Other currencies.
+
+## Hints
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-21 plan-implementation: filed

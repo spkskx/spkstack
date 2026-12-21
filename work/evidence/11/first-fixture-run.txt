@@ -1,0 +1,27 @@
+An earlier fresh run at e84d051, on a fixture that moves functions to a new file. The agent dropped the restating doc comments while moving, so the comment step had nothing to delete.
+Its last line: built W1
+
+$ git log -1 --format="%h %s" 497c43c
+497c43c W1: move the money functions to src/money.js and put the minus sign first
+
+$ python3 docs/list-comments.py origin/main...497c43c
+src/money.js:6: /**
+ * Parses a price such as `$12.50` into cents.
+ * @throws {RangeError} When the text is not a dollar price with at most two decimals.
+ */
+1 comments
+
+$ git log -1 --format="%h %s" 0d84c70
+0d84c70 work: W1 built
+
+$ python3 docs/list-comments.py origin/main...0d84c70
+src/money.js:6: /**
+ * Parses a price such as `$12.50` into cents.
+ * @throws {RangeError} When the text is not a dollar price with at most two decimals.
+ */
+1 comments
+
+$ sed -n '/^## Log/,$p' work/0001-*.md
+## Log
+- 2026-12-21 plan-implementation: filed
+- 2026-12-21 build-ticket: built, `npm test` green (7 tests), output in `work/evidence/0001/npm-test.txt`. Comments: 1 listed and kept (`parseMoney`: accepted format and `RangeError`). The doc comments on `formatMoney` and `sumMoney` only restated the signature and were deleted in the move (497c43c)

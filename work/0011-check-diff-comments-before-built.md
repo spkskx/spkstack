@@ -48,3 +48,6 @@ Level check: a build does not end with `built` while its diff adds or changes a 
 
 ## Log
 - 2026-12-21 retro: filed from kramacut W52
+- 2026-12-21 build-ticket: built. Checks: `claude plugin validate .` (`plugin-validate.txt`). Comments: `list-comments.py` on this ticket's range lists 0, and the Markdown and JSON it does not read add none. Evidence in `work/evidence/11/`. Comment list: `after-fresh-run.txt`, 5 listed, 4 deleted, 1 kept, `built W1`. First review table: `after-first-review.txt`, Comments `met`, `review: pass`. The script on all profile languages: `list-comments-languages.txt`. (e84d051)
+- 2026-12-21 build-ticket: the first fixture did not exercise the deletion, because the agent dropped the restating comments while moving the code (`first-fixture-run.txt`). The second fixture, functions changed in place, did. The old docs on that fixture left all 5 comments (`before-fresh-run.txt`).
+- 2026-12-21 build-ticket: naming every comment in one review was shown on a hand-scripted build (`review-names-every-comment.txt`). Limit: the verdict on a doc comment is still a judgment. A reviewer accepted all 5 of the old run's comments because they name the locale format, where the new build deleted 4 similar ones. The build was the stricter of the two, so this did not cost a fix round.

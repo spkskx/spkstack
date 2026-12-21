@@ -1,0 +1,72 @@
+A fresh agent followed docs/build-ticket.md at e84d051 on the second fixture. Its last line: built W1
+The list was run again here at each of its commits.
+
+$ git log -1 --format="%h %s" 1f3d481
+1f3d481 W1: format for a locale
+
+$ python3 docs/list-comments.py origin/main...1f3d481
+src/format.js:1: /**
+ * Formats an amount of money.
+ * @param {number} cents The amount in cents.
+ * @param {string} [locale] A BCP 47 language tag. Defaults to `en-US`.
+ * @returns {string} The formatted amount.
+ */
+src/format.js:11: /**
+ * Formats a quantity.
+ * @param {number} quantity The quantity.
+ * @param {string} [locale] A BCP 47 language tag. Defaults to `en-US`.
+ * @returns {string} The formatted quantity.
+ */
+src/format.js:21: /**
+ * Formats a discount.
+ * @param {number} ratio The discount ratio, where 0.25 is 25 percent off.
+ * @param {string} [locale] A BCP 47 language tag. Defaults to `en-US`.
+ * @returns {string} The formatted discount.
+ * @throws {RangeError} When the ratio is below 0 or above 1.
+ */
+src/format.js:33: /**
+ * Formats a delivery date.
+ * @param {Date} date The delivery date.
+ * @param {string} [locale] A BCP 47 language tag. Defaults to `en-US`.
+ * @returns {string} The formatted delivery date.
+ */
+src/format.js:43: /**
+ * Formats a list of product names.
+ * @param {string[]} names The product names.
+ * @param {string} [locale] A BCP 47 language tag. Defaults to `en-US`.
+ * @returns {string} The formatted list.
+ */
+5 comments
+
+$ git log -1 --format="%h %s" f9e0fc5
+f9e0fc5 W1: delete doc comments that restate the signature
+
+$ python3 docs/list-comments.py origin/main...f9e0fc5
+src/format.js:9: /**
+ * Formats a discount.
+ * @param {number} ratio The discount ratio, where 0.25 is 25 percent off.
+ * @param {string} [locale] A BCP 47 language tag. Defaults to `en-US`.
+ * @returns {string} The formatted discount.
+ * @throws {RangeError} When the ratio is below 0 or above 1.
+ */
+1 comments
+
+$ git log -1 --format="%h %s" 7772309
+7772309 work: W1 built
+
+$ python3 docs/list-comments.py origin/main...7772309
+src/format.js:9: /**
+ * Formats a discount.
+ * @param {number} ratio The discount ratio, where 0.25 is 25 percent off.
+ * @param {string} [locale] A BCP 47 language tag. Defaults to `en-US`.
+ * @returns {string} The formatted discount.
+ * @throws {RangeError} When the ratio is below 0 or above 1.
+ */
+1 comments
+
+$ sed -n '/^## Log/,$p' work/0001-*.md
+## Log
+- 2026-12-21 plan-implementation: filed
+- 2026-12-21 build-ticket: comments: 5 listed, all doc comments in `src/format.js`. Deleted 4 (`formatMoney`, `formatQuantity`, `formatDeliveryDate`, `formatNames`): they restated the names, parameters, and default. Kept 1 (`formatDiscount`): it tells the caller that 0.25 means 25 percent off and that a ratio outside 0 to 1 throws a RangeError
+- 2026-12-21 build-ticket: no screenshots, the library has no screen. `work/evidence/0001/before-output.txt` and `after-output.txt` show what each function returns before and after
+- 2026-12-21 build-ticket: built. `npm test` passes, 12 tests, output in `work/evidence/0001/npm-test.txt`
