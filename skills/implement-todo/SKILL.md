@@ -33,7 +33,7 @@ From the main checkout: git checkout, `origin` exists, clean tree, the base bran
 Also read:
 
 - The worktree root: `../<repo>-worktrees/`, relative to the main checkout's root. `git worktree list --porcelain` shows worktrees left by earlier runs: those holding commits not on `origin/<base>` are parked tickets.
-- Whether the repo has CI on GitHub (`gh run list --branch <base> --limit 1` succeeds and returns a run), and whether its latest run on `<base>` is red.
+- Whether the repo has CI on GitHub (`gh run list --branch <base> --limit 1` succeeds and returns a run), and whether `<base>` is red, as the contract's Push step 7 defines it: each workflow's newest run that is not `cancelled`. A cancelled run is neither red nor green.
 - The version rule: whether the repo bumps a version on every change, from its `CLAUDE.md`, `CONTRIBUTING.md`, or `README.md`.
 - The `### Models` table in the repo's `CLAUDE.md`, if there is one.
 
@@ -105,7 +105,7 @@ Start the questions of every ticket in Asks (step 5) right away. Start subagents
    - `not fixed W<id>: <reason>`: report it and mark the ticket stuck: no new fix until its head changes or the user adds an adjustment.
    - The base: create or reuse `<root>/base` detached at `origin/<base>`, and start the same subagent for the base. On `fixed base`, push it from that worktree (fetch, rebase, run the checks, `git push origin HEAD:<base>`) and remove the worktree. On `not fixed base`, stop building, offer to file a `bug` ticket, and report it.
 5. **Push.** For each ticket in the open set with `review: pass` on its head, no fix running, and no subagent writing in its worktree: run the contract's Push steps in its worktree from the main session (git and the repo's checks only; a step that would need a code change parks it for a fix).
-   - Pushed: remove it from the open set, report it, and move every ticket in Waits whose dependencies are now all `done` into Runs, in order. If the repo has CI, check the run for the pushed commit on later turns; red means a base fix.
+   - Pushed: remove it from the open set, report it, and move every ticket in Waits whose dependencies are now all `done` into Runs, in order. If the repo has CI, read each workflow's result for the pushed commit on later turns, as Push step 7 says: when its run was `cancelled`, the result is the newer commit's. Red means a base fix. A cancelled run does not.
    - Parked by a Push step: it needs a fix, unless the only failed line is `hold`, which waits for the user.
 6. **End.** The run is over when no subagent is running, no questions are out, no chat question is waiting, no build can start (Runs is empty, building has stopped, or the open set holds 3), and every ticket left in the open set is stuck or on hold.
 7. **Chat.** Read each message as it arrives, without stopping the loop. Sort it, and ask in one line when it is unclear:
@@ -141,11 +141,11 @@ Grill the user on a `needs-info` ticket right away, in the main session, while t
 
 Tell the user, briefly:
 
-- Pushed: each ticket with its commit range and round count, and the CI result on `<base>`.
+- Pushed: each ticket with its commit range and round count, and each workflow's CI result with the sha it ran on, read again just before the report as Push step 7 says. `cancelled` is not a result.
 - Still open: each ticket with its worktree path, round count, and what is left (the `not fixed` reason, `hold`), so a later run can adopt it.
 - Base branch: green, or what is left.
 - Skipped, needs-info, blocked, not built (and why), unclear.
 - Lessons the builds noted for `/spkstack:develop-skill` (examples not copied, repeated corrections).
 - Next: `git pull` in the main checkout. Clear a `hold` in the ticket's worktree copy, answer what is left, then run `/spkstack:implement-todo` again: it adopts parked tickets. If every ticket of an epic is `done`, say the epic can be marked `done`; do not mark it.
 
-With an epic, and only if the user approved a queue in step 3, append the same report to its Log as a block headed `- <date> implement-todo:`, in a fresh worktree `<root>/tracking` detached at `origin/<base>`: commit `work: W<epic> run report`, push with `git push origin HEAD:<base>` (rebase and retry up to 3 times), and remove the worktree. If the push fails, tell the user and show the error.
+With an epic, and only if the user approved a queue in step 3, append the same report to its Log as a block headed `- <date> implement-todo:`, in a fresh worktree `<root>/tracking` detached at `origin/<base>`: commit `work: W<epic> run report`, push with `git push origin HEAD:<base>` (rebase and retry up to 3 times), and remove the worktree. If the push fails, tell the user and show the error. This push can cancel a run that was still going: if the report gave one as still going, read it again after the push and tell the user the newer sha and its result.

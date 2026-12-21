@@ -35,7 +35,7 @@ None of that: commit nothing and end with `nothing to do W<id>`.
 
 ## Base branch
 
-In `../<repo>-worktrees/base`: read the failed run (`gh run list --branch <base> --limit 1`, then `gh run view <id> --log-failed`), reproduce it locally, fix the cause, and run the checks until green. Commit as `base: <what>`. If the fix is more than a few lines or changes behavior, change nothing and end with `not fixed base: needs a bug ticket`.
+In `../<repo>-worktrees/base`: read each failed run (the ones that make `<base>` red in Push step 7 of `ticket-contract.md`, then `gh run view <databaseId> --log-failed`), reproduce it locally, fix the cause, and run the checks until green. Commit as `base: <what>`. If the fix is more than a few lines or changes behavior, change nothing and end with `not fixed base: needs a bug ticket`.
 
 ## Result
 

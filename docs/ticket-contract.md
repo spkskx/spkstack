@@ -192,7 +192,10 @@ Any skill that pushes a ticket runs these, in the ticket's worktree:
 4. Check the push gate. Any line fails: park, stop.
 5. Commit the ticket file (status `done`, Review, Log) and the epic's ticked line: `work: W<id> done`.
 6. `git push origin HEAD:<base>`. Rejected: back to step 1, at most 3 times, then park.
-7. If the repo has CI: `gh run list --branch <base> --commit <sha> --json status,conclusion`. Record the result in the report. A run still going is not waited on. A red run on the base branch is fixed first by `/spkstack:implement-todo` (a base fix, `fix-ticket.md`).
+7. If the repo has CI: `gh run list --branch <base> --commit <full sha> --json workflowName,status,conclusion`. Each workflow that ran counts on its own.
+   - A `cancelled` run is neither red nor green: a newer push usually stopped it. For that workflow, read the runs of the newest commit on `<base>` that contains the pushed one: `git fetch origin`, `gh run list --branch <base> --workflow <name> --limit 20 --json headSha,status,conclusion` (newest first), and take the first run that is not `cancelled` and whose `headSha` passes `git merge-base --is-ancestor <pushed sha> <headSha>`. The very newest commit may have no run of that workflow, when a path filter skipped it.
+   - Record each workflow's result in the report with the sha it ran on: `CI green on cfabcb8 (own run cancelled), Native green on ebd7bd9`. A run still going is not waited on: record it as still going, with its sha. No run that was not cancelled: record `no result`, never green or red.
+   - `<base>` is red when any workflow's newest run that is not `cancelled` failed: `gh run list --branch <base> --limit 50 --json databaseId,workflowName,headSha,status,conclusion`. Ignore a workflow that was deleted from the repo. A red base branch is fixed first by `/spkstack:implement-todo` (a base fix, `fix-ticket.md`). A cancelled run never starts one.
 8. Remove the worktree: `git worktree remove <path>`.
 
 ## Evidence
