@@ -1,6 +1,6 @@
 Before: a fresh agent followed the skill files of origin/main (cf4f933, 0.27.2) on the fixture in fixture-setup.txt, with arguments W1.
-`gh` was a stub in the fixture, not GitHub. The report below is the agent's own, copied unchanged.
-The agent noticed the newer run on its own, but the skill did not tell it to follow up: the run ended with no CI result for W2.
+`gh` was a stub in the fixture, not GitHub.
+The sections below are copied from the agent's own report. Its Still open, Skipped, Lessons, and Next sections are left out.
 
 ## Report
 
