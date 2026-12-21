@@ -1,6 +1,6 @@
 # No comments
 
-The no-comments rule, defined once. Adapted from pstack's `no-comments` skill and its Comment Sicko agent. `/spkstack:setup` writes the rule block below into a target repo's `CLAUDE.md`. `/spkstack:review` flags every comment outside the keep list in a ticket's commits, and the fix in `fix-ticket.md` deletes them. Change this file first when the rule changes, then update those.
+The no-comments rule, defined once. Adapted from pstack's `no-comments` skill and its Comment Sicko agent. `/spkstack:setup` writes the rule block below into a target repo's `CLAUDE.md`. The build in `build-ticket.md` deletes every comment outside the keep list in a ticket's commits before it says `built`, `/spkstack:review` flags any that are left, and the fix in `fix-ticket.md` deletes them. Change this file first when the rule changes, then update those.
 
 ## Rule block
 
@@ -33,6 +33,18 @@ A comment survives only if it is one of these. When it is unclear whether a comm
 | Lint or formatter pragma whose rule is style-only | `prettier-ignore` on a hand-aligned table, disabling a line-length or naming-style rule | A suppression of a rule that catches bugs |
 
 Surprising behavior in our own code is not a keep. Delete the comment and change the code so the behavior is obvious without it: rename, extract, add a type, or restructure. If that change is out of scope, report the symbol as open work.
+
+## List a ticket's comments
+
+`list-comments.py`, in this folder, prints every comment a range of commits adds or changes, as `file:line: text`, then their count. Doc comments, docstrings, and suppressions are included. Run it from the ticket's worktree, after committing:
+
+```
+python3 <absolute path of this folder>/list-comments.py origin/<base>...HEAD
+```
+
+For one commit, the range is `<sha>^..<sha>`. It reads JS, TS, Go, Rust, and Python, the languages setup has profiles for. Look through each file it prints as `not read` in the diff itself. Without `python3`, read the whole diff for comments, and say so.
+
+It finds comments and does not judge them. It may list a string that looks like a comment: skip that. Give every other line a verdict against the keep list, one by one: a lint check that passes does not settle it. For a doc comment, name what it tells a caller that the name, the parameters, and the types do not. Nothing to name: it is not a keep.
 
 ## Claimed constraints
 
@@ -73,6 +85,7 @@ These stay review-only, for `/spkstack:review`:
 
 ## Who reads this
 
+- `build-ticket.md`: lists the ticket's comments before `built`, and deletes the ones outside the keep list.
 - `/spkstack:setup`: writes the rule block into a target repo's `CLAUDE.md`, and in JS/TS repos the lint check above.
-- `/spkstack:review`: flags comments outside the keep list in a ticket's commits.
+- `/spkstack:review`: lists the same comments, and flags the ones outside the keep list.
 - `fix-ticket.md`: deletes them, and turns a claimed constraint into a type, test, or lint rule when that is cheap.

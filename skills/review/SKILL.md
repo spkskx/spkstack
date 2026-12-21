@@ -62,7 +62,7 @@ Then one row named `Evidence`:
 
 Then one row named `Adjustments`, only when the ticket has any: `met` when every line is ticked with a commit or a reason, else `not met`.
 
-Then one row named `Comments`: `met` when no comment the diff adds or changes falls outside the keep list in `no-comments.md`, else `not met` with each `file:line`. A comment that claims a constraint (`do not remove`, `IMPORTANT`) is named with the constraint it claims.
+Then one row named `Comments`: list every comment the ticket's commits add or change, as `no-comments.md` says in "List a ticket's comments" (for a `done` ticket, each commit's range, leaving out a comment a later commit of the ticket deleted), and judge each one against the keep list. `met` when none falls outside it, else `not met` with the `file:line` of every one that does, not only the first, so one fix clears them all. A comment that claims a constraint (`do not remove`, `IMPORTANT`) is named with the constraint it claims.
 
 Then check scope:
 
