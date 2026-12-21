@@ -1,4 +1,4 @@
-A sample repo at e84d051: one commit edits TS, Python, Go, and Rust files, renames a file whose doc comment is unchanged, and adds a YAML file.
+A sample repo, script at c004a35: one commit edits TS, Python, Go, and Rust files, renames a file whose doc comment is unchanged, and adds a YAML file. Strings that look like comments are listed too, on purpose.
 
 $ git show --format=%s HEAD
 change
@@ -106,6 +106,8 @@ src/a.ts:4: /**
  * Parses a price.
  * New middle line.
  */
+src/a.ts:12: /*not*/
+src/a.ts:14: // not a comment ${url}`;
 src/a.ts:15: // trailing
 src/a.ts:16: // @ts-expect-error reason
 src/a.ts:17: /* jsx note */
@@ -118,14 +120,15 @@ src/b.py:28: # above the docstring
 src/b.py:29: r'''Raw doc.'''
 src/b.py:32: # noqa: E501
 src/c.go:6: // G is new.
+src/c.go:7: // no" + `/* no */` + string('"') }
 src/c.go:9: /* block */
 src/c.go:10: //nolint:gosec
 src/d.rs:4: //! inner
 src/d.rs:5: /// New doc on g.
 src/d.rs:6: #[allow(dead_code)]
-src/d.rs:7: // tail
+src/d.rs:7: // "no" "#; let _ = "// no"; '\'' } // tail
 src/d.rs:8: #[doc = "attr doc"]
 src/d.rs:9: /* block
    two */
-18 comments
+21 comments
 not read: c.yml

@@ -1,0 +1,50 @@
+The script before the fix (2e585c4) on list-comments-cases.txt.
+
+$ python3 docs/list-comments.py HEAD~2..HEAD~1
+src/attributes.rs:1: #![doc = r#"
+src/attributes.rs:15: // want30 inside an attribute
+src/attributes.rs:20: // want31 table
+src/glob.ts:2: // want17 glob
+src/glob.ts:5: /**
+ * want18 Finds files.
+ * Old line, for example `src/*.ts`.
+ */
+src/jsx-text.tsx:3: // want04 after a backtick in JSX text
+src/jsx-text.tsx:4: // this</p>;
+src/jsx-text.tsx:10: // want06 link
+src/lexing.rs:1: /* want32 outer /* inner */
+src/lexing.rs:5: // want33 quote char
+src/lexing.rs:6: // want34 byte quote
+src/lexing.rs:7: // no"#; // want35 raw C string
+src/lexing.rs:8: // want36 label's end
+src/nested.py:12: #']}"}"  # want22 nested f-string
+src/nested.py:16: # want23 nested triple quotes
+src/nested.py:23: # want25 after a string
+src/plain.go:3: // want37 F is new.
+src/plain.go:4: // want38 tail
+src/plain.go:6: /* want39 unit */
+src/plain.go:7: /* want40 block
+Old line */
+src/regex.ts:1: // want07 class
+src/regex.ts:2: // want08 backtick
+src/regex.ts:3: // want09 star
+src/regex.ts:4: // want10 it's a division
+src/regex.ts:5: // want11 regex after a paren
+src/regex.ts:6: /** want12 doc */
+src/template.ts:1: //${h}` : ""}`; // want13 nested
+src/template.ts:2: /* want14 inner */
+src/template.ts:4: // want15 after three levels
+src/template.ts:5: // want16 lone backtick
+30 comments
+
+$ python3 docs/list-comments.py HEAD~1..HEAD
+src/glob.ts:5: /**
+ * want18 Finds files.
+ * New line, for example `src/*.ts`.
+ */
+src/plain.go:7: /* want40 block
+New line */
+2 comments
+
+Of the 40 comments the first commit adds, not shown: 12 (want01, want02, want03, want05, want19, want20, want21, want24, want26, want27, want28, want29)
+Of the 4 the second commit edits, not shown: 2 (want26, want32)

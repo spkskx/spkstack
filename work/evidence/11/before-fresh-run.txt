@@ -1,5 +1,5 @@
 A fresh agent followed origin/main's docs/build-ticket.md (b6cb02a) on the same fixture. Its last line: built W1
-The old doc has no comment step. The new script was run here on its commits.
+The old doc has no comment step. The script at c004a35 was run here on its commits.
 
 $ git log -1 --format="%h %s" 714e3cc
 714e3cc W1: format for a locale

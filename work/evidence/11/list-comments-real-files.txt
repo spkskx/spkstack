@@ -1,0 +1,9 @@
+Whole real files on this machine. For each comment a reference finds, is its line inside something the script lists? Before is 2e585c4, after is c004a35.
+The Python reference and the new script use the same modules, so that row shows agreement, not independence. The Rust row only shows that nothing the old script listed was lost.
+
+| Files and reference | Files | Comment lines | Missed before | Missed after | Listed before | Listed after |
+|---|---|---|---|---|---|---|
+| TS and TSX, TypeScript parser | 1571 | 5454 | 0 | 0 | 5459 | 5646 |
+| Go, Go's own scanner | 582 | 34238 | 0 | 0 | 34240 | 34372 |
+| Rust, the old script (no Rust parser at hand) | 1500 | 91813 | 0 | 0 | 91814 | 92631 |
+| Python, ast and tokenize | 2502 | 129580 | 67 | 0 | 129812 | 129768 |

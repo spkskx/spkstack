@@ -1,4 +1,4 @@
-An earlier fresh run at e84d051, on a fixture that moves functions to a new file. The agent dropped the restating doc comments while moving, so the comment step had nothing to delete.
+An earlier fresh run at e84d051, on a fixture that moves functions to a new file. The agent dropped the restating doc comments while moving, so the comment step had nothing to delete. The script at c004a35 was run here on its commits.
 Its last line: built W1
 
 $ git log -1 --format="%h %s" 497c43c

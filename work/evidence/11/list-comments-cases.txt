@@ -1,0 +1,121 @@
+Cases for docs/list-comments.py. Every real comment holds a wantNN marker. want01, want02, want19, want22, and want26 to want28 are the cases the review reported; the rest are neighbours.
+The first commit adds the files, with "Old line" where MIDDLE stands. The second changes it to "New line" inside want18, want26, want32, and want40.
+
+=== src/attributes.rs
+#![doc = r#"
+want26 crate doc with a "quote" and a ]
+MIDDLE
+"#]
+
+/// want27 after a multi-line attribute
+#[cfg_attr(not(windows), allow(dead_code, reason = "want28"))]
+pub fn a() {}
+
+#[cfg_attr(
+    all(unix, feature = "x]"),
+    doc = "want29 split over lines"
+)]
+#[derive(
+    Debug, // want30 inside an attribute
+    Clone,
+)]
+pub struct B;
+
+#[rustfmt::skip] // want31 table
+pub const C: [u8; 2] = [1, 2];
+
+=== src/glob.ts
+export const all = "src/*.ts";
+export const tree = "src/**/*.ts"; // want17 glob
+app.get("/*", handler);
+
+/**
+ * want18 Finds files.
+ * MIDDLE, for example `src/*.ts`.
+ */
+export function find() {}
+
+=== src/jsx-text.tsx
+export const a = <p>don't</p>; // want03 isn't it
+export const b = <p>a ` b</p>;
+// want04 after a backtick in JSX text
+export const c = <p>see // this</p>;
+export const d = (
+  <p title="it's">
+    it's {n /* want05 count's unit */} o'clock
+  </p>
+);
+export const e = <a href="https://example.com/a">x</a>; // want06 link
+
+=== src/lexing.rs
+/* want32 outer /* inner */
+   MIDDLE
+*/
+pub fn a<'a>(s: &'a str) -> char {
+    let q = '"'; // want33 quote char
+    let b = b'\''; // want34 byte quote
+    let c = cr#"a " // no"#; // want35 raw C string
+    'outer: loop { break 'outer } // want36 label's end
+    '/'
+}
+
+=== src/nested.py
+def one(): """want19 one-line doc"""
+
+
+class Two: "want20 one-line class doc"
+
+
+def three():
+    ("want21 doc in parentheses")
+
+
+def four(d):
+    return f"{d["it's"]} {f"{d['#']}"}"  # want22 nested f-string
+
+
+def five(d, note: "annotation" = "# no"):
+    return f"""{d["""a"""]} # no"""  # want23 nested triple quotes
+
+
+SIX = 6
+"want24 attribute doc"
+SEVEN = """
+# no
+"""  # want25 after a string
+
+=== src/plain.go
+package plain
+
+// want37 F is new.
+func F() string { return "/*" + `"` + string('"') } // want38 tail
+
+const U = "https://example.com" /* want39 unit */
+/* want40 block
+MIDDLE */
+
+=== src/regex.ts
+export const a = /[/*]/; // want07 class
+export const b = s.replace(/`/g, ""); // want08 backtick
+export const c = /src\/*/.test(s); // want09 star
+export const d = x++ / 2; // want10 it's a division
+if (ok) /'/.test(s); // want11 regex after a paren
+/** want12 doc */
+export const e = 1;
+
+=== src/reported.tsx
+export function Row({ n }: { n: string }) {
+  const icon = <Icon name={n} />; // want01 the row icon
+  return (
+    <div>
+      <Icon name={n} /> {/* want02 spacer */}
+    </div>
+  );
+}
+
+=== src/template.ts
+export const a = `${p ? `http://${h}` : ""}`; // want13 nested
+export const b = `${[1].map((n) => `${n /* want14 inner */}`)}`;
+export const c = `it's ${`a ${`b`}`}`;
+// want15 after three levels
+export const d = "`"; // want16 lone backtick

@@ -1,5 +1,5 @@
 A fresh agent followed docs/build-ticket.md at e84d051 on the second fixture. Its last line: built W1
-The list was run again here at each of its commits.
+The script at c004a35 was run here at each of its commits.
 
 $ git log -1 --format="%h %s" 1f3d481
 1f3d481 W1: format for a locale

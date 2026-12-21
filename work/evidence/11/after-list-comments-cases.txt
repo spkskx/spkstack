@@ -1,0 +1,90 @@
+The script after the fix (c004a35) on list-comments-cases.txt, with Python 3.15.
+
+$ python3 docs/list-comments.py HEAD~2..HEAD~1
+src/attributes.rs:1: #![doc = r#"
+want26 crate doc with a "quote" and a ]
+Old line
+"#]
+src/attributes.rs:6: /// want27 after a multi-line attribute
+src/attributes.rs:7: #[cfg_attr(not(windows), allow(dead_code, reason = "want28"))]
+src/attributes.rs:10: #[cfg_attr(
+    all(unix, feature = "x]"),
+    doc = "want29 split over lines"
+)]
+src/attributes.rs:15: // want30 inside an attribute
+src/attributes.rs:20: #[rustfmt::skip]
+src/attributes.rs:20: // want31 table
+src/glob.ts:1: /*.ts"; ... to line 2
+src/glob.ts:2: /**/
+src/glob.ts:2: /*.ts"; // want17 glob ... to line 8
+src/glob.ts:2: // want17 glob
+src/glob.ts:3: /*", handler); ... to line 8
+src/glob.ts:5: /**
+ * want18 Finds files.
+ * Old line, for example `src/*.ts`.
+ */
+src/jsx-text.tsx:1: // want03 isn't it
+src/jsx-text.tsx:3: // want04 after a backtick in JSX text
+src/jsx-text.tsx:4: // this</p>;
+src/jsx-text.tsx:7: /* want05 count's unit */
+src/jsx-text.tsx:10: // want06 link
+src/lexing.rs:1: /* want32 outer /* inner */
+   Old line
+*/
+src/lexing.rs:5: // want33 quote char
+src/lexing.rs:6: // want34 byte quote
+src/lexing.rs:7: // no"#; // want35 raw C string
+src/lexing.rs:8: // want36 label's end
+src/nested.py:1: """want19 one-line doc"""
+src/nested.py:4: "want20 one-line class doc"
+src/nested.py:8: "want21 doc in parentheses"
+src/nested.py:12: # want22 nested f-string
+src/nested.py:16: # want23 nested triple quotes
+src/nested.py:20: "want24 attribute doc"
+src/nested.py:23: # want25 after a string
+src/plain.go:3: // want37 F is new.
+src/plain.go:4: /*" + `"` + string('"') } // want38 tail ... to line 6
+src/plain.go:4: // want38 tail
+src/plain.go:6: /* want39 unit */
+src/plain.go:7: /* want40 block
+Old line */
+src/regex.ts:1: /*]/; // want07 class ... to line 3
+src/regex.ts:1: // want07 class
+src/regex.ts:2: // want08 backtick
+src/regex.ts:3: /*/.test(s); // want09 star ... to line 6
+src/regex.ts:3: // want09 star
+src/regex.ts:4: // want10 it's a division
+src/regex.ts:5: // want11 regex after a paren
+src/regex.ts:6: /** want12 doc */
+src/reported.tsx:2: // want01 the row icon
+src/reported.tsx:5: /* want02 spacer */
+src/template.ts:1: // want13 nested
+src/template.ts:2: /* want14 inner */
+src/template.ts:4: // want15 after three levels
+src/template.ts:5: // want16 lone backtick
+49 comments
+
+$ python3 docs/list-comments.py HEAD~1..HEAD
+src/attributes.rs:1: #![doc = r#"
+want26 crate doc with a "quote" and a ]
+New line
+"#]
+src/glob.ts:2: /*.ts"; // want17 glob ... to line 8
+src/glob.ts:3: /*", handler); ... to line 8
+src/glob.ts:5: /**
+ * want18 Finds files.
+ * New line, for example `src/*.ts`.
+ */
+src/lexing.rs:1: /* want32 outer /* inner */
+   New line
+*/
+src/plain.go:7: /* want40 block
+New line */
+6 comments
+
+Of the 40 comments the first commit adds, not shown: 0 (none)
+Of the 4 the second commit edits, not shown: 0 (none)
+
+With Python 3.9, which cannot parse nested.py, the file is named instead of missed:
+42 comments
+not read: src/nested.py (SyntaxError: f-string: unmatched '[' (<unknown>, line 12))
