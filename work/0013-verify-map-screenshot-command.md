@@ -32,6 +32,12 @@ Level verification: the verify map names a command that saves a screenshot to a 
 - kramacut's Drive section lists the browser pane, while several of its feature rows each explain the headless Chrome flags again.
 
 ## Plan
+- Approach: the contract's Evidence section owns the rule (Drive names a command that writes a `.png`, tried once, else Limits says none works), and the Sizing rule points the scaffold at it. Setup's step 6 runs the trial before writing Drive, or in step 7 when the app needs an install first. The command goes in runnable as written, with a real URL and path.
+- Files: `docs/ticket-contract.md`, `skills/setup/SKILL.md`, `skills/plan-implementation/SKILL.md` (it can also create `work/verify.md`), `work/verify/setup-screenshot-command.md`, `.claude-plugin/plugin.json`, `work/evidence/13/`, this ticket.
+- Copy: `work/verify/implement-todo-verify-map.md` for the feature file.
+- Out of scope: GIFs, kramacut's own map, existing `work/verify.md` files (setup leaves them as they are).
+- Evidence: a fresh agent follows this worktree's `skills/setup/SKILL.md` on a fixture web app with a local bare `origin`. Then run the Drive command exactly as committed, from a new clone, and look at the `.png`.
+- Risks: the build stands in for the user's answers and approval in the fresh run. A command found on this machine may not exist on another.
 
 ## Questions
 
