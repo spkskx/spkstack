@@ -54,7 +54,7 @@ From the repository root, without changing anything:
 2. **Empty**: greenfield as defined in `../../docs/ticket-contract.md` (Sizing rule). Ask once: a minimal TypeScript skeleton (recommended), or the `CLAUDE.md` section only. On skeleton, step 4 follows `profiles/typescript-skeleton.md`.
 3. **Existing tooling**: the formatter, linter, type checker, and test runner already configured, from config files, manifest scripts, and `.github/workflows/`.
 4. **Existing section**: whether `CLAUDE.md` exists and has a line that is exactly `## spkstack`. The section runs from that line to the line before the next line starting with `## `, or to the end of the file.
-5. **Running the app**: the command that starts it (a `dev`, `start`, or `serve` script, a `Makefile` target, `cargo run`, `go run`, a `docker compose` file), its URL or port, and the tools this session has to drive it (browser pane, Chrome, Playwright, a simulator, curl). These fill `work/verify.md`.
+5. **Running the app**: the command that starts it (a `dev`, `start`, or `serve` script, a `Makefile` target, `cargo run`, `go run`, a `docker compose` file), its URL or port, and the tools this session has to drive it (browser pane, Chrome, Playwright, a simulator, curl). For an app with a screen, also what can save a screenshot to a file: a Playwright the repo or the machine already has, an installed Chrome run headless, `xcrun simctl io booted screenshot`. These fill `work/verify.md`.
 6. **Work folder**: whether `work/README.md` and `work/verify.md` exist.
 
 ## 3. The section
@@ -115,6 +115,13 @@ Ask which model and reasoning level runs each kind of work, as `../../docs/model
 
 - No `work/README.md`: write one paragraph saying this folder tracks the repo's work as files, with a link to the ticket contract (`https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md`).
 - No `work/verify.md`: write it in the contract's Evidence format from step 2.5: Run, Drive, and Limits. Builds add a file per feature in `work/verify/`. Write `TODO` for what step 2.5 could not find. An existing one is left as it is.
+- Writing `work/verify.md` for an app with a screen: try the screenshot command before writing Drive.
+  1. Start the app with the Run command.
+  2. Run the command once, saving the `.png` to a temporary folder outside the repo. Open the image: it must show the app, not an error or a blank page. If it does not, try the next tool from step 2.5. Do not install one.
+  3. Stop the app, by the process you started. `git status` is still clean.
+  4. Write in Drive the exact command that worked, runnable as written, and which parts to change (the URL, the output path). When none works, say so under Limits, with what was tried and how each failed.
+
+  If the app cannot start before the approval (its dependencies are not installed), mark the command `not tried yet` in the step 7 plan and try it in step 7, after the install and before the commit.
 
 ## 7. Approve, commit, and push
 
@@ -127,7 +134,7 @@ Ask once and wait. If the user wants changes, apply them, show the plan again, a
 
 On yes:
 
-1. Write the files. Run every command that `### Checks` lists, and the install step first if tooling was added. A red check from the new tooling is expected on an existing codebase: do not fix the codebase in this commit. Note which checks fail.
+1. Write the files. Run every command that `### Checks` lists, and the install step first if tooling was added. A red check from the new tooling is expected on an existing codebase: do not fix the codebase in this commit. Note which checks fail. If the screenshot command was not tried in step 6, try it now and write the result in Drive or Limits. Never commit `not tried yet`.
 2. Commit. `git fetch origin`; if `origin/<base>` moved, `git pull --rebase`. Then `git push origin <base>`. If the push is rejected twice, stop and report the local commit.
 3. If checks are red on an existing codebase, offer to file one `engineering` ticket per failing check in `work/` (for example "Fix existing lint errors", or "Remove comments outside the keep list"), as a second `work:` commit, on a yes.
 
@@ -136,7 +143,7 @@ On yes:
 Tell the user, briefly:
 
 - The pushed commit, and whether every check is green.
-- What the section holds, which tooling was added or proposed and declined, and what `work/verify.md` still has as `TODO`.
+- What the section holds, which tooling was added or proposed and declined, what `work/verify.md` still has as `TODO`, and the screenshot command that worked, or that none did.
 - Any check that fails, with the command that shows it, and any ticket filed for it.
 - The models table.
 - Next: `/spkstack:spkmode` to work in the repo. Re-run `/spkstack:setup` to change the section or the models later.

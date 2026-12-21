@@ -143,7 +143,7 @@ One ticket is one push that can be verified on its own: it adds or changes a che
 
 A repo is greenfield (empty) when it has no commits, or no files besides `README*`, `LICENSE*`, `.gitignore`, `CLAUDE.md`, and `work/`. Skills that need to know whether a repo is empty use this definition.
 
-In a greenfield repo the first ticket is always the scaffold: project skeleton, the lint, typecheck, test, and build commands, a CI workflow that runs them on every push to the base branch, and a first `work/verify.md`. Every later ticket depends on it, so every build has real checks to run. A JS/TS scaffold ticket's Hints tell the build to make those from `/spkstack:setup`'s `profiles/typescript-skeleton.md` and `profiles/typescript.md`, and to add setup's `## spkstack` section to `CLAUDE.md`. The scaffold stays one ticket and one push, with no questions mid-run, so it also works unattended.
+In a greenfield repo the first ticket is always the scaffold: project skeleton, the lint, typecheck, test, and build commands, a CI workflow that runs them on every push to the base branch, and a first `work/verify.md`, whose Drive section, for an app with a screen, names a screenshot command tried once on the skeleton (see Evidence). Every later ticket depends on it, so every build has real checks to run. A JS/TS scaffold ticket's Hints tell the build to make those from `/spkstack:setup`'s `profiles/typescript-skeleton.md` and `profiles/typescript.md`, and to add setup's `## spkstack` section to `CLAUDE.md`. The scaffold stays one ticket and one push, with no questions mid-run, so it also works unattended.
 
 A flow with many states and transitions (payments, sync, retries, concurrent edits, permissions) or an intricate algorithm gets a model ticket before the tickets that build it, as `constraints.md` describes under Verification. Simple code does not.
 
@@ -211,11 +211,14 @@ The verify map is what an agent reads before capturing. `work/verify.md` holds w
 <the command that starts the app, the URL or port, anything it needs (env vars, a seeded database, a device)>
 
 ## Drive
-<the tool that drives it: a CLI, the browser pane, Playwright, the simulator, curl>
+<the tool that drives it: a CLI, Playwright, the simulator, curl, the browser pane>
+<for an app with a screen: the command or tool that writes a `.png` to a given path, tried once, for example `npx playwright screenshot http://localhost:5173 /tmp/shot.png`>
 
 ## Limits
 <what cannot be run here, and why>
 ```
+
+For an app with a screen, Drive always names the command or tool that writes a `.png` to a given path. A browser pane that only shows the page is not enough: evidence is a file. Whoever writes Drive starts the app, runs that command once, and looks at the image before writing it down, runnable as written. When none works, Limits says so, with what was tried and how it failed.
 
 Each feature has its own file, `work/verify/<feature>.md`, named after the feature in short kebab-case, so two builds that touch different features never edit the same file:
 
