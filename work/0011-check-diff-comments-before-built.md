@@ -33,6 +33,12 @@ Level check: a build does not end with `built` while its diff adds or changes a 
 - `docs/build-ticket.md` only says to follow the comment rules, under Limits.
 
 ## Plan
+- Approach: one script, `docs/list-comments.py <range>`, prints every comment that overlaps a line the range adds or changes. It reads the whole file at the range's end, so a changed line inside a block comment or docstring counts, which a grep over the diff misses. The build runs it on `origin/<base>...HEAD`; the review runs the same and gives a verdict per listed comment. Whether a doc comment defines a contract stays a judgment, so `no-comments.md` gets one question to ask of each.
+- Files: `docs/list-comments.py` (new), `docs/no-comments.md`, `docs/build-ticket.md` step 3, `skills/review/SKILL.md` steps 1 and 3, `.claude-plugin/plugin.json` (0.27.5), `work/verify/build-ticket-comment-check.md`, `work/evidence/11/`.
+- Copy: none. The only script here is the oxlint rule, which needs a JS toolchain.
+- Out of scope: the lint rule in `skills/setup/profiles/typescript/no-comments.js`, `docs/fix-ticket.md`, comments the ticket did not touch.
+- Evidence: run the script on a sample repo with all profile languages. Then a fresh agent follows `docs/build-ticket.md` on a fixture ticket that moves exported functions with doc comments, some restating the signature and some defining a contract, and another fresh agent reviews the result. A baseline with origin/main's files on the same fixture shows whether the fixture leaves such a comment without the change.
+- Risks: the script finds comments with regular expressions, not a parser, so it leans to listing too much. It needs `python3`.
 
 ## Questions
 
