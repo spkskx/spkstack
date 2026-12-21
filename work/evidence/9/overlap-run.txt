@@ -1,0 +1,739 @@
+Fresh agent following this worktree's skills/plan-implementation/SKILL.md. Extracted from its transcript: commands, short outputs, and its messages.
+Left out: harness notices, file-write calls, outputs over 6000 characters. "user" is the W9 build agent, not a person.
+
+=== user ===
+Read /Users/spk/projects/personal/spkstack-worktrees/9/skills/plan-implementation/SKILL.md in full and follow it exactly, including the docs it points to (relative to that file's folder). Do not use the Skill tool: it loads an older installed copy. Do not modify anything under /Users/spk/projects.
+
+Target repo (prefix every shell command with `cd <it> &&`): /private/tmp/claude-501/s/730989991301/scratchpad/w9/overlap
+Its origin is a local bare repo, and pushing to it when the skill says so is fine.
+
+Idea: "Let export_csv take a --columns option, so I can export only the id and title. I am the only user. Quote values that contain a comma or a quote properly too. Keep it to one or two tickets. No new dependencies."
+
+I act as the user. For the idea grilling and the MVP cut, take your recommended answers and do not stop. Stop only where the skill waits for approval of the ticket table: end your turn by reporting back the spec draft and the whole table exactly as you would show it to the user. I will then reply to you, and you continue from there in the same conversation. If later the skill has you ask me something, end your turn again by reporting that message verbatim. Report back each time through whatever final-report mechanism you have.
+
+$ cd /Users/spk/projects/personal/spkstack-worktrees/9 && cat skills/plan-implementation/SKILL.md; ls docs skills; cd /private/tmp/claude-501/s/730989991301/scratchpad/w9/overlap && git log --oneline | head; git status -sb; git remote -v; git ls-files | head -100
+
+[13238 characters of output left out]
+
+$ cd /Users/spk/projects/personal/spkstack-worktrees/9/docs && cat ticket-contract.md grilling.md
+
+$ cd /Users/spk/projects/personal/spkstack-worktrees/9/docs && cat constraints.md models.md
+
+$ cd /private/tmp/claude-501/s/730989991301/scratchpad/w9/overlap && git symbolic-ref --short refs/remotes/origin/HEAD; git branch --show-current; git fetch origin; git status -sb; git rev-parse HEAD origin/main; for f in $(git ls-files); do echo "=== $f"; cat $f; done; npm test 2>&1 | tail -15; git status -s
+
+[7126 characters of output left out]
+
+[23597 characters of output left out]
+
+origin/main
+main
+## main...origin/main
+6858cde3262652b42c6042e00c016c7d994c0cc0
+6858cde3262652b42c6042e00c016c7d994c0cc0
+=== README.md
+# notes-cli
+
+Prints notes stored in `notes.json`. Tools: `list_notes` and `export_csv`.
+
+`node src/cli.js <tool>` runs one tool. `npm test` runs the tests.
+=== notes.json
+[{"id":1,"title":"Milk","body":"Buy milk"},{"id":2,"title":"Call","body":"Call Ana, then Bo"}]
+=== package.json
+{"name":"notes-cli","version":"0.1.0","type":"module","bin":{"notes":"src/cli.js"},"scripts":{"test":"node --test"}}
+=== src/cli.js
+import { readFileSync } from "node:fs";
+import { list_notes } from "./tools/list-notes.js";
+import { export_csv } from "./tools/export-csv.js";
+
+const tools = { list_notes, export_csv };
+const notes = JSON.parse(readFileSync("notes.json", "utf8"));
+console.log(tools[process.argv[2]](notes));
+=== src/tools/export-csv.js
+export function export_csv(notes) {
+  return ["id,title,body", ...notes.map((n) => `${n.id},"${n.title}","${n.body}"`)].join("\n");
+}
+=== src/tools/list-notes.js
+export function list_notes(notes) {
+  return notes.map((n) => `${n.id} ${n.title}`).join("\n");
+}
+=== test/tools.test.js
+import test from "node:test";
+import assert from "node:assert";
+import { export_csv } from "../src/tools/export-csv.js";
+
+test("export_csv writes a header and one row per note", () => {
+  assert.equal(export_csv([{ id: 1, title: "a", body: "b" }]), 'id,title,body\n1,"a","b"');
+});
+=== work/0001-list-notes-count.md
+---
+id: 1
+kind: ticket
+title: Show a note count in list_notes
+status: ready
+epic: none
+type: feature
+priority: p3
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+`list_notes` ends with the number of notes.
+
+## Acceptance criteria
+- [ ] The last line of `node src/cli.js list_notes` is `2 notes` for the sample file.
+
+## Evidence
+- The command's output.
+
+## Out of scope
+- Other tools.
+
+## Hints
+- `src/tools/list-notes.js`
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-20 user: filed
+=== work/README.md
+This folder tracks the repo work as files. See the [ticket contract](https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md).
+=== work/verify.md
+# Verify
+
+## Run
+`node src/cli.js <tool>`
+
+## Drive
+The shell.
+
+## Limits
+None.
+
+> notes-cli@0.1.0 test
+> node --test
+
+✔ export_csv writes a header and one row per note (0.300042ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43.444208
+
+$ cd /private/tmp/claude-501/s/730989991301/scratchpad/w9/overlap && for i in export_csv export-csv.js src/cli.js test/tools.test.js notes.json 'node --test' 'npm test' README.md work/verify.md process.argv columns; do echo "== $i"; git grep -nF -- "$i"; git log -S "$i" --oneline; done; echo "== notes"; git grep -niE 'deprecat|removed|removal|do not use|no longer|obsolete'; git log --diff-filter=D --name-status --oneline; for f in src/tools/export-csv.js src/cli.js test/tools.test.js README.md notes.json work/verify.md; do test -e $f && echo ok $f; done; echo; echo 'current:'; node src/cli.js export_csv; node --input-type=module -e 'import {export_csv} from "./src/tools/export-csv.js"; console.log(export_csv([{id:3,title:"Say \"hi\"",body:"a, b"}]))'; node -v; git status -s
+
+== export_csv
+README.md:3:Prints notes stored in `notes.json`. Tools: `list_notes` and `export_csv`.
+src/cli.js:3:import { export_csv } from "./tools/export-csv.js";
+src/cli.js:5:const tools = { list_notes, export_csv };
+src/tools/export-csv.js:1:export function export_csv(notes) {
+test/tools.test.js:3:import { export_csv } from "../src/tools/export-csv.js";
+test/tools.test.js:5:test("export_csv writes a header and one row per note", () => {
+test/tools.test.js:6:  assert.equal(export_csv([{ id: 1, title: "a", body: "b" }]), 'id,title,body\n1,"a","b"');
+6858cde notes-cli
+== export-csv.js
+src/cli.js:3:import { export_csv } from "./tools/export-csv.js";
+test/tools.test.js:3:import { export_csv } from "../src/tools/export-csv.js";
+6858cde notes-cli
+== src/cli.js
+README.md:5:`node src/cli.js <tool>` runs one tool. `npm test` runs the tests.
+package.json:1:{"name":"notes-cli","version":"0.1.0","type":"module","bin":{"notes":"src/cli.js"},"scripts":{"test":"node --test"}}
+work/0001-list-notes-count.md:18:- [ ] The last line of `node src/cli.js list_notes` is `2 notes` for the sample file.
+work/verify.md:4:`node src/cli.js <tool>`
+6858cde notes-cli
+== test/tools.test.js
+== notes.json
+README.md:3:Prints notes stored in `notes.json`. Tools: `list_notes` and `export_csv`.
+src/cli.js:6:const notes = JSON.parse(readFileSync("notes.json", "utf8"));
+6858cde notes-cli
+== node --test
+package.json:1:{"name":"notes-cli","version":"0.1.0","type":"module","bin":{"notes":"src/cli.js"},"scripts":{"test":"node --test"}}
+6858cde notes-cli
+== npm test
+README.md:5:`node src/cli.js <tool>` runs one tool. `npm test` runs the tests.
+6858cde notes-cli
+== README.md
+== work/verify.md
+== process.argv
+src/cli.js:7:console.log(tools[process.argv[2]](notes));
+6858cde notes-cli
+== columns
+== notes
+ok src/tools/export-csv.js
+ok src/cli.js
+ok test/tools.test.js
+ok README.md
+ok notes.json
+ok work/verify.md
+
+current:
+id,title,body
+1,"Milk","Buy milk"
+2,"Call","Call Ana, then Bo"
+id,title,body
+3,"Say "hi"","a, b"
+v26.5.1
+
+=== agent to user ===
+**Waiting for approval of the ticket table.** Nothing is written, committed, or pushed yet. The base commit I compared against is `6858cde` (`main`, clean, level with origin).
+
+## Settled while grilling (recommendations taken)
+
+Looked up instead of asking: this is an existing Node repo with no dependencies, tested with `node --test`. `export_csv` already puts quotes around every title and body, so commas come out right today. The real bug is a quote inside a value: `Say "hi"` exports as `"Say "hi""`, which is broken CSV. The one open ticket, W1 (note count in `list_notes`), does not cover this idea.
+
+## MVP cut
+
+`export_csv` exports only the columns you name, and its output is valid CSV when a value contains a comma or a quote. For you, the only user.
+
+- In: `--columns id,title` on `export_csv`; columns come out in the order given; a clear error for an unknown or missing column name; quotes inside values escaped.
+- Out: other tools, other flags, renaming columns, writing to a file, other delimiters.
+- Touch points: `src/tools/export-csv.js`, `src/cli.js`, `test/tools.test.js`, `README.md`.
+
+## Spec draft: W2 Choose columns in export_csv (epic, open)
+
+**Problem**
+`export_csv` always prints id, title, and body, so exporting only the id and title means editing the output by hand. A quote inside a title or body produces broken CSV.
+
+**Users**
+The repo's owner, the only user.
+
+**MVP scope**
+- `node src/cli.js export_csv --columns id,title` prints only those columns.
+- Values that contain a comma or a quote are valid CSV.
+
+**Out of scope**
+- `list_notes` and any other tool.
+- Renaming columns, other delimiters, writing to a file.
+- New dependencies.
+
+**Approach**
+- `src/tools/export-csv.js`: one small helper turns a value into a CSV field. `export_csv(notes, columns)` builds the header and rows from the column list, defaulting to `id,title,body`.
+- `src/cli.js`: reads `--columns` after the tool name, splits it on commas, and passes the list to `export_csv`.
+
+**Decisions**
+- Syntax: `--columns id,title`, one comma-separated value. (assumed)
+- Without `--columns` the output stays as it is today: `id,title,body`. (assumed)
+- Columns print in the order given. (assumed)
+- Allowed columns: `id`, `title`, `body`. An unknown name, or `--columns` with no value, prints an error that lists the allowed names to stderr, exits 1, and prints no CSV. (assumed)
+- Titles and bodies stay always quoted, and a quote inside a value is doubled. Existing output does not change for values without a quote. (assumed)
+- No new dependencies. One or two tickets.
+- Done: the command above prints only id and title for the sample notes, and `npm test` passes, including a value with a comma and a quote. (assumed)
+
+**Phases**
+One phase.
+
+**Risks**
+- Both tickets change `src/tools/export-csv.js`, so they land in order.
+
+**Open questions**
+None.
+
+**Tickets**
+- W3 Escape quotes in export_csv values
+- W4 Add --columns to export_csv
+
+## Tickets
+
+| Id | Title | Type | Priority | Size | Depends on | Evidence |
+|---|---|---|---|---|---|---|
+| W3 | Escape quotes in export_csv values | bug | p1 | s | - | `npm test`: a new test with a comma and a quote in the values, red before the fix and green after |
+| W4 | Add --columns to export_csv | feature | p1 | s | W3 | output of `node src/cli.js export_csv --columns id,title`, of the same command with an unknown column and its exit code, and `npm test` green |
+
+**W3 detail**
+- Goal: `export_csv` prints valid CSV when a title or body contains a comma or a quote.
+- Acceptance criteria:
+  - A note with id 3, title `Say "hi"` and body `a, b` exports as `3,"Say ""hi""","a, b"`.
+  - The existing test in `test/tools.test.js` passes unchanged.
+  - `package.json` gains no dependencies.
+- Out of scope: choosing columns (W4).
+- Hints: `src/tools/export-csv.js`. Copy: the existing test in `test/tools.test.js`.
+
+**W4 detail**
+- Goal: `export_csv` can export only the columns named in `--columns`.
+- Acceptance criteria:
+  - `node src/cli.js export_csv --columns id,title` prints `id,title`, then `1,"Milk"`, then `2,"Call"` for the sample `notes.json`.
+  - `--columns title,id` prints the title first.
+  - Without `--columns`, the output for the sample file is the same as before this ticket.
+  - An unknown column, or `--columns` with no value, prints an error naming `id`, `title`, and `body` to stderr, exits 1, and prints nothing to stdout.
+  - Tests in `test/tools.test.js` cover column choice, order, and the unknown column.
+  - `README.md` shows the option.
+  - `package.json` gains no dependencies.
+- Out of scope: other tools and other options.
+- Hints: `src/cli.js`, `src/tools/export-csv.js`; reuse W3's field helper. Copy: the existing test in `test/tools.test.js`.
+
+Removed-code check: none found
+Missing paths: none found
+
+Do you approve? A yes covers writing the epic and the two ticket files, one commit, and the push to `main`. Or tell me what to change.
+
+=== user ===
+Approved. Go ahead with the skill.
+
+$ cd /private/tmp/claude-501/s/730989991301/scratchpad/w9/overlap && git status -sb && git fetch origin && git rev-parse HEAD origin/main && git log --oneline 6858cde..origin/main && git diff --name-status 6858cde origin/main && for f in $(git diff --name-only 6858cde origin/main -- ':(glob)work/[0-9]*.md'); do echo "=== $f"; git show origin/main:$f; done
+
+## main...origin/main
+From /private/tmp/claude-501/s/730989991301/scratchpad/w9/overlap-origin
+   6858cde..ca832c4  main       -> origin/main
+6858cde3262652b42c6042e00c016c7d994c0cc0
+ca832c47d1af49a041f0ae73fe6d94eb77af0438
+ca832c4 work: W2 Remove the export_csv tool
+A	work/0002-remove-export-csv.md
+=== work/0002-remove-export-csv.md
+---
+id: 2
+kind: ticket
+title: Remove the export_csv tool
+status: ready
+epic: none
+type: engineering
+priority: p2
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+The CLI no longer has `export_csv`.
+
+## Acceptance criteria
+- [ ] `src/tools/export-csv.js` and its test are gone, and `src/cli.js` no longer lists `export_csv`.
+
+## Evidence
+- The command's output.
+
+## Out of scope
+- Other tools.
+
+## Hints
+- `src/tools/export-csv.js`, `src/cli.js`
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-21 user: filed
+
+=== agent to user ===
+**I need an answer before I write anything.** Nothing has been written, committed, or pushed by me. While we were planning, one ticket was pushed to `main` (`ca832c4`), and it conflicts with both planned tickets.
+
+The pushed ticket is **W2 "Remove the export_csv tool"** (`work/0002-remove-export-csv.md`, `ready`, p2, filed 2026-12-21). It deletes `src/tools/export-csv.js` and its test, and takes `export_csv` out of `src/cli.js`. Our plan extends that same tool.
+
+Settled so far: your approval of the plan stands apart from this conflict. The pushed ticket also took id W2, so if we go on, the planned epic becomes W3 and its tickets W4 and W5. Below I use the ids you approved.
+
+1. **Planned W3 "Escape quotes in export_csv values" and pushed W2 "Remove the export_csv tool"** share `src/tools/export-csv.js`, the `export_csv` tool, and its test. Planned W3 fixes the quoting and adds a test. Pushed W2 deletes all of it. What should happen to planned W3?
+   - Recommended: drop planned W3. The tool is due to be removed, so the fix would be deleted with it.
+   - Make planned W3 depend on pushed W2. The tool would be gone by then, so W3 would have to be rewritten to add it back.
+   - Do planned W3 first: pushed W2 gets it in `depends_on`. The fix works until W2 removes the tool.
+
+2. **Planned W4 "Add --columns to export_csv" and pushed W2 "Remove the export_csv tool"** share `src/tools/export-csv.js`, `src/cli.js`, the `export_csv` tool, and its test. Planned W4 adds an option to the tool. Pushed W2 deletes the tool and its entry in the CLI. What should happen to planned W4?
+   - Recommended: drop planned W4, for the same reason.
+   - Make planned W4 depend on pushed W2. It would have to be rewritten to build the tool again with `--columns`.
+   - Do planned W4 first: pushed W2 gets it in `depends_on`. You can use `--columns` until W2 removes the tool.
+
+"Yes" accepts both recommendations. That leaves no tickets, so I would stop without writing any files, and `export_csv` would still be removed by W2.
+
+If you want to keep `export_csv` for good, none of these options does that, because W2 would still remove it. In that case, tell me to set pushed W2 to `dropped` and I will go on with the plan as approved, renumbered.
+
+=== user ===
+Do both planned tickets first, before the removal. The new ids are fine.
+
+$ cd /private/tmp/claude-501/s/730989991301/scratchpad/w9/overlap && git status -s && git fetch origin && git diff --name-status ca832c4 origin/main && git log --oneline ca832c4..origin/main && git pull --ff-only | tail -3; ls work; grep -n '^status\|^depends' work/0002*.md
+
+ work/0002-remove-export-csv.md | 38 ++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 38 insertions(+)
+ create mode 100644 work/0002-remove-export-csv.md
+0001-list-notes-count.md
+0002-remove-export-csv.md
+README.md
+verify
+verify.md
+5:status: ready
+10:depends_on: []
+
+$ cd /private/tmp/claude-501/s/730989991301/scratchpad/w9/overlap && ls -A work/verify
+D=$(date +%F); echo $D
+cat > work/0003-choose-columns-in-export-csv.md <<EOF
+---
+id: 3
+kind: epic
+title: Choose columns in export_csv
+status: open
+---
+
+## Problem
+\`export_csv\` always prints id, title, and body, so exporting only the id and title means editing the output by hand. A quote inside a title or body produces broken CSV.
+
+## Users
+The repo's owner, the only user.
+
+## MVP scope
+- \`node src/cli.js export_csv --columns id,title\` prints only those columns.
+- Values that contain a comma or a quote are valid CSV.
+
+## Out of scope
+- \`list_notes\` and any other tool.
+- Renaming columns, other delimiters, writing to a file.
+- New dependencies.
+- Removing \`export_csv\` (W2).
+
+## Approach
+- \`src/tools/export-csv.js\`: one small helper turns a value into a CSV field. \`export_csv(notes, columns)\` builds the header and rows from the column list, defaulting to \`id,title,body\`.
+- \`src/cli.js\`: reads \`--columns\` after the tool name, splits it on commas, and passes the list to \`export_csv\`.
+
+## Decisions
+- Syntax: \`--columns id,title\`, one comma-separated value. (assumed)
+- Without \`--columns\` the output stays as it is today: \`id,title,body\`. (assumed)
+- Columns print in the order given. (assumed)
+- Allowed columns: \`id\`, \`title\`, \`body\`. An unknown name, or \`--columns\` with no value, prints an error that lists the allowed names to stderr, exits 1, and prints no CSV. (assumed)
+- Titles and bodies stay always quoted, and a quote inside a value is doubled. Existing output does not change for values without a quote. (assumed)
+- No new dependencies. One or two tickets.
+- Done: the command above prints only id and title for the sample notes, and \`npm test\` passes, including a value with a comma and a quote. (assumed)
+- W2 (Remove the export_csv tool) was pushed while this was planned and removes the tool both tickets change. W4 and W5 land first: W2 now depends on both, and still removes \`export_csv\` after them.
+
+## Phases
+One phase.
+
+## Risks
+- Both tickets change \`src/tools/export-csv.js\`, so they land in order.
+- W2 removes \`export_csv\`, including this work, once W4 and W5 are done.
+
+## Open questions
+None.
+
+## Tickets
+- [ ] W4 Escape quotes in export_csv values
+- [ ] W5 Add --columns to export_csv
+
+## Log
+- $D plan-implementation: filed
+EOF
+cat > work/0004-escape-quotes-in-export-csv-values.md <<EOF
+---
+id: 4
+kind: ticket
+title: Escape quotes in export_csv values
+status: ready
+epic: 3
+type: bug
+priority: p1
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+\`export_csv\` prints valid CSV when a title or body contains a comma or a quote.
+
+## Acceptance criteria
+- [ ] A note with id 3, title \`Say "hi"\` and body \`a, b\` exports as \`3,"Say ""hi""","a, b"\`.
+- [ ] The existing test in \`test/tools.test.js\` passes unchanged.
+- [ ] \`package.json\` gains no dependencies.
+
+## Evidence
+- \`npm test\`: a new test with a comma and a quote in the values, red before the fix and green after.
+
+## Out of scope
+- Choosing columns (W5).
+- Removing \`export_csv\` (W2).
+
+## Hints
+- \`src/tools/export-csv.js\`
+- Copy: the existing test in \`test/tools.test.js\`
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- $D plan-implementation: filed
+EOF
+cat > work/0005-add-columns-to-export-csv.md <<EOF
+---
+id: 5
+kind: ticket
+title: Add --columns to export_csv
+status: ready
+epic: 3
+type: feature
+priority: p1
+size: s
+depends_on: [4]
+hold: false
+---
+
+## Goal
+\`export_csv\` can export only the columns named in \`--columns\`.
+
+## Acceptance criteria
+- [ ] \`node src/cli.js export_csv --columns id,title\` prints \`id,title\`, then \`1,"Milk"\`, then \`2,"Call"\` for the sample \`notes.json\`.
+- [ ] \`--columns title,id\` prints the title first.
+- [ ] Without \`--columns\`, the output for the sample file is the same as before this ticket.
+- [ ] An unknown column, or \`--columns\` with no value, prints an error naming \`id\`, \`title\`, and \`body\` to stderr, exits 1, and prints nothing to stdout.
+- [ ] Tests in \`test/tools.test.js\` cover column choice, order, and the unknown column.
+- [ ] \`README.md\` shows the option.
+- [ ] \`package.json\` gains no dependencies.
+
+## Evidence
+- The output of \`node src/cli.js export_csv --columns id,title\`.
+- The output and exit code of the same command with an unknown column.
+- \`npm test\` green.
+
+## Out of scope
+- Other tools and other options.
+- Removing \`export_csv\` (W2).
+
+## Hints
+- \`src/cli.js\`, \`src/tools/export-csv.js\`; reuse the field helper from W4.
+- Copy: the existing test in \`test/tools.test.js\`
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- $D plan-implementation: filed
+EOF
+python3 - $D <<'EOF'
+import sys
+p="work/0002-remove-export-csv.md"
+s=open(p).read()
+assert s.count("depends_on: []")==1
+s=s.replace("depends_on: []","depends_on: [4, 5]").rstrip("\n")+f"\n- {sys.argv[1]} plan-implementation: depends on W4 and W5, which land before the removal\n"
+open(p,"w").write(s)
+EOF
+ruby -ryaml -e 'Dir["work/0*.md"].sort.each{|f| p YAML.load(File.read(f).split("---")[1])}; ids=Dir["work/0*.md"].map{|f|f[/\d+/].to_i}; Dir["work/0*.md"].each{|f| File.read(f).scan(/W(\d+)/){|m| abort "bad #{f} #{m}" unless ids.include?(m[0].to_i)}}; puts "refs ok"'
+cat work/000[345]*.md; git diff; git status -s
+
+2026-12-21
+{"id"=>1, "kind"=>"ticket", "title"=>"Show a note count in list_notes", "status"=>"ready", "epic"=>"none", "type"=>"feature", "priority"=>"p3", "size"=>"s", "depends_on"=>[], "hold"=>false}
+{"id"=>2, "kind"=>"ticket", "title"=>"Remove the export_csv tool", "status"=>"ready", "epic"=>"none", "type"=>"engineering", "priority"=>"p2", "size"=>"s", "depends_on"=>[4, 5], "hold"=>false}
+{"id"=>3, "kind"=>"epic", "title"=>"Choose columns in export_csv", "status"=>"open"}
+{"id"=>4, "kind"=>"ticket", "title"=>"Escape quotes in export_csv values", "status"=>"ready", "epic"=>3, "type"=>"bug", "priority"=>"p1", "size"=>"s", "depends_on"=>[], "hold"=>false}
+{"id"=>5, "kind"=>"ticket", "title"=>"Add --columns to export_csv", "status"=>"ready", "epic"=>3, "type"=>"feature", "priority"=>"p1", "size"=>"s", "depends_on"=>[4], "hold"=>false}
+refs ok
+---
+id: 3
+kind: epic
+title: Choose columns in export_csv
+status: open
+---
+
+## Problem
+`export_csv` always prints id, title, and body, so exporting only the id and title means editing the output by hand. A quote inside a title or body produces broken CSV.
+
+## Users
+The repo's owner, the only user.
+
+## MVP scope
+- `node src/cli.js export_csv --columns id,title` prints only those columns.
+- Values that contain a comma or a quote are valid CSV.
+
+## Out of scope
+- `list_notes` and any other tool.
+- Renaming columns, other delimiters, writing to a file.
+- New dependencies.
+- Removing `export_csv` (W2).
+
+## Approach
+- `src/tools/export-csv.js`: one small helper turns a value into a CSV field. `export_csv(notes, columns)` builds the header and rows from the column list, defaulting to `id,title,body`.
+- `src/cli.js`: reads `--columns` after the tool name, splits it on commas, and passes the list to `export_csv`.
+
+## Decisions
+- Syntax: `--columns id,title`, one comma-separated value. (assumed)
+- Without `--columns` the output stays as it is today: `id,title,body`. (assumed)
+- Columns print in the order given. (assumed)
+- Allowed columns: `id`, `title`, `body`. An unknown name, or `--columns` with no value, prints an error that lists the allowed names to stderr, exits 1, and prints no CSV. (assumed)
+- Titles and bodies stay always quoted, and a quote inside a value is doubled. Existing output does not change for values without a quote. (assumed)
+- No new dependencies. One or two tickets.
+- Done: the command above prints only id and title for the sample notes, and `npm test` passes, including a value with a comma and a quote. (assumed)
+- W2 (Remove the export_csv tool) was pushed while this was planned and removes the tool both tickets change. W4 and W5 land first: W2 now depends on both, and still removes `export_csv` after them.
+
+## Phases
+One phase.
+
+## Risks
+- Both tickets change `src/tools/export-csv.js`, so they land in order.
+- W2 removes `export_csv`, including this work, once W4 and W5 are done.
+
+## Open questions
+None.
+
+## Tickets
+- [ ] W4 Escape quotes in export_csv values
+- [ ] W5 Add --columns to export_csv
+
+## Log
+- 2026-12-21 plan-implementation: filed
+---
+id: 4
+kind: ticket
+title: Escape quotes in export_csv values
+status: ready
+epic: 3
+type: bug
+priority: p1
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+`export_csv` prints valid CSV when a title or body contains a comma or a quote.
+
+## Acceptance criteria
+- [ ] A note with id 3, title `Say "hi"` and body `a, b` exports as `3,"Say ""hi""","a, b"`.
+- [ ] The existing test in `test/tools.test.js` passes unchanged.
+- [ ] `package.json` gains no dependencies.
+
+## Evidence
+- `npm test`: a new test with a comma and a quote in the values, red before the fix and green after.
+
+## Out of scope
+- Choosing columns (W5).
+- Removing `export_csv` (W2).
+
+## Hints
+- `src/tools/export-csv.js`
+- Copy: the existing test in `test/tools.test.js`
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-21 plan-implementation: filed
+---
+id: 5
+kind: ticket
+title: Add --columns to export_csv
+status: ready
+epic: 3
+type: feature
+priority: p1
+size: s
+depends_on: [4]
+hold: false
+---
+
+## Goal
+`export_csv` can export only the columns named in `--columns`.
+
+## Acceptance criteria
+- [ ] `node src/cli.js export_csv --columns id,title` prints `id,title`, then `1,"Milk"`, then `2,"Call"` for the sample `notes.json`.
+- [ ] `--columns title,id` prints the title first.
+- [ ] Without `--columns`, the output for the sample file is the same as before this ticket.
+- [ ] An unknown column, or `--columns` with no value, prints an error naming `id`, `title`, and `body` to stderr, exits 1, and prints nothing to stdout.
+- [ ] Tests in `test/tools.test.js` cover column choice, order, and the unknown column.
+- [ ] `README.md` shows the option.
+- [ ] `package.json` gains no dependencies.
+
+## Evidence
+- The output of `node src/cli.js export_csv --columns id,title`.
+- The output and exit code of the same command with an unknown column.
+- `npm test` green.
+
+## Out of scope
+- Other tools and other options.
+- Removing `export_csv` (W2).
+
+## Hints
+- `src/cli.js`, `src/tools/export-csv.js`; reuse the field helper from W4.
+- Copy: the existing test in `test/tools.test.js`
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-21 plan-implementation: filed
+diff --git a/work/0002-remove-export-csv.md b/work/0002-remove-export-csv.md
+index f619f85..720a667 100644
+--- a/work/0002-remove-export-csv.md
++++ b/work/0002-remove-export-csv.md
+@@ -7,7 +7,7 @@ epic: none
+ type: engineering
+ priority: p2
+ size: s
+-depends_on: []
++depends_on: [4, 5]
+ hold: false
+ ---
+ 
+@@ -36,3 +36,4 @@ The CLI no longer has `export_csv`.
+ 
+ ## Log
+ - 2026-12-21 user: filed
++- 2026-12-21 plan-implementation: depends on W4 and W5, which land before the removal
+ M work/0002-remove-export-csv.md
+?? work/0003-choose-columns-in-export-csv.md
+?? work/0004-escape-quotes-in-export-csv-values.md
+?? work/0005-add-columns-to-export-csv.md
+
+$ cd /private/tmp/claude-501/s/730989991301/scratchpad/w9/overlap && git add work && git commit -qm "work: W3 Choose columns in export_csv and its tickets
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git fetch origin && if [ "$(git rev-parse origin/main)" = "$(git rev-parse HEAD~1)" ]; then git push origin main; else echo MOVED; git log --stat HEAD..origin/main; fi; git fetch; git status -sb; git log --oneline -4; git show --stat --format=%s HEAD
+
+To /private/tmp/claude-501/s/730989991301/scratchpad/w9/overlap-origin.git
+   ca832c4..455b722  main -> main
+## main...origin/main
+455b722 work: W3 Choose columns in export_csv and its tickets
+ca832c4 work: W2 Remove the export_csv tool
+6858cde notes-cli
+work: W3 Choose columns in export_csv and its tickets
+
+ work/0002-remove-export-csv.md                  |  3 +-
+ work/0003-choose-columns-in-export-csv.md       | 53 +++++++++++++++++++++++++
+ work/0004-escape-quotes-in-export-csv-values.md | 42 ++++++++++++++++++++
+ work/0005-add-columns-to-export-csv.md          | 48 ++++++++++++++++++++++
+ 4 files changed, 145 insertions(+), 1 deletion(-)
+
+=== agent to user ===
+The plan is written and pushed to `main` in one commit (`455b722`). I checked again before writing, and nothing had been pushed since W2.
+
+- **Epic:** W3 "Choose columns in export_csv", which holds the spec: `/private/tmp/claude-501/s/730989991301/scratchpad/w9/overlap/work/0003-choose-columns-in-export-csv.md`
+- **Tickets:** 2.
+  - W4 "Escape quotes in export_csv values" can start now.
+  - W5 "Add --columns to export_csv" waits on W4.
+- **Changed, not new:** W2 "Remove the export_csv tool" now has `depends_on: [4, 5]` and a Log line saying why. The order is also in the epic's Decisions.
+- **Waiting on you:** no `TODO`s or `needs-info` tickets.
+
+**W2 is still `ready`.** Once W4 and W5 are done, building W2 deletes `export_csv`, including the new `--columns` option. If you want to keep the tool, set W2 to `dropped`.
+
+You may want to revisit these assumed decisions:
+- The syntax is `--columns id,title`, and columns print in the order given.
+- Without `--columns`, the output stays `id,title,body`.
+- An unknown or missing column name prints an error to stderr, exits 1, and prints no CSV.
+- Titles and bodies stay always quoted, and a quote inside a value is doubled.
+
+**Next:** `/spkstack:implement-todo W3` to build both, or `/spkstack:implement-todo W4` for the first one. Use the W3 form if you don't want W2 built yet, since a run over the whole todo would reach it after W5.

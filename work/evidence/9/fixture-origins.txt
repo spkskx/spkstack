@@ -1,0 +1,57 @@
+== overlap: origin/main
+455b722 2026-12-21 12:20:21 +0700 work: W3 Choose columns in export_csv and its tickets
+
+M	work/0002-remove-export-csv.md
+A	work/0003-choose-columns-in-export-csv.md
+A	work/0004-escape-quotes-in-export-csv-values.md
+A	work/0005-add-columns-to-export-csv.md
+ca832c4 2026-12-21 12:18:10 +0700 work: W2 Remove the export_csv tool
+
+A	work/0002-remove-export-csv.md
+6858cde 2026-12-21 12:17:18 +0700 notes-cli
+
+A	work/0001-list-notes-count.md
+A	work/README.md
+A	work/verify.md
+== clear: origin/main
+67eb2fd 2026-12-21 12:18:11 +0700 work: W2 Add a license file
+
+A	work/0002-add-license.md
+231611f 2026-12-21 12:17:19 +0700 notes-cli
+
+A	work/0001-list-notes-count.md
+A	work/README.md
+A	work/verify.md
+== changed: origin/main
+8eaecbc 2026-12-21 12:20:25 +0700 work: W2 Choose columns in export_csv and its tickets
+
+A	work/0002-choose-columns-in-export-csv.md
+A	work/0003-escape-quotes-in-export-csv-values.md
+A	work/0004-add-columns-to-export-csv.md
+697a7cd 2026-12-21 12:20:02 +0700 work: W1 reword
+
+M	work/0001-list-notes-count.md
+231611f 2026-12-21 12:17:19 +0700 notes-cli
+
+A	work/0001-list-notes-count.md
+A	work/README.md
+A	work/verify.md
+== overlap: the pushed ticket after the answer
+diff --git a/work/0002-remove-export-csv.md b/work/0002-remove-export-csv.md
+index f619f85..720a667 100644
+--- a/work/0002-remove-export-csv.md
++++ b/work/0002-remove-export-csv.md
+@@ -7,7 +7,7 @@ epic: none
+ type: engineering
+ priority: p2
+ size: s
+-depends_on: []
++depends_on: [4, 5]
+ hold: false
+ ---
+ 
+@@ -36,3 +36,4 @@ The CLI no longer has `export_csv`.
+ 
+ ## Log
+ - 2026-12-21 user: filed
++- 2026-12-21 plan-implementation: depends on W4 and W5, which land before the removal

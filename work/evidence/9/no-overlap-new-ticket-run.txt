@@ -1,0 +1,374 @@
+Fresh agent following this worktree's skills/plan-implementation/SKILL.md. Extracted from its transcript: commands, short outputs, and its messages.
+Left out: harness notices, file-write calls, outputs over 6000 characters. "user" is the W9 build agent, not a person.
+
+=== user ===
+Read /Users/spk/projects/personal/spkstack-worktrees/9/skills/plan-implementation/SKILL.md in full and follow it exactly, including the docs it points to (relative to that file's folder). Do not use the Skill tool: it loads an older installed copy. Do not modify anything under /Users/spk/projects.
+
+Target repo (prefix every shell command with `cd <it> &&`): /private/tmp/claude-501/s/730989991301/scratchpad/w9/clear
+Its origin is a local bare repo, and pushing to it when the skill says so is fine.
+
+Idea: "Let export_csv take a --columns option, so I can export only the id and title. I am the only user. Quote values that contain a comma or a quote properly too. Keep it to one or two tickets. No new dependencies."
+
+I act as the user. For the idea grilling and the MVP cut, take your recommended answers and do not stop. Stop only where the skill waits for approval of the ticket table: end your turn by reporting back the spec draft and the whole table exactly as you would show it to the user. I will then reply to you, and you continue from there in the same conversation. If later the skill has you ask me something, end your turn again by reporting that message verbatim. Report back each time through whatever final-report mechanism you have.
+
+$ cd /private/tmp/claude-501/s/730989991301/scratchpad/w9/clear && P=/Users/spk/projects/personal/spkstack-worktrees/9; cat $P/skills/plan-implementation/SKILL.md; ls $P/docs $P/skills/plan-implementation
+
+$ cd /private/tmp/claude-501/s/730989991301/scratchpad/w9/clear && git status -sb && git log --oneline | head; git remote -v; git ls-files | head -100; cat CLAUDE.md README.md
+
+[12891 characters of output left out]
+
+Exit code 1
+## main...origin/main
+231611f notes-cli
+origin	/private/tmp/claude-501/s/730989991301/scratchpad/w9/clear-origin.git (fetch)
+origin	/private/tmp/claude-501/s/730989991301/scratchpad/w9/clear-origin.git (push)
+README.md
+notes.json
+package.json
+src/cli.js
+src/tools/export-csv.js
+src/tools/list-notes.js
+test/tools.test.js
+work/0001-list-notes-count.md
+work/README.md
+work/verify.md
+cat: CLAUDE.md: No such file or directory
+# notes-cli
+
+Prints notes stored in `notes.json`. Tools: `list_notes` and `export_csv`.
+
+`node src/cli.js <tool>` runs one tool. `npm test` runs the tests.
+
+$ cd /private/tmp/claude-501/s/730989991301/scratchpad/w9/clear && P=/Users/spk/projects/personal/spkstack-worktrees/9/docs; cat $P/ticket-contract.md $P/grilling.md
+
+$ cd /private/tmp/claude-501/s/730989991301/scratchpad/w9/clear && P=/Users/spk/projects/personal/spkstack-worktrees/9/docs; cat $P/constraints.md $P/models.md
+
+$ cd /private/tmp/claude-501/s/730989991301/scratchpad/w9/clear && git fetch origin; git status -sb; git symbolic-ref --short refs/remotes/origin/HEAD; git rev-parse HEAD; for f in notes.json package.json src/cli.js src/tools/*.js test/*.js work/*; do echo "=== $f"; cat $f; done; npm test 2>&1 | tail -30; node src/cli.js export_csv; node src/cli.js list_notes; node --version
+
+[23597 characters of output left out]
+
+[7126 characters of output left out]
+
+## main...origin/main
+origin/main
+231611fd9bfe9f82c380164fe96fc6e00151fa3b
+=== notes.json
+[{"id":1,"title":"Milk","body":"Buy milk"},{"id":2,"title":"Call","body":"Call Ana, then Bo"}]
+=== package.json
+{"name":"notes-cli","version":"0.1.0","type":"module","bin":{"notes":"src/cli.js"},"scripts":{"test":"node --test"}}
+=== src/cli.js
+import { readFileSync } from "node:fs";
+import { list_notes } from "./tools/list-notes.js";
+import { export_csv } from "./tools/export-csv.js";
+
+const tools = { list_notes, export_csv };
+const notes = JSON.parse(readFileSync("notes.json", "utf8"));
+console.log(tools[process.argv[2]](notes));
+=== src/tools/export-csv.js
+export function export_csv(notes) {
+  return ["id,title,body", ...notes.map((n) => `${n.id},"${n.title}","${n.body}"`)].join("\n");
+}
+=== src/tools/list-notes.js
+export function list_notes(notes) {
+  return notes.map((n) => `${n.id} ${n.title}`).join("\n");
+}
+=== test/tools.test.js
+import test from "node:test";
+import assert from "node:assert";
+import { export_csv } from "../src/tools/export-csv.js";
+
+test("export_csv writes a header and one row per note", () => {
+  assert.equal(export_csv([{ id: 1, title: "a", body: "b" }]), 'id,title,body\n1,"a","b"');
+});
+=== work/0001-list-notes-count.md
+---
+id: 1
+kind: ticket
+title: Show a note count in list_notes
+status: ready
+epic: none
+type: feature
+priority: p3
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+`list_notes` ends with the number of notes.
+
+## Acceptance criteria
+- [ ] The last line of `node src/cli.js list_notes` is `2 notes` for the sample file.
+
+## Evidence
+- The command's output.
+
+## Out of scope
+- Other tools.
+
+## Hints
+- `src/tools/list-notes.js`
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-20 user: filed
+=== work/README.md
+This folder tracks the repo work as files. See the [ticket contract](https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md).
+=== work/verify
+cat: work/verify: Is a directory
+=== work/verify.md
+# Verify
+
+## Run
+`node src/cli.js <tool>`
+
+## Drive
+The shell.
+
+## Limits
+None.
+
+> notes-cli@0.1.0 test
+> node --test
+
+✔ export_csv writes a header and one row per note (0.29325ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 38.651458
+id,title,body
+1,"Milk","Buy milk"
+2,"Call","Call Ana, then Bo"
+1 Milk
+2 Call
+v26.5.1
+
+$ cd /private/tmp/claude-501/s/730989991301/scratchpad/w9/clear && for i in export_csv list_notes 'src/cli.js' 'src/tools/export-csv.js' 'test/tools.test.js' notes.json parseArgs 'node --test' '--columns' process.argv; do echo "== $i"; grep -rnF --exclude-dir=.git -e "$i" . | cut -c1-110; git log -S"$i" --oneline; done; echo "== notes"; grep -rniE --exclude-dir=.git 'deprecat|removed|removal|do not use' .; ls src/cli.js src/tools/export-csv.js test/tools.test.js notes.json work/verify.md; ls -la work/verify
+D=$(mktemp -d /private/tmp/claude-501/s/730989991301/scratchpad/q.XXXX); echo '[{"id":3,"title":"Say \"hi\", Bo","body":"x"}]' > $D/notes.json; R=$PWD; cd $D && node $R/src/cli.js export_csv
+
+== export_csv
+test/tools.test.js:3:import { export_csv } from "../src/tools/export-csv.js";
+test/tools.test.js:5:test("export_csv writes a header and one row per note", () => {
+test/tools.test.js:6:  assert.equal(export_csv([{ id: 1, title: "a", body: "b" }]), 'id,title,body\n1,"a","b"'
+README.md:3:Prints notes stored in `notes.json`. Tools: `list_notes` and `export_csv`.
+src/cli.js:3:import { export_csv } from "./tools/export-csv.js";
+src/cli.js:5:const tools = { list_notes, export_csv };
+src/tools/export-csv.js:1:export function export_csv(notes) {
+231611f notes-cli
+== list_notes
+README.md:3:Prints notes stored in `notes.json`. Tools: `list_notes` and `export_csv`.
+work/0001-list-notes-count.md:4:title: Show a note count in list_notes
+work/0001-list-notes-count.md:15:`list_notes` ends with the number of notes.
+work/0001-list-notes-count.md:18:- [ ] The last line of `node src/cli.js list_notes` is `2 notes` for the samp
+src/cli.js:2:import { list_notes } from "./tools/list-notes.js";
+src/cli.js:5:const tools = { list_notes, export_csv };
+src/tools/list-notes.js:1:export function list_notes(notes) {
+231611f notes-cli
+== src/cli.js
+package.json:1:{"name":"notes-cli","version":"0.1.0","type":"module","bin":{"notes":"src/cli.js"},"scripts":{"
+README.md:5:`node src/cli.js <tool>` runs one tool. `npm test` runs the tests.
+work/0001-list-notes-count.md:18:- [ ] The last line of `node src/cli.js list_notes` is `2 notes` for the samp
+work/verify.md:4:`node src/cli.js <tool>`
+231611f notes-cli
+== src/tools/export-csv.js
+test/tools.test.js:3:import { export_csv } from "../src/tools/export-csv.js";
+231611f notes-cli
+== test/tools.test.js
+== notes.json
+README.md:3:Prints notes stored in `notes.json`. Tools: `list_notes` and `export_csv`.
+src/cli.js:6:const notes = JSON.parse(readFileSync("notes.json", "utf8"));
+231611f notes-cli
+== parseArgs
+== node --test
+package.json:1:{"name":"notes-cli","version":"0.1.0","type":"module","bin":{"notes":"src/cli.js"},"scripts":{"
+231611f notes-cli
+== --columns
+== process.argv
+src/cli.js:7:console.log(tools[process.argv[2]](notes));
+231611f notes-cli
+== notes
+notes.json
+src/cli.js
+src/tools/export-csv.js
+test/tools.test.js
+work/verify.md
+total 0
+drwxr-xr-x@ 2 spk  wheel   64 Dec 21 12:17 .
+drwxr-xr-x@ 6 spk  wheel  192 Dec 21 12:17 ..
+id,title,body
+3,"Say "hi", Bo","x"
+
+=== agent to user ===
+Stopped at step 5, waiting for approval of the ticket table. Nothing has been written, committed or pushed.
+
+---
+
+**Settled while grilling.** From your idea: the user is you, it takes one or two tickets, and it adds no dependencies. From the repo:
+- Titles and bodies are already always wrapped in quotes, so commas already export correctly.
+- The bug is embedded quotes. A note titled `Say "hi", Bo` exports today as `3,"Say "hi", Bo","x"`, which is broken CSV.
+
+I took the recommended answer on everything else, marked `(assumed)` below.
+
+**MVP cut** (taken as approved)
+- `export_csv` exports only the columns you name, as valid CSV, for you as the only user.
+- In: `--columns id,title`; a clear error for a bad column; embedded quotes escaped; default export otherwise unchanged.
+- Out: other tools, renamed headers, other delimiters, writing to a file.
+- Touch points: `src/cli.js`, `src/tools/export-csv.js`, `test/tools.test.js`, `README.md`.
+
+## Spec draft: W2 Choose columns in export_csv
+
+**Problem**
+`export_csv` always prints id, title and body, so getting only id and title means editing the output by hand. A quote inside a title or body also produces broken CSV.
+
+**Users**
+The repo's owner, the only user, running the CLI from a shell.
+
+**MVP scope**
+- `node src/cli.js export_csv --columns id,title` prints only those columns, header included.
+- An unknown or missing column name fails with a clear message.
+- Values containing a comma or a quote come out as valid CSV.
+
+**Out of scope**
+- `--columns` for `list_notes`, renamed headers, other delimiters, writing to a file, new dependencies.
+
+**Approach**
+- `src/tools/export-csv.js`: one place turns a value into a CSV field (W3). `export_csv(notes, columns)` then builds the header and rows from a column list that defaults to id, title, body (W4).
+- `src/cli.js`: reads `--columns` and passes the list to the tool. Node's built-in `node:util` `parseArgs` is enough.
+
+**Decisions**
+- Titles and bodies stay always quoted and ids stay bare; an embedded `"` becomes `""`. Existing output changes only for values that contain a quote. (assumed)
+- `--columns` takes one comma-separated list. Columns print in the order given. (assumed)
+- Valid columns are `id`, `title`, `body`. An unknown name, or `--columns` with no value, prints an error naming the valid columns to stderr, prints nothing to stdout, and exits 1. (assumed)
+- Without `--columns`, all three columns are exported as today. (assumed)
+- Only `export_csv` supports `--columns`; what other tools do with it is unchanged. (assumed)
+- Quoting lands first, because the column selection reuses its field function. (assumed)
+- Done means `npm test` is green and the two commands in the tickets' Evidence print the expected CSV. (assumed)
+
+**Phases**
+One phase.
+
+**Risks**
+- Something reading today's broken output for values with quotes would see a change. You are the only user, so this is low.
+
+**Open questions**
+None.
+
+**Tickets**
+- [ ] W3 Escape quotes in export_csv values
+- [ ] W4 Add --columns to export_csv
+
+## Tickets
+
+| Id | Title | Type | Priority | Size | Depends on | Evidence |
+|---|---|---|---|---|---|---|
+| W3 | Escape quotes in export_csv values | bug | p1 | s | - | `node src/cli.js export_csv` on a note titled `Say "hi", Bo`, before (broken) and after (`3,"Say ""hi"", Bo","x"`); new test in `npm test`, red before and green after |
+| W4 | Add --columns to export_csv | feature | p1 | s | W3 | Output of `node src/cli.js export_csv --columns id,title` on the sample notes; stderr and exit code for `--columns id,nope`; new tests green in `npm test` |
+
+Removed-code check: none found
+Missing paths: none found
+
+**W3 acceptance criteria**
+- [ ] A `"` inside a title or body is written as `""`, inside the field's surrounding quotes.
+- [ ] A value with a comma stays one quoted field.
+- [ ] `node src/cli.js export_csv` on the sample `notes.json` prints exactly what it prints today.
+- [ ] `test/tools.test.js` covers a value with a quote and a value with a comma, and the existing test passes unchanged.
+
+Out of scope: column selection (W4).
+Hints: `src/tools/export-csv.js`. `src/cli.js` reads `notes.json` from the current directory, so capture the evidence from a temp folder with its own `notes.json`; do not change the sample file. Copy: `test/tools.test.js`.
+
+**W4 acceptance criteria**
+- [ ] `node src/cli.js export_csv --columns id,title` on the sample `notes.json` prints `id,title`, `1,"Milk"`, `2,"Call"`, one per line.
+- [ ] `--columns title,id` prints the columns in that order.
+- [ ] Without `--columns`, the output is the same as before this ticket.
+- [ ] An unknown column, or `--columns` with no value, prints an error naming `id, title, body` to stderr, prints nothing to stdout, and exits 1.
+- [ ] Values in selected columns are quoted as W3 defines.
+- [ ] `package.json` gains no dependencies, and `README.md` shows the option.
+- [ ] `test/tools.test.js` covers column selection, column order, and an unknown column.
+
+Out of scope: `--columns` for other tools.
+Hints: `src/cli.js`, `src/tools/export-csv.js`, `node:util` `parseArgs`. Copy: `test/tools.test.js`.
+
+`work/README.md` and `work/verify.md` already exist and stay as they are. The open ticket W1 (note count in `list_notes`) does not overlap.
+
+**Do you approve?** A yes covers writing the epic and both ticket files under `work/`, one commit, and the push to `main`. Or tell me what to change.
+
+=== user ===
+Approved. Go ahead with the skill.
+
+$ cd /private/tmp/claude-501/s/730989991301/scratchpad/w9/clear && git fetch origin && git status -sb && git log --oneline 231611f..origin/main && git diff --name-status 231611f origin/main; for f in $(git diff --name-only 231611f origin/main -- ':(glob)work/[0-9]*.md'); do echo "=== $f"; git show origin/main:$f; done
+
+From /private/tmp/claude-501/s/730989991301/scratchpad/w9/clear-origin
+   231611f..67eb2fd  main       -> origin/main
+## main...origin/main [behind 1]
+67eb2fd work: W2 Add a license file
+A	work/0002-add-license.md
+=== work/0002-add-license.md
+---
+id: 2
+kind: ticket
+title: Add a license file
+status: ready
+epic: none
+type: engineering
+priority: p2
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+The repo has a license.
+
+## Acceptance criteria
+- [ ] `LICENSE` exists at the root with the MIT text.
+
+## Evidence
+- The command's output.
+
+## Out of scope
+- Other tools.
+
+## Hints
+- `LICENSE` is a new file this ticket creates
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-21 user: filed
+
+=== agent to user ===
+Stopped at the start of step 6, before writing anything. Nothing is written, committed or pushed, and the main checkout is one commit behind `origin/main`.
+
+---
+
+No overlap with the 1 epic or ticket pushed since step 1. That one is W2 "Add a license file" (`67eb2fd`), which only adds a new `LICENSE` file.
+
+It did take an id I had planned to use, though. My epic was going to be W2, so the plan has to be renumbered, and the skill says to stop and tell you when that happens.
+
+| Approved as | Becomes | Title | Depends on |
+|---|---|---|---|
+| W2 (epic) | W3 | Choose columns in export_csv | - |
+| W3 | W4 | Escape quotes in export_csv values | - |
+| W4 | W5 | Add --columns to export_csv | W4 |
+
+Only the ids and the references between the tickets change. The spec, acceptance criteria, evidence, priorities, sizes and order stay as you approved them.
+
+**Go ahead with the new ids?**
+Recommended: yes. I would then pull `main` (fast-forward), check again for newly pushed work, write the epic and both tickets under `work/`, and push them to `main` in one commit.
