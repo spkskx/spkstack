@@ -1,0 +1,96 @@
+$ git log --stat --format="%h %p %s" main
+324aa01 6615692 work: W2 done
+
+ work/0002-count-command.md | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+6615692 c46f752 work: W2 review
+
+ work/0002-count-command.md | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+c46f752 575f29f work: W2 built
+
+ work/0002-count-command.md          |  7 +++++++
+ work/evidence/0002/after-count.txt  |  2 ++
+ work/evidence/0002/before-count.txt |  2 ++
+ work/evidence/0002/npm-test.txt     | 17 +++++++++++++++++
+ work/verify/count.md                |  7 +++++++
+ 5 files changed, 35 insertions(+)
+575f29f 8927eff W2: add the count command
+
+ commands/count.js  |  1 +
+ test/count.test.js | 15 +++++++++++++++
+ 2 files changed, 16 insertions(+)
+8927eff 385a5fc work: W1 done
+
+ work/0001-slug-command.md | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+385a5fc fd0c2d5 work: W1 review
+
+ work/0001-slug-command.md | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+fd0c2d5 d231bcf W1: record plan, evidence, and verify steps
+
+ work/0001-slug-command.md          |  7 +++++++
+ work/evidence/0001/after-slug.txt  |  2 ++
+ work/evidence/0001/before-slug.txt |  2 ++
+ work/evidence/0001/npm-test.txt    | 17 +++++++++++++++++
+ work/verify/slug.md                |  7 +++++++
+ 5 files changed, 35 insertions(+)
+d231bcf e98a9ef W1: add the slug command
+
+ commands/slug.js  |  1 +
+ test/slug.test.js | 11 +++++++++++
+ 2 files changed, 12 insertions(+)
+e98a9ef  Start textkit
+
+ CLAUDE.md                  |  7 +++++++
+ README.md                  |  3 +++
+ cli.js                     |  3 +++
+ commands/greet.js          |  1 +
+ package.json               |  1 +
+ test/greet.test.js         |  7 +++++++
+ work/0001-slug-command.md  | 40 ++++++++++++++++++++++++++++++++++++++++
+ work/0002-count-command.md | 40 ++++++++++++++++++++++++++++++++++++++++
+ work/README.md             |  3 +++
+ work/verify.md             | 15 +++++++++++++++
+ 10 files changed, 120 insertions(+)
+
+$ git ls-tree -r --name-only main work/verify work/verify.md
+work/verify.md
+work/verify/count.md
+work/verify/slug.md
+
+$ git show main:work/verify.md
+# Verify
+
+## Run
+`node cli.js <command> <args>`. No install needed.
+
+## Drive
+The shell.
+
+## Features
+| Feature | How to reach it | What to capture |
+|---|---|---|
+| Greet | `node cli.js greet Ada` | the printed greeting |
+
+## Limits
+None.
+
+$ git show main:work/verify/slug.md
+# Slug
+
+## How to reach it
+`node cli.js slug "Hello Big World"`
+
+## What to capture
+the printed slug, `hello-big-world`
+
+$ git show main:work/verify/count.md
+# Count
+
+## How to reach it
+`node cli.js count "one two three"`
+
+## What to capture
+the printed number of words
