@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up a repo for deterministic AI development. Writes a spkstack section into the repo's CLAUDE.md (no comments, no tautological tests), asks which model and reasoning level runs each kind of work, proposes the language's formatter and strictest linter with CI, starts the work/ folder and its verify map, and lands it all as one commit pushed to main after one approval. Use when the user says set up this repo, setup spkstack, add spkstack rules, pick models for the work, add my taste rules to CLAUDE.md, or wants strict lint and format checks in a new or existing repo.
+description: Set up a repo for deterministic AI development. Writes a spkstack section into the repo's CLAUDE.md (no comments, no tautological tests, how agents work with the user), asks which model and reasoning level runs each kind of work, proposes the language's formatter and strictest linter with CI, starts the work/ folder and its verify map, and lands it all as one commit pushed to main after one approval. Use when the user says set up this repo, setup spkstack, add spkstack rules, pick models for the work, add my taste rules to CLAUDE.md, or wants strict lint and format checks in a new or existing repo.
 argument-hint: "(no arguments)"
 compatibility: Requires git. Run from the root of the main checkout of a git repository with an origin remote.
 ---
@@ -13,8 +13,9 @@ The rules it writes are defined once, relative to this skill's base directory:
 
 - `../../docs/no-comments.md`
 - `../../docs/tautological-tests.md`
+- `../../docs/working-together.md`
 
-Read both at the start of a run and take each file's `## Rule block` as written. Step 5 follows `../../docs/models.md`.
+Read all three at the start of a run and take each file's `## Rule block` as written. Step 5 follows `../../docs/models.md`.
 
 ## Hard limits
 
@@ -75,6 +76,8 @@ Written by `/spkstack:setup`. Re-run it to change this section.
 <rule block from ../../docs/no-comments.md>
 
 <rule block from ../../docs/tautological-tests.md>
+
+<rule block from ../../docs/working-together.md>
 
 ### Checks
 
