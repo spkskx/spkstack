@@ -174,13 +174,26 @@ A ticket can be built unless any of these is true:
 A ticket's code reaches `origin/<base>` only when all of these hold for the head of its worktree, after the rebase:
 
 - The repo's checks pass locally: the `### Checks` line in the `## spkstack` section of `CLAUDE.md`, or else what CI runs. A repo with no checks yet passes this line only for its scaffold ticket.
-- `/spkstack:review W<id> --unattended`, run by an agent that did not write the code, ended with `review: pass`. A rebase keeps that result, unless conflicts outside `work/` were resolved: that needs a new review.
+- `/spkstack:review W<id> --unattended`, run by an agent that did not write the code, ended with `review: pass`, or ended with `0 blocking` after fix round 2 or later and the user said yes to pushing with its rare findings (see Blocking and rare findings). A rebase keeps that result and that yes, unless conflicts outside `work/` were resolved: that needs a new review.
 - Every Evidence item is captured in `work/evidence/<id>/` or named in the Log with its output, or the Log says why it cannot be (see Evidence).
 - No unticked Adjustment.
 - `hold: false`.
 - In a repo that bumps a version on every change (its `CLAUDE.md`, `CONTRIBUTING.md`, or `README.md` says so), the version is above the version on `origin/<base>`.
 
 A gate that fails sets `status: parked` in the worktree copy with a Log line naming every failed line, and pushes nothing.
+
+### Blocking and rare findings
+
+`review` marks each `not met` or `unclear` row as one of these:
+
+- **blocking**: the criterion is not met in normal use, or something behaves worse than on `origin/<base>`, for any input. Data loss, security, and privacy findings always block, however rare the input. So do the Comments and Adjustments rows, and a row with one blocking finding among rare ones. When it cannot be told which one a finding is, it blocks.
+- **rare**: the criterion is met in normal use, `origin/<base>` is no better, and only an unusual input or state, named in the row, breaks it. The Evidence row is rare only when all it lacks is a rare finding of another row.
+
+Up to and including the review after fix round 1, the mark changes nothing: every such row needs a fix. From the review after fix round 2 on, a review with `0 blocking` no longer needs one by itself: `/spkstack:implement-todo` asks the user whether to push and file the rare findings as a ticket.
+
+- The yes covers the findings of that review, on the head it reviewed. A later commit that touches anything outside `work/`, except the version bump, ends it: the new head needs a new review, and a new yes if rare findings are left.
+- It is written under the table in the ticket's Review: `Rare findings: pushed on the user's yes, <date>.` The other lines of the gate still apply.
+- The rare findings become one ticket, in the same push (Push step 5): the ticket format above, `type: bug`, `priority: p3`, `status: ready`, `epic: none`, one acceptance criterion per finding with the input that shows it, Evidence with each input before and after the fix, and Hints naming the ticket it came from.
 
 ## Push steps
 
@@ -190,7 +203,7 @@ Any skill that pushes a ticket runs these, in the ticket's worktree:
 2. Version rule: set the version one step above `origin/<base>`'s, if it is not already above, in a `W<id>: bump version` commit.
 3. If the rebase brought new commits, or step 2 changed a file: run the checks. Red: park, stop.
 4. Check the push gate. Any line fails: park, stop.
-5. Commit the ticket file (status `done`, Review, Log) and the epic's ticked line: `work: W<id> done`.
+5. Commit the ticket file (status `done`, Review, Log) and the epic's ticked line: `work: W<id> done`. On a yes to rare findings, the same commit adds their ticket with the next free id, and the Review's `Rare findings:` line ends with `Filed as W<new id>.` Back here after a rejected push: if `origin/<base>` now has a file with that id, give the filed ticket the next free one, in its file name, its `id`, and the Review.
 6. `git push origin HEAD:<base>`. Rejected: back to step 1, at most 3 times, then park.
 7. If the repo has CI: `gh run list --branch <base> --commit <full sha> --json workflowName,status,conclusion`. Each workflow that ran counts on its own.
    - A `cancelled` run is neither red nor green: a newer push usually stopped it. For that workflow, read the runs of the newest commit on `<base>` that contains the pushed one: `git fetch origin`, `gh run list --branch <base> --workflow <name> --limit 20 --json headSha,status,conclusion` (newest first), and take the first run that is not `cancelled` and whose `headSha` passes `git merge-base --is-ancestor <pushed sha> <headSha>`. The very newest commit may have no run of that workflow, when a path filter skipped it.
@@ -283,7 +296,7 @@ needs-info W<id>
 skipped: <reason on one line>
 ```
 
-The caller then runs `review` on a `built` ticket and the Push steps on a pass, pushes the commit of a `needs-info` ticket (it touches only `work/`, so no gate), and keeps the worktree of a `parked` one.
+The caller then runs `review` on a `built` ticket and the Push steps on a pass (or on the user's yes to rare findings), pushes the commit of a `needs-info` ticket (it touches only `work/`, so no gate), and keeps the worktree of a `parked` one.
 
 ### review (`W<id> --unattended`)
 
@@ -291,10 +304,10 @@ Needs a ticket. Reviews the commits in the current worktree that are not on `ori
 
 ```
 review: pass
-review: fail <n> not met
+review: fail <n> not met (<b> blocking, <r> rare)
 ```
 
-`review: pass` means every acceptance criterion, and the Evidence, Comments, and Adjustments rows, is `met`. `<n>` counts `not met` and `unclear` rows. If a prerequisite fails (no ticket, no acceptance criteria, no commits to review), report the error and do not emit `review: pass`.
+`review: pass` means every acceptance criterion, and every other row (Evidence, Comments, Adjustments, and any the review added), is `met`. `<n>` counts `not met` and `unclear` rows, `<b>` and `<r>` those marked blocking and rare (see Push gate), so `<n>` is their sum. If a prerequisite fails (no ticket, no acceptance criteria, no commits to review), report the error and do not emit `review: pass`.
 
 ### Fix (`fix-ticket.md`, on a ticket or on the base)
 
@@ -310,4 +323,4 @@ For the base, the lines read `fixed base`, `nothing to do base`, `not fixed base
 
 - `fixed`: there was work (red checks, a failed review, unticked adjustments, a rebase conflict, a version not above the base) and all of it is committed in the worktree. The caller reviews again and pushes.
 - `nothing to do`: none of that holds. Nothing was committed.
-- `not fixed`: anything is left, even after partial fixes. The reason names what is left, including each review criterion not met and each adjustment not made.
+- `not fixed`: anything is left, even after partial fixes. The reason names what is left, including each review criterion not met and each adjustment not made. A rare finding the user said yes to pushing with is not left work.

@@ -19,7 +19,7 @@ Arguments (may be empty): $ARGUMENTS
 - Build only the tickets in the approved queue, plus tickets the user says yes to filing mid-run (step 4.7).
 - Push only through the contract's Push steps, when the push gate passes. Never force-push. No branches, issues, or pull requests.
 - Never set `hold: false`, and never set an epic `done`.
-- Do not edit tickets or epics, except: the user's answers to questions (step 5), adjustments and `hold` from chat (step 4.7), the Review section and status lines the Push steps write, and the run report (step 6).
+- Do not edit tickets or epics, except: the user's answers to questions (step 5), adjustments and `hold` from chat (step 4.7), the Review section and status lines the Push steps write, the ticket a yes to rare findings files (step 4.5), and the run report (step 6).
 - One writing subagent at a time, build or fix. Each works in its ticket's own worktree.
 - After preflight, never change the main checkout's working tree: no checkout, pull, or file edit there. The user may be running the app in it. Only `git fetch origin` and `git worktree` commands run from it.
 - The main session never edits code itself. Code changes come only from build and fix subagents.
@@ -45,7 +45,7 @@ Also read:
    - Nothing: every ticket under `work/` that is not `done` or `dropped`, open epics first in their Tickets order, then tickets with no epic by priority and id. Add every parked ticket.
 2. Sort each ticket into one group:
    - **Done**: `done` or `dropped`.
-   - **Adopt**: parked in a worktree. It joins the open set as is and needs a fix.
+   - **Adopt**: parked in a worktree. It joins the open set as is and needs a fix, unless its latest Review still counts and step 4.4 asks about it or the user already said yes. Its fix round count is the highest `fix round <n>` in its Log, else 0.
    - **Runs**: eligible under the contract's Eligibility section.
    - **Asks**: `needs-info`. Grilled in step 5, then it joins Runs.
    - **Waits**: `ready` or `needs-info`, and every unmet dependency is a ticket in this queue. It joins Runs once those are pushed.
@@ -68,7 +68,7 @@ Then say what approval covers:
 
 - Each ticket that runs or waits gets a worktree `../<repo>-worktrees/<id>` from `origin/<base>`. A subagent builds it there, commits, and captures its evidence.
 - A fresh agent reviews each build. When the push gate passes (checks green after rebase, review pass, evidence captured, no unticked adjustment, no `hold`), it is pushed to `<base>` and its worktree removed.
-- A gate that fails gets a fix subagent in the same worktree, then a new review. No cap on rounds. `hold` stops the push, not the fixes.
+- A gate that fails gets a fix subagent in the same worktree, then a new review. Rounds go on until the review passes. After fix round 2, when a review leaves only rare findings, you are asked once whether to push and file them as a ticket. A finding in normal use, worse behavior than on `<base>`, or a data loss, security, or privacy finding is always fixed first. `hold` stops the push, not the fixes.
 - A red base branch is fixed in `../<repo>-worktrees/base` before any build, and again if CI goes red after a push.
 - Questions are asked here while the run goes on. Answers are written into the ticket and pushed as a `work:` commit.
 - At most 3 tickets are built and not yet pushed at once.
@@ -80,7 +80,7 @@ Ask once and wait. If the user drops tickets, remove them (and any that wait onl
 
 ## 4. The loop
 
-Keep this state in the main session: Runs, Waits, tickets with questions out, and the open set: tickets built and not yet pushed, each with its worktree, head commit, review result for that head, fix round count, and whether it is stuck. Also the base branch's CI state.
+Keep this state in the main session: Runs, Waits, tickets with questions out, tickets whose rare findings the user was asked about, with the answer, and the open set: tickets built and not yet pushed, each with its worktree, head commit, review result for that head, fix round count, and whether it is stuck. Also the base branch's CI state.
 
 Start the questions of every ticket in Asks (step 5) right away. Start subagents in the background where the harness allows, so the loop goes on while they work. Otherwise run each to completion between loop turns. Every subagent prompt says: work in `<path>`, prefix every shell command with `cd <path> &&`, use absolute paths under it, never touch the main checkout at `<main checkout path>`, and the user's approval in this run is the approval the run requires.
 
@@ -98,18 +98,23 @@ Start the questions of every ticket in Asks (step 5) right away. Start subagents
    - `skipped: <reason>`: remove the worktree (`git worktree remove --force <path>`). If the reason is about the environment, stop building and keep going with the open set.
    - No result line: commits in the worktree beyond `origin/<base>` mean the open set, with `parked: no result line`. None: remove it and record `unclear`.
 3. **Review.** For each ticket in the open set with no review result for its head, no fix running on it, and no review subagent running: start one on the reviewing row, that did not write the code: in `<path>`, run `/spkstack:review W<id> --unattended` with the Skill tool, and reply with the table and the last line. Review does not write, so it may run while a build or fix runs in another worktree. Record the result against the head it ran on, and write the table into the ticket's Review section with a `work: W<id> review` commit when no subagent is writing in that worktree. If the head moved while it ran, discard the result.
-4. **Fix.** A ticket needs a fix when its review failed, it was parked by its build or a Push step (red checks, missing evidence, rebase conflict, rejected push), or it has an unticked adjustment. `hold` alone is not a fix: it waits for the user.
-   - Add one to the round count, report the round and the triggers, and start a subagent on the implementing row: read `<absolute path of ../../docs/fix-ticket.md>` and follow it for `W<id>` in `<path>`, then reply with only its last line.
+4. **Fix.** A ticket needs a fix when its review failed (except on rare findings, below), it was parked by its build or a Push step (red checks, missing evidence, rebase conflict, rejected push), or it has an unticked adjustment. `hold` alone is not a fix: it waits for the user.
+   - **Rare findings.** Its review ended with `0 blocking`, its round count is 2 or more, and nothing else above holds: do not start a fix, stuck or not. Ask the user once whether to push it and file the rare findings as one ticket. Give each finding with its input, what happens, and what `<base>` does. The question holds up only this ticket: go on with the loop, and do not repeat it. The contract's Push gate, "Blocking and rare findings", says what is blocking and what the yes covers.
+     - Yes: write the `Rare findings:` line in its Review, commit `work: W<id> review`, and push it (step 4.5).
+     - No: it needs a fix. Rounds go on until the review passes, without asking about this ticket again, unless the user brings it up.
+     - Its head changes before the push, outside `work/` and the version: the question or the yes is void. Say so, and go by the new review.
+   - Add one to the round count, report the round and the triggers, and start a subagent on the implementing row: read `<absolute path of ../../docs/fix-ticket.md>` and follow it for `W<id>` in `<path>`, fix round `<n>`, then reply with only its last line.
    - `fixed W<id>`: clear its review result. Review runs again on the new head.
    - `nothing to do W<id>` while a trigger still holds: treat it as `not fixed W<id>: <the trigger>`.
    - `not fixed W<id>: <reason>`: report it and mark the ticket stuck: no new fix until its head changes or the user adds an adjustment.
    - The base: create or reuse `<root>/base` detached at `origin/<base>`, and start the same subagent for the base. On `fixed base`, push it from that worktree (fetch, rebase, run the checks, `git push origin HEAD:<base>`) and remove the worktree. On `not fixed base`, stop building, offer to file a `bug` ticket, and report it.
-5. **Push.** For each ticket in the open set with `review: pass` on its head, no fix running, and no subagent writing in its worktree: run the contract's Push steps in its worktree from the main session (git and the repo's checks only; a step that would need a code change parks it for a fix).
+5. **Push.** For each ticket in the open set with `review: pass` on its head, or the user's yes to that review's rare findings, no fix running, and no subagent writing in its worktree: run the contract's Push steps in its worktree from the main session (git and the repo's checks only; a step that would need a code change parks it for a fix).
    - Pushed: remove it from the open set, report it, and move every ticket in Waits whose dependencies are now all `done` into Runs, in order. If the repo has CI, read each workflow's result for the pushed commit on later turns, as Push step 7 says: when its run was `cancelled`, the result is the newer commit's. Red means a base fix. A cancelled run does not.
+   - Pushed on a yes: the rare findings' ticket went out in the same push (Push step 5). Name it in the status line and the report. It does not join this run's queue unless the user asks.
    - Parked by a Push step: it needs a fix, unless the only failed line is `hold`, which waits for the user.
-6. **End.** The run is over when no subagent is running, no questions are out, no chat question is waiting, no build can start (Runs is empty, building has stopped, or the open set holds 3), and every ticket left in the open set is stuck or on hold.
+6. **End.** The run is over when no subagent is running, no questions are out (the rare findings one included), no chat question is waiting, no build can start (Runs is empty, building has stopped, or the open set holds 3), and every ticket left in the open set is stuck or on hold.
 7. **Chat.** Read each message as it arrives, without stopping the loop. Sort it, and ask in one line when it is unclear:
-   - An answer to questions that are out: step 5.
+   - An answer to questions that are out: step 5. An answer about rare findings: step 4.4.
    - `hold W<id>` or `unhold W<id>`: for a ticket in the open set, set `hold` in its worktree copy and commit `work: W<id> hold` (or `unhold`). For one not yet built, set it on the base branch in a `work:` commit pushed from a fresh worktree `<root>/tracking`. A ticket already pushed cannot be held: say so.
    - A change for a ticket in the open set: append it to the ticket's Adjustments in its worktree, as `- [ ] <date>: ` and the user's words unchanged, and commit `work: W<id> adjustment`. The ticket now needs a fix. For a ticket already pushed, treat it as new scope.
    - New scope: ask whether to file it as a ticket, without blocking the loop. On a yes, write it in the contract's ticket format with the next id, push it as a `work:` commit from `<root>/tracking`, and add it to the end of Runs if it is eligible.
@@ -120,10 +125,12 @@ Each event is one status line to the user, only when something changes. Once a t
 ```
 base CI red: fixing
 W12 built at ../app-worktrees/12 (1 of 4)
-W12 review: fail 1 not met
+W12 review: fail 1 not met (1 blocking, 0 rare)
 W12 fix round 1: review 1 not met, 1 adjustment
 W12 round 1: pushed abc1234 (1 of 4). W13 joins the queue
 W14 round 3: not fixed: conflict in src/app.ts. Kept at ../app-worktrees/14
+W16 round 2: only rare findings left (1). Push it and file them? Waiting for you
+W16 round 2: pushed def5678 (2 of 4). Rare findings filed as W21
 W15 needs-info
 ```
 
@@ -141,8 +148,8 @@ Grill the user on a `needs-info` ticket right away, in the main session, while t
 
 Tell the user, briefly:
 
-- Pushed: each ticket with its commit range and round count, and each workflow's CI result with the sha it ran on, read again just before the report as Push step 7 says. `cancelled` is not a result.
-- Still open: each ticket with its worktree path, round count, and what is left (the `not fixed` reason, `hold`), so a later run can adopt it.
+- Pushed: each ticket with its commit range and round count, the ticket its rare findings were filed as, and each workflow's CI result with the sha it ran on, read again just before the report as Push step 7 says. `cancelled` is not a result.
+- Still open: each ticket with its worktree path, round count, and what is left (the `not fixed` reason, `hold`, the rare findings question), so a later run can adopt it.
 - Base branch: green, or what is left.
 - Skipped, needs-info, blocked, not built (and why), unclear.
 - Lessons the builds noted for `/spkstack:develop-skill` (examples not copied, repeated corrections).

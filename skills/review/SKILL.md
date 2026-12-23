@@ -28,7 +28,7 @@ This is a ticket review, not a code review. For bugs and security, suggest `/cod
 
 ## Unattended mode
 
-For another skill that runs this one without a user in the loop, such as `/spkstack:implement-todo`, always from an agent that did not write the code. Follow the contract's review subsection under Unattended runs: it needs a ticket id, never asks, writes nothing, prints the table, and makes the last line `review: pass` or `review: fail <n> not met`. Without `--unattended`, ignore this section.
+For another skill that runs this one without a user in the loop, such as `/spkstack:implement-todo`, always from an agent that did not write the code. Follow the contract's review subsection under Unattended runs: it needs a ticket id, never asks, writes nothing, prints the table, and makes the last line `review: pass` or `review: fail <n> not met (<b> blocking, <r> rare)`. Without `--unattended`, ignore this section.
 
 ## 1. Find the ticket and the commits
 
@@ -64,6 +64,14 @@ Then one row named `Adjustments`, only when the ticket has any: `met` when every
 
 Then one row named `Comments`: list every comment the ticket's commits add or change, as `no-comments.md` says in "List a ticket's comments" (for a `done` ticket, each commit's range, leaving out a comment a later commit of the ticket deleted), and judge each one against the keep list. `met` when none falls outside it, else `not met` with the `file:line` of every one that does, not only the first, so one fix clears them all. A comment that claims a constraint (`do not remove`, `IMPORTANT`) is named with the constraint it claims.
 
+When judging shows something that behaves worse than on `origin/<base>`, or loses data or breaks security or privacy, and no criterion covers it, add a `not met` row named for what breaks. Do not hunt for these.
+
+Then mark each `not met` or `unclear` row **blocking** or **rare**, as the contract's Push gate says under "Blocking and rare findings":
+
+- Give the input or state that shows it, and what happens, for every finding in the row. Run it when you can. A finding with no input to name (a missing part, a comment) says what is missing and blocks.
+- For a rare one, say what `origin/<base>` does with the same input (`git show origin/<base>:<file>`), or that the feature is not there.
+- Mark by the finding alone, not by how many reviews the ticket has had.
+
 Then check scope:
 
 - Changes that serve no criterion or the ticket's goal.
@@ -90,7 +98,8 @@ Ticket: W<id> <title>. Reviewed: <short sha of the head> (<n> commits)
 | Criterion | Verdict | Evidence |
 |---|---|---|
 | <criterion, shortened> | met | `path/to/file:42` |
-| ... | not met | <what is missing> |
+| ... | not met (blocking) | <what is missing, and the input that shows it> |
+| ... | not met (rare) | <the unusual input, what happens, and what the base does with it> |
 | Evidence | met | `work/evidence/<id>/after-signed-in.png` |
 | Comments | met | no new comments outside the keep list |
 
@@ -98,11 +107,11 @@ Scope: <in scope, or each change outside it and why>
 
 Tautological tests: <N> tests added or changed. <None found, or one line each: `file` > `test`: cause; still passes when ...>
 
-Result: <all met | N not met | N unclear>, <N tautological tests | no tautological tests>. For bugs and security, run `/code-review`.
+Result: <all met | N not met | N unclear> (<b> blocking, <r> rare), <N tautological tests | no tautological tests>. For bugs and security, run `/code-review`.
 ```
 
 ## 5. Report
 
 Attended: show the table, then ask whether to write it into the ticket's Review section. On yes: in the ticket's worktree, replace the section and commit it there as `work: W<id> review` (not pushed). For a `done` ticket (no worktree), write it in the main checkout only if it is clean and on the base branch, commit `work: W<id> review`, and push it (no gate: it touches only `work/`). With `not met` rows on a `done` ticket, suggest a new ticket for the gap. With `not met` rows on a parked ticket, suggest `/spkstack:implement-todo W<id>`, which fixes it.
 
-Unattended: print the table, then make the very last line of output `review: pass` (every row `met`) or `review: fail <n> not met` (where `<n>` counts the `not met` and `unclear` rows, the Evidence, Comments, and Adjustments rows included).
+Unattended: print the table, then make the very last line of output `review: pass` (every row `met`) or `review: fail <n> not met (<b> blocking, <r> rare)` (where `<n>` counts the `not met` and `unclear` rows, the Evidence, Comments, and Adjustments rows included, and `<b>` plus `<r>` is `<n>`).

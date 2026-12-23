@@ -34,6 +34,12 @@ Level codebase: a ticket stops going round fix and review once it works in norma
 - Late rounds also found real faults: W81 round 4 found that the chat could overwrite a hand edit. The rule must keep blocking those.
 
 ## Plan
+- Approach: define blocking and rare once, under the contract's Push gate. `review` marks each failed row and prints both counts. `implement-todo` keeps today's behavior through the second review; from the third on, `0 blocking` leads to one question instead of a fix. The gate, the Push steps, the fix, the end condition, and adoption of a parked ticket all follow the user's answer.
+- Files: `docs/ticket-contract.md`, `docs/fix-ticket.md`, `skills/review/SKILL.md`, `skills/implement-todo/SKILL.md`, `README.md`, `.claude-plugin/plugin.json`, `work/verify/implement-todo-rare-findings.md`.
+- Imitated: the `Adjustments` rules, which also thread one state through review, fix, and gate.
+- Evidence: two throwaway repos, each with a ticket parked after fix round 2, so the run's own review is the third. One has only a rare case left, the other can lose data. A fresh agent follows `skills/implement-todo/SKILL.md` on each. The seeded history and the user's scripted replies are stated in the evidence.
+- Out of scope: limiting rounds for red checks or adjustments, and the round behavior before round 2.
+- Risk: whether a finding is rare is a judgment, so doubt blocks.
 
 ## Questions
 

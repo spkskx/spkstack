@@ -19,7 +19,7 @@ Read `ticket-contract.md` in this folder before starting.
 
 ## 2. Find the work
 
-From the ticket file in the worktree: the Log's last parked reason, unticked Adjustments, and the latest Review table's `not met` and `unclear` rows (a review counts only when it reviewed the current head, or an ancestor whose later commits only touch `work/`). Also: whether `origin/<base>` is an ancestor of `HEAD`, whether the checks pass, whether each Evidence item is captured, and, when the repo bumps a version on every change, whether the version is above `origin/<base>`'s.
+From the ticket file in the worktree: the Log's last parked reason, unticked Adjustments, and the latest Review table's `not met` and `unclear` rows (a review counts only when it reviewed the current head, or an ancestor whose later commits only touch `work/`). Rare rows are not work once the Review has a `Rare findings: pushed on the user's yes` line. Also: whether `origin/<base>` is an ancestor of `HEAD`, whether the checks pass, whether each Evidence item is captured, and, when the repo bumps a version on every change, whether the version is above `origin/<base>`'s.
 
 None of that: commit nothing and end with `nothing to do W<id>`.
 
@@ -31,7 +31,7 @@ None of that: commit nothing and end with `nothing to do W<id>`.
 4. **Failed review**: for each `not met` row, change the code and the tests that show it, if the ticket can meet it within its scope. For each `unclear` row, make the criterion checkable if that fits the ticket. Comments the review flagged outside the keep list in `no-comments.md`: delete them, except one that claims a constraint, which becomes a type, test, or lint rule when that is cheap, and is otherwise left with a Log line. If a row needs the user, falls outside the ticket, or the review misread the code, change nothing and record it as left.
 5. **Evidence**: capture each missing item as the contract says, and fix `work/verify.md` or the feature's file in `work/verify/` if it led you wrong.
 6. **Adjustments**: oldest first, make each change that fits the ticket, with its tests, and tick the line with the commit. One that changes scope: tick it `(not made: changes scope)` and record it as left. One that is unclear: make the reading that fits best and say which in the tick.
-7. Commit (`W<id>: <what>`) with a Log line naming what was fixed and what is left. If work stops partway, abort any rebase in progress and discard only this run's uncommitted changes.
+7. Commit (`W<id>: <what>`) with a Log line that starts with the round the caller gave (`fix round 2:`) and names what was fixed and what is left. If work stops partway, abort any rebase in progress and discard only this run's uncommitted changes.
 
 ## Base branch
 
