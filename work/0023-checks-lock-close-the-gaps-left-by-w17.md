@@ -36,6 +36,14 @@ Level check: a check run cannot wait forever on its own outer run without saying
 - Copy: the test `nested_call_runs_at_once` in `tests/checks-lock.py`.
 
 ## Plan
+- Reproduce first: new tests in `tests/checks-lock.py`, each with a time limit that stops the stuck run, against the script as it is.
+- Approach: a call that finds the lock taken runs under it when the outer run's line is in `SPKSTACK_CHECKS_LOCK` (as now), or when the pid in that line is one of its parent processes, read from one `ps` call per holder. A process left over from an ended run has lost that parent, so it waits.
+- A call that is not a child of its outer run, or cannot run `ps`, cannot be told from any other call. So the waiting message gets a second line that names the cause and the variable.
+- Files: `docs/checks-lock.pl`, `tests/checks-lock.py`, `docs/ticket-contract.md` (One full check run at a time), `skills/setup/SKILL.md` step 7.1, `skills/develop-skill/SKILL.md` step 4.7, `work/verify/checks-lock.md`.
+- Copy: the test `nested_call_runs_at_once`.
+- Out of scope: Linux, the version bump (the caller does it at the push).
+- Evidence: the full test output on the old and the new script, the Hints' command by hand, a copy of the script that skips the lock for every call, and the grep.
+- Risks: a wrong skip would let two runs overlap. The existing turn-taking, leftover, and race tests cover that. W22 edits the same line of `develop-skill` or its neighbors.
 
 ## Questions
 
@@ -45,3 +53,6 @@ Level check: a check run cannot wait forever on its own outer run without saying
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, follow-up of W17
+- 2026-12-23 build-ticket: built. Checks: `claude plugin validate .` passes with its 2 known warnings, `tests/checks-lock.py` 16 passed on macOS (`after-checks-lock-tests.txt`), both through `checks-lock.pl`. On the old script the 2 new tests fail and the other 14 pass (`before-checks-lock-tests.txt`). A copy that skips the lock for every waiting call fails 7 (`broken-variant.txt`). Evidence in `work/evidence/23/`.
+- 2026-12-23 build-ticket: scripted, on fixture repos: variable unset, environment cleared, a call from another worktree, a call through a run of another repo, and a detached call. By hand: the Hints' command before and after, and once with `ps` denied by `sandbox-exec`, which waits and names the variable (`by-hand.txt`). Not exercised: Linux, a container, a real task runner or build daemon, and a run of `setup` or `develop-skill` with the new wording.
+- 2026-12-23 build-ticket: comments: `list-comments.py` lists 0, and `docs/checks-lock.pl`, which it does not read, has none. 0 deleted, 0 kept.

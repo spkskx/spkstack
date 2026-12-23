@@ -1,0 +1,76 @@
+python3 tests/checks-lock.py on docs/checks-lock.pl after this ticket
+
+command_succeeds
+    out | [two words][$HOME]
+  ok
+exit_code_is_passed_through
+    {'exit 7': 7, 'killed by SIGSEGV': 139, 'no such command': 127, 'exit 0 afterwards': 0}
+  ok
+signal_stops_the_command
+    INT: exit 130, survivors [], next run 0 in 0.1 s
+    TERM: exit 143, survivors [], next run 0 in 0.0 s
+    HUP: exit 129, survivors [], next run 0 in 0.0 s
+  ok
+command_that_ignores_term_is_killed
+    exit 143 after 10 s, command alive: False
+  ok
+signal_stops_a_waiter
+    INT: waiter ended with -2, its command ran: False
+    TERM: waiter ended with -15, its command ran: False
+  ok
+two_worktrees_take_turns
+    worktree 1 | worktree-1 start 20:58:38
+    worktree 1 | worktree-1 end 20:58:41
+    worktree 2 | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock z_6_ifku/two_worktrees_take_turns/work trees/1 since 2026-12-23 20:58:38 (pid 15751)
+    worktree 2 | checks-lock: if that run started this call and waits for it, stop this call and pass SPKSTACK_CHECKS_LOCK on to it
+    worktree 2 | checks-lock: waited 3 s, starting
+    worktree 2 | worktree-2 start 20:58:41
+    worktree 2 | worktree-2 end 20:58:44
+  ok
+killed_holder_is_taken_over
+    first | first start 20:58:44
+    first | killed with -9 at 20:58:44
+    second | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock z_6_ifku/killed_holder_is_taken_over/work trees/1 since 2026-12-23 20:58:44 (pid 15825)
+    second | checks-lock: waited 0 s, starting
+    second | second start 20:58:44
+    second | second end 20:58:45
+  ok
+main_checkout_shares_the_lock
+    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock z_6_ifku/main_checkout_shares_the_lock/main checkout since 2026-12-23 20:58:45 (pid 15871)
+    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock z_6_ifku/main_checkout_shares_the_lock/work trees/1 since 2026-12-23 20:58:48 (pid 15885)
+  ok
+nested_call_runs_at_once
+    nested | inner
+  ok
+nested_call_without_the_variable_runs_at_once
+    variable unset: exit 5, inner
+    environment cleared: exit 5, inner
+    from another worktree: exit 5, inner
+    through a run of another repo: exit 5, inner
+  ok
+detached_call_without_the_variable_says_why_it_waits
+    detached | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock z_6_ifku/detached_call_without_the_variable_says_why_it_waits/work trees/1 since 2026-12-23 20:58:51 (pid 15994)
+    detached | checks-lock: if that run started this call and waits for it, stop this call and pass SPKSTACK_CHECKS_LOCK on to it
+  ok
+leftover_of_an_ended_run_takes_its_turn
+    let_finish: leftover1 start, leftover1 end, other start, other end, leftover2 start, leftover2 end
+    kill_script: leftover1 start, leftover1 end, other start, other end, leftover2 start, leftover2 end
+    kill_script_and_children: leftover1 start, leftover1 end, other start, other end, leftover2 start, leftover2 end
+  ok
+daemon_left_behind_does_not_hold
+    daemon alive: True, next run exit 0 in 0.0 s
+  ok
+refuses_where_it_cannot_lock
+    outside git | fatal: not a git repository (or any of the parent directories): .git
+    outside git | checks-lock: not run: call it from inside a git checkout
+    read-only | checks-lock: not run: cannot open /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock z_6_ifku/refuses_where_it_cannot_lock/main checkout/.git/spkstack-checks.lock: Permission denied
+  ok
+waiters_never_overlap
+    200 rounds, holder or its process group killed with -9 at a random moment, 4 waiters each
+    918 critical sections entered, 0 overlaps
+  ok
+race_check_sees_overlaps_without_a_lock
+    same race without the script: 15 entered, 30 overlaps
+  ok
+16 passed, 0 failed, on Darwin 27.2.0
+exit 0

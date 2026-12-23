@@ -1,0 +1,17 @@
+By hand: checks-lock.pl sh -c 'env -u SPKSTACK_CHECKS_LOCK perl checks-lock.pl echo nested-ok'
+
+Before:
+checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23/repro since 2026-12-23 20:55:34 (pid 7603)
+still waiting after 6 s, stopped with TERM
+
+After:
+nested-ok
+perl $L sh -c "env -u SPKSTACK_CHECKS_LOCK perl $L echo nested-ok"  0.03s user 0.02s system 50% cpu 0.105 total
+exit 0
+
+After, with ps denied by sandbox-exec (the first line is a probe that ps is denied):
+sh: /bin/ps: Operation not permitted
+checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23/repro since 2026-12-23 20:58:11 (pid 15500)
+checks-lock: if that run started this call and waits for it, stop this call and pass SPKSTACK_CHECKS_LOCK on to it
+exit 143
+Stopped by hand after 4 s.
