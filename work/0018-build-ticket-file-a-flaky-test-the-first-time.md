@@ -48,6 +48,24 @@ Level check: a test that fails in the full run and passes alone gets a bug ticke
 
 ## Review
 
+Reviewed: 99edf15 (3 commits), 2026-12-23. Result: `review: fail 2 not met (2 blocking, 0 rare)`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| build-ticket 3.3 and fix-ticket 3.3: run it alone, record file and name, failure, load | met | `docs/build-ticket.md`, `docs/fix-ticket.md`, the contract's Flaky tests |
+| Full checks repeat once, a second failure of the same test parks | met | contract Flaky tests step 5; `second-failure-parks.txt` |
+| implement-todo 4.2 reads the line, files a `bug` ticket unless an open one names the test, status line names it | met | implement-todo step 4.2, `docs/status-line.md` |
+| No raised time limit, skip, or delete | met | build-ticket 3.3, fix-ticket Limits, the contract |
+| A fresh agent files one ticket, and no second when the next build meets the test | met | `two-builds-one-ticket.txt` |
+| Evidence | met | the seeded flake, scripted approvals, and older text of `second-failure-parks.txt` stated |
+| Comments | met | none |
+| Added: a failure the ticket causes can pass as a flake | not met (blocking) | Input: the ticket adds a test that leaves something behind (a file, a row, a port, an env value), and an existing test then fails in the full run and passes alone. Contract step 2 asks only whether the diff touches the test or what it runs or reads, so the answer is no. Run by the reviewer: a diff of only `tests/add.sh` broke `tests/count.sh` in the full run. A `bug` ticket would blame a test that is green on `origin/<base>`, `docs/fix-ticket.md` says there is nothing to fix, and an intermittent case would be pushed. On `origin/main` it stays a red check |
+| Added: an adopted ticket files its flaky test again after that test was fixed | not met (blocking) | Input: W1 parked by a flake, W2 filed and later `done`, then a run adopts W1. W1's old line still matches, and W2 does not count because it is `done`, so a duplicate is filed. On `origin/main` nothing is filed |
+
+Suggested by the reviewer: step 2 also says yes when the ticket adds or changes a test, or anything else in the full run, that could leave state or load behind; when the same test fails the repeat, compare with a full run on `origin/<base>` before calling it flaky. When a `done` ticket names the test and the Log line is older than that fix, file nothing.
+
+Notes, no row: (1) a ticket stuck on a flake can cycle through review and push, because the park commit moves its head: only a head change outside `work/` should lift stuck, and it should not be pushed. (2) three tickets parked on one flaky test fill the open set, so its own ticket cannot start. (3) a flake during a base push: where the line goes and what "park" means there is not said; a local flake that fails twice in a base fix stops building, so the flaky ticket is never reached.
+
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
 - 2026-12-23 build-ticket: built. Checks: `claude plugin validate .` (`plugin-validate.txt`). Comments: only Markdown, JSON, and evidence text changed, 0 listed, 0 deleted, 0 kept. Evidence in `work/evidence/18/`. In `two-builds-one-ticket.txt` the builds of W1 and W2 both met `tests/search.sh` and wrote the line, the run filed W3 after the first and nothing after the second. In `second-failure-parks.txt` the test failed in the repeat too: W1 parked, W2 was filed, one fix round changed nothing, and W1 was reported stuck. The approvals were scripted.
