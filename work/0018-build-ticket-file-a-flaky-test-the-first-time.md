@@ -2,7 +2,7 @@
 id: 18
 kind: ticket
 title: "build-ticket: file a flaky test the first time"
-status: ready
+status: done
 epic: none
 type: feature
 priority: p2
@@ -48,22 +48,21 @@ Level check: a test that fails in the full run and passes alone gets a bug ticke
 
 ## Review
 
-Reviewed: 1cc8471 (6 commits, after fix round 1), 2026-12-23. Result: `review: fail 1 not met (1 blocking, 0 rare)`
+Reviewed: 67096cb (10 commits, after fix round 2), 2026-12-23. Result: `review: pass`
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
-| build-ticket 3.3 and fix-ticket 3.3: run it alone, record file and name, failure, load | met | both steps, and the contract's Flaky tests steps 1 to 4 |
-| Full checks repeat once, a second failure of the same test parks | met | contract step 5; `second-failure-parks.txt` |
-| implement-todo 4.2 reads the line, files a `bug` ticket unless an open one names the test, status line names it | met | step 4.2, `docs/status-line.md`, `two-builds-one-ticket.txt` |
+| build-ticket 3.3 and fix-ticket 3.3: run it alone, record file and name, failure, load | met | both steps, and the contract's Flaky tests steps 1 to 4; real lines in `two-builds-one-ticket.txt` |
+| Full checks repeat once, a second failure of the same test parks | met | contract step 5; `second-failure-parks.txt`. Green on `origin/<base>` makes it a normal red check, which still parks if it stays red |
+| implement-todo 4.2 reads the line, files a `bug` ticket unless an open one names the test, status line names it | met | step 4.2, `docs/status-line.md`; in `two-builds-one-ticket.txt`, 74adc9b files W3 |
 | No raised time limit, skip, or delete | met | build-ticket 3.3, fix-ticket Limits, the contract |
 | A fresh agent files one ticket, and no second when the next build meets the test | met | `two-builds-one-ticket.txt` |
-| Evidence | met | shas and times agree; seeded and scripted parts stated |
+| Evidence | met | shas, bases, and times agree; seeded and scripted parts, and the files from the round 1 text, stated |
 | Comments | met | none |
-| Added: a build that overlaps the flaky test's fix files that test a second time | not met (blocking) | Input: a queue holds W3 (the flaky test's ticket) and W5. W5 is built from an `origin/<base>` without W3's fix, meets the test, and writes the line. W3 is pushed while W5 is still building. Step 4.2 then finds only W3, which is `done`, and files a new ticket for a fixed test. The commands were run by the reviewer in that state. `origin/main` files nothing |
 
-What would settle it: when a `done` ticket names the test and its fix is not in the commit the failing run was built on, file nothing and mark the line with that ticket.
+The blocking row of the last review is fixed: the reviewer ran the `done` ticket check in seven states, W3's file edited after `done` included. Scope: in scope. Tautological tests: none added.
 
-Notes, no row: (1) contract step 2 reads the changes with `git diff origin/<base>`, which also shows other tickets' pushes in reverse; `git diff $(git merge-base origin/<base> HEAD)` shows only this ticket's. (2) a test that fails twice under load and passes once on `origin/<base>` loses its line: the text could say so. (3) implement-todo steps 4.1 and 4.6 do not mention the exception to the limit of 3. (4) Hard limits name the flaky test's ticket, but not the mark on the Log line.
+Notes, no row: (1) a real flake that fails twice and then passes once on `origin/<base>` loses its line, as the contract says. (2) that comparison runs on the tip of `origin/<base>`, not on the failing run's base. (3) a `done` ticket's file renamed later misleads the check. (4) with two `done` tickets naming the test, the text does not say to take the newest. (5) no agent has run the `done` ticket check, the "flaky again" filing, or the exception to the limit of 3.
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
@@ -76,3 +75,4 @@ Notes, no row: (1) contract step 2 reads the changes with `git diff origin/<base
 - 2026-12-23 fix-ticket: not exercised: a build that writes the line, fails twice, and finds `origin/<base>` green; a flaky test's ticket added to the run past the limit of 3; a flake in a Push step, base fix, or base push; two unmarked lines left by a run that was cut off after its ticket was already done.
 - 2026-12-23 fix-ticket: fix round 2: the blocking row is fixed. The flaky line now ends with the base commit the failing run was on (`Base <sha>`), because a rebase before the line is read would hide it. When only a `done` ticket names the test, step 4.2 checks whether the commit that made it `done` is an ancestor of that base: no, nothing is filed and the line is marked with it; yes, the test is flaky again and gets a new ticket that names the old one. This also covers an unmarked line left by a cut-off run. Notes: (1) step 2 diffs against the base commit; (2) the contract says a real flake can lose its line and is recorded by the next ticket that meets it; (3) the limit of 3 and its one exception are stated in Hard limits, and steps 3, 4.1, 4.4, and 4.6 agree with it; (4) Hard limits name the mark. Nothing left.
 - 2026-12-23 fix-ticket: evidence: new `done-ticket-names-the-test.txt` runs the real commands in the reviewer's state, in the same state after a rebase, and with the fix in the base. `two-builds-one-ticket.txt` was run again with a fresh agent, because the line and the build text changed. `second-failure-parks.txt`, `adopted-after-the-fix.txt`, and `ticket-caused-failure.txt` ran on the text of fix round 1: their lines have no `Base`, and the steps they show did not change. Not exercised by an agent: filing for a test that is flaky again, and the exception to the limit of 3.
+- 2026-12-23 implement-todo: review passed after 2 fix rounds. Pushed
