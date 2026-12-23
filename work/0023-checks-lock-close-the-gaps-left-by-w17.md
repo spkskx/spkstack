@@ -51,21 +51,21 @@ Level check: a check run cannot wait forever on its own outer run without saying
 
 ## Review
 
-Reviewed: 861242b (3 commits), 2026-12-23. Result: `review: fail 2 not met (1 blocking, 1 rare)`
+Reviewed: 2b91e2f (6 commits, after fix round 1), 2026-12-23. Result: `review: fail 2 not met (1 blocking, 1 rare)`
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
-| A call inside a run without the variable runs under the outer lock, or exits with a message naming cause and variable; a leftover waits its turn | not met (rare) | Works with the variable unset, wrong, or cleared by `env -i`, from another worktree, 9 shells deep, triple nested, under `xargs -P4`. A leftover after `kill -9` waited. Input that breaks it: a double-forked (reparented) call without the variable that the outer run waits for, or a call without it where `ps` is denied. It prints cause and variable, then waits forever. `origin/main` waits forever with no cause named |
-| `tests/checks-lock.py` has a test that fails on the old script | met | 14 passed, 2 failed on the old script, the 2 are the new tests |
+| A call inside a run without the variable runs under the outer lock, or exits with a message naming cause and variable; a leftover waits its turn | not met (rare) | Runs at once with the variable unset, wrong, or cleared, 4 levels deep, under `xargs -P6`, from another worktree. A leftover waited. Input that breaks it: the outer run waits for a detached (reparented) call without the variable, or for a call without it where `ps` is denied or missing. It prints cause and variable, then waits. `origin/main` waits too and names no cause |
+| `tests/checks-lock.py` has a test that fails on the old script | met | 17 passed on the new script, 15 passed and 2 failed on `origin/main`'s |
 | Contract: "text only feeds the waiting message" corrected | met | `docs/ticket-contract.md`, One full check run at a time |
-| Contract: `env -i` must pass the variable, or why not needed | met | same section |
+| Contract: `env -i` must pass the variable, or why not needed | met | same section, matches the reviewer's probes |
 | `setup` 7.1 and `develop-skill` 4.7 name `../../docs/checks-lock.pl` | met | both lines |
-| All other tests still pass | met | 16 passed on macOS, 0 overlaps in 200 race rounds |
-| Added: two runs overlap when the holder's pid is from another pid namespace, worse than `origin/main` | not met (blocking) | `docs/checks-lock.pl` `started_inside`. Input: the holder is the first process of a container that shares the repo, so its line ends `(pid 1)`. Pid 1 is an ancestor of nearly every process, so an unrelated call outside skips the lock. Simulated: both ran at once, where `origin/main` waits. Any low container pid can match an ancestor by chance too, so ruling out only pid 1 is not enough (could be a check) |
-| Evidence | met | `before-` and `after-checks-lock-tests.txt` match the reviewer's runs |
+| All other tests still pass | met | 17 of 17, 0 overlaps |
+| Added: exits 0 without running the command when the script is read from a pipe or stdin, worse than `origin/main` | not met (blocking) | `docs/checks-lock.pl` `restart_with_run_id` runs `$0` a second time. Input: `perl - sh -c 'echo CHECKS; exit 3' < docs/checks-lock.pl`, or `perl <(cat docs/checks-lock.pl) sh -c '...'`. The second perl reads a consumed script: nothing runs, nothing is printed, exit 0. `origin/main` prints `CHECKS` and exits 3 (could be a check) |
+| Evidence | met | matches the reviewer's runs |
 | Comments | met | none |
 
-Scope: in scope. Tautological tests: 2 added, none found. Notes, no row: a reused pid could also skip the lock, in a tiny window after the script and its watchdog are both killed. A detached call cannot be told from an unrelated one, so the rare row may be the criterion's wording.
+Scope: in scope. Tautological tests: 3 added, none found. Notes, no row: the foreign pid row of the last review is fixed. Restart probes were fine: exit codes, piped stdin, no `PATH`, 20,000 arguments, 150 signals during start, 40 concurrent runs. Old and new script versions take turns with each other.
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, follow-up of W17
