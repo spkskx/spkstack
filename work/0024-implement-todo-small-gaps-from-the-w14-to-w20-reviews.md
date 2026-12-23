@@ -2,7 +2,7 @@
 id: 24
 kind: ticket
 title: "implement-todo: small gaps from the W14 to W20 reviews"
-status: ready
+status: done
 epic: none
 type: bug
 priority: p3
@@ -68,7 +68,7 @@ All:
 
 ## Review
 
-Reviewed: 1ee2cf4 (3 commits), 2026-12-23. Result: `review: fail 1 not met (1 blocking, 0 rare)`
+Reviewed: d7e060f (5 commits, after fix round 1), 2026-12-23. Result: `review: pass`
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
@@ -87,10 +87,10 @@ Reviewed: 1ee2cf4 (3 commits), 2026-12-23. Result: `review: fail 1 not met (1 bl
 | W20: `spkmode` does not count a dropped ticket's worktree | met | `spkmode` 1 |
 | Gaps already closed are named in the Log | met | none was |
 | A fresh agent adopts with a "no", then asks the lessons question | met | `run-b-adopts-with-no.txt`, matched against the fixture |
-| Evidence | not met (blocking) | The three listed items are captured. Missing: the bug before the fix, which the contract's Evidence line asks of every `bug` ticket. `work/evidence/24/` has only the state after |
+| Evidence | met | The three listed items, and the bug before and after: `before-runs.txt` run 2 (old text asks again) and run 4 (new text does not), `before-after.md`. The reviewer compared all 19 old lines with `origin/main` |
 | Comments | met | none |
 
-Scope: in scope. Tautological tests: none added. Notes, no row: run B had one project lesson, so yes to one and later to another is text only, and the Log's "Not exercised" does not say so. After a failed push of the marks, a lesson the user refused stays open and `develop-skill` may offer it again, as before this ticket. A mark push that stops in a rebase conflict needs `git rebase --abort` before the worktree can be removed.
+Scope: in scope. Tautological tests: none added. Notes, no row: text only, not run by an agent: Drop with a subagent that cannot be stopped, a stopped review, a failed push of the marks, `retro`'s, `implement-idea`'s, and `spkmode`'s changes, a second rare-only review after a no, and yes to one project lesson with later to another. When a no becomes a yes, only the contract says to delete the Log line. After a failed push of the marks, a refused lesson may be offered again, as before.
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, follow-up of W14, W18, W19, and W20
@@ -99,3 +99,4 @@ Scope: in scope. Tautological tests: none added. Notes, no row: run B had one pr
 - 2026-12-23 build-ticket: scripted: every user reply, and the agents wrote their own transcripts. Seeded: the ticket up to fix round 2, its rare-only review, and one open lesson of each kind. Run A ran before the last sentence of Stop (go to step 6 when the user wants the run to end) was added, because run A showed Stop had no way to end. Not exercised, text only: Drop with a subagent that cannot be stopped, a stopped review, a failed push of the marks, retro's two changes, implement-idea's approval, spkmode's two changes, a second rare-only review after a no (run B's third-round review had a blocking row), and a yes to one project lesson with later to another (run B had only one project lesson, so it shows a yes to one kind and later to the other)
 - 2026-12-23 fix-ticket: fix round 1: captured the missing before evidence. `before-after.md`: the old and the new line of each gap. `before-runs.txt`: fresh agents on origin/main's text. A later run asks the rare findings question again when the first run was cut off after the no, and the lessons question does not say that naming one kind drops the other. With the first run's report in the epic's Log, the old text did not ask again: run B had that report too, so a new run on the new text, with only the Log line, was added, and it does not ask. Corrected "Not exercised" above for a yes to one project lesson and later to another. Scripted: the user's replies. Seeded: the states of the later runs, and those runs end where the first subagent would start. Rebased on W25's ticket. Only files under `work/` changed, so only `claude plugin validate .` ran: passed with its known warnings. No version bump: the caller does it at the push. Left: none
 - 2026-12-23 fix-ticket: lesson (spkstack): W24's Evidence section, filed by `/spkstack:retro`, had no item for the bug before the fix, though the contract asks one of every `bug` ticket, so the build, which `build-ticket.md` also tells to capture it, missed it and the review failed on it
+- 2026-12-23 implement-todo: review passed after 1 fix round. Pushed
