@@ -1,0 +1,95 @@
+Makes one throwaway repo with a local bare origin: `bash make.sh <name>`. Seeded: only the two tickets. Runs: a, b, c, d, e, f.
+
+===== make.sh
+#!/bin/bash
+set -e
+W=$(cd "$(dirname "$0")" && pwd); D=$W/$1; mkdir "$D"; cd "$D"
+git init -q --bare -b main origin.git
+git init -q -b main app; cd app
+git remote add origin "$D/origin.git"
+git config user.name fixture; git config user.email fixture@example.test
+mkdir -p bin tests work/verify work/evidence
+printf '#!/bin/sh\necho "notes 1"\n' > bin/version.sh
+cat > check.sh <<'X'
+#!/bin/sh
+set -e
+for t in tests/*.sh; do sh "$t"; done
+echo "checks passed"
+X
+cat > tests/version.sh <<'X'
+set -e
+test "$(sh bin/version.sh)" = "notes 1"
+X
+cat > CLAUDE.md <<'X'
+# notes
+
+## spkstack
+
+### Checks
+`sh check.sh`
+
+No comments in code. No tautological tests.
+X
+echo '# notes
+Small shell tools for a folder of notes. Each tool is a script in `bin/`, run from the repo root.' > README.md
+echo 'Tracked work for this repo, in the spkstack ticket format.' > work/README.md
+cat > work/verify.md <<'X'
+# Verify
+
+## Run
+`sh bin/<tool>.sh`, from the repo root. Nothing to start.
+
+## Drive
+The shell.
+
+## Limits
+None.
+X
+ticket() { cat <<X
+---
+id: $1
+kind: ticket
+title: $2
+status: $3
+epic: none
+type: feature
+priority: p1
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+$4
+
+## Acceptance criteria
+$5
+
+## Evidence
+$6
+
+## Out of scope
+- Other tools
+
+## Hints
+- Copy: \`bin/version.sh\` and \`tests/version.sh\`
+
+## Plan
+
+## Questions
+$7
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-20 plan-implementation: filed
+X
+}
+ticket 1 "Count the notes" ready "\`sh bin/count.sh\` says how many notes there are." '- [ ] Prints the number of `.md` files directly in `notes/`, hidden files not counted, and 0 when the folder is missing or empty
+- [ ] A test covers three notes, an empty folder, and no folder' '- `sh check.sh` passing with the new test' "" > work/0001-count-the-notes.md
+ticket 2 "Show the newest note" needs-info "\`sh bin/newest.sh\` prints the name of the newest note." '- [ ] Prints the file name of the most recently modified `.md` file directly in `notes/`, without the folder
+- [ ] A test covers two notes with different times, and no notes' '- `sh check.sh` passing with the new test' '1. What does it print when there are no notes? Recommended: `no notes` on stderr, and exit 1' > work/0002-show-the-newest-note.md
+git add -A; git commit -qm "work: start"; git push -q origin main; git remote set-head origin main
+sh check.sh; git log --oneline
