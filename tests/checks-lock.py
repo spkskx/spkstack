@@ -208,6 +208,70 @@ def nested_call_runs_at_once(fixture):
     assert (code, out, err) == (5, "inner\n", "")
 
 
+LEFTOVER = """
+echo $$ > "$1/pid"
+for turn in 1 2; do
+  while [ ! -e "$1/go$turn" ]; do sleep 0.05; done
+  perl "$2" sh -c "$3" sh "$1/log" "leftover$turn" 2> "$1/leftover$turn.err"
+done
+"""
+LOGGED = 'echo "$2 start" >> "$1"; sleep 1.5; echo "$2 end" >> "$1"'
+LEAVE_BEHIND = """
+perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' sh -c "$1" sh "$2" "$3" "$4" >/dev/null 2>&1 &
+while [ ! -s "$2/pid" ]; do sleep 0.05; done
+echo $$ > "$2/command"
+sleep "$5"
+"""
+
+
+def wait_for_line(path, line):
+    deadline = time.time() + 10
+    while time.time() < deadline:
+        if path.exists() and line in path.read_text().splitlines():
+            return
+        time.sleep(0.02)
+    raise AssertionError(f"{path.name} never showed {line}")
+
+
+def let_finish(run):
+    assert run.wait(timeout=20) == 0
+
+
+def kill_script(run):
+    run.kill()
+    run.wait(timeout=20)
+
+
+def kill_script_and_children(run):
+    children = subprocess.run(["pgrep", "-P", str(run.pid)], capture_output=True, text=True).stdout.split()
+    for pid in [run.pid, *map(int, children)]:
+        os.kill(pid, signal.SIGKILL)
+    run.wait(timeout=20)
+
+
+def leftover_of_an_ended_run_takes_its_turn(fixture):
+    for end, seconds in ((let_finish, "0"), (kill_script, "60"), (kill_script_and_children, "60")):
+        folder = fixture.root / end.__name__
+        folder.mkdir()
+        log = folder / "log"
+        run = fixture.start(
+            fixture.linked[0], "sh", "-c", LEAVE_BEHIND, "sh", LEFTOVER, folder, SCRIPT, LOGGED, seconds
+        )
+        read_pids(folder / "command", 1)
+        end(run)
+        run.communicate()
+        (folder / "go1").touch()
+        wait_for_line(log, "leftover1 start")
+        other = fixture.start(fixture.linked[1], "sh", "-c", LOGGED, "sh", log, "other")
+        wait_for_line(log, "other start")
+        (folder / "go2").touch()
+        other.communicate(timeout=20)
+        wait_for_line(log, "leftover2 end")
+        order = log.read_text().splitlines()
+        print(f"    {end.__name__}: {', '.join(order)}")
+        assert order == [f"{name} {edge}" for name in ("leftover1", "other", "leftover2") for edge in ("start", "end")]
+
+
 def daemon_left_behind_does_not_hold(fixture):
     pids_file = fixture.root / "daemon"
     script = 'sleep 30 >/dev/null 2>&1 & echo $! > "$1"'
@@ -285,6 +349,7 @@ TESTS = [
     killed_holder_is_taken_over,
     main_checkout_shares_the_lock,
     nested_call_runs_at_once,
+    leftover_of_an_ended_run_takes_its_turn,
     daemon_left_behind_does_not_hold,
     refuses_where_it_cannot_lock,
     waiters_never_overlap,

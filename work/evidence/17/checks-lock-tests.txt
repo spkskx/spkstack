@@ -17,41 +17,46 @@ signal_stops_a_waiter
     TERM: waiter ended with -15, its command ran: False
   ok
 two_worktrees_take_turns
-    worktree 1 | worktree-1 start 10:14:39
-    worktree 1 | worktree-1 end 10:14:42
-    worktree 2 | checks-lock: waiting, held by /private/tmp/claude-501/s/284186530208/scratchpad/checks lock iok5pc01/two_worktrees_take_turns/work trees/1 since 2026-12-23 10:14:39 (pid 77759)
+    worktree 1 | worktree-1 start 10:39:31
+    worktree 1 | worktree-1 end 10:39:34
+    worktree 2 | checks-lock: waiting, held by /private/tmp/claude-501/s/284186530208/scratchpad/checks lock tnae4od2/two_worktrees_take_turns/work trees/1 since 2026-12-23 10:39:31 (pid 60788)
     worktree 2 | checks-lock: waited 3 s, starting
-    worktree 2 | worktree-2 start 10:14:42
-    worktree 2 | worktree-2 end 10:14:45
+    worktree 2 | worktree-2 start 10:39:34
+    worktree 2 | worktree-2 end 10:39:37
   ok
 killed_holder_is_taken_over
-    first | first start 10:14:45
-    first | killed with -9 at 10:14:45
-    second | checks-lock: waiting, held by /private/tmp/claude-501/s/284186530208/scratchpad/checks lock iok5pc01/killed_holder_is_taken_over/work trees/1 since 2026-12-23 10:14:45 (pid 77962)
-    second | checks-lock: waited 1 s, starting
-    second | second start 10:14:46
-    second | second end 10:14:47
+    first | first start 10:39:38
+    first | killed with -9 at 10:39:38
+    second | checks-lock: waiting, held by /private/tmp/claude-501/s/284186530208/scratchpad/checks lock tnae4od2/killed_holder_is_taken_over/work trees/1 since 2026-12-23 10:39:38 (pid 61160)
+    second | checks-lock: waited 0 s, starting
+    second | second start 10:39:38
+    second | second end 10:39:39
   ok
 main_checkout_shares_the_lock
-    waiter | checks-lock: waiting, held by /private/tmp/claude-501/s/284186530208/scratchpad/checks lock iok5pc01/main_checkout_shares_the_lock/main checkout since 2026-12-23 10:14:47 (pid 78083)
-    waiter | checks-lock: waiting, held by /private/tmp/claude-501/s/284186530208/scratchpad/checks lock iok5pc01/main_checkout_shares_the_lock/work trees/1 since 2026-12-23 10:14:49 (pid 78102)
+    waiter | checks-lock: waiting, held by /private/tmp/claude-501/s/284186530208/scratchpad/checks lock tnae4od2/main_checkout_shares_the_lock/main checkout since 2026-12-23 10:39:39 (pid 61227)
+    waiter | checks-lock: waiting, held by /private/tmp/claude-501/s/284186530208/scratchpad/checks lock tnae4od2/main_checkout_shares_the_lock/work trees/1 since 2026-12-23 10:39:42 (pid 61584)
   ok
 nested_call_runs_at_once
     nested | inner
   ok
+leftover_of_an_ended_run_takes_its_turn
+    let_finish: leftover1 start, leftover1 end, other start, other end, leftover2 start, leftover2 end
+    kill_script: leftover1 start, leftover1 end, other start, other end, leftover2 start, leftover2 end
+    kill_script_and_children: leftover1 start, leftover1 end, other start, other end, leftover2 start, leftover2 end
+  ok
 daemon_left_behind_does_not_hold
-    daemon alive: True, next run exit 0 in 0.1 s
+    daemon alive: True, next run exit 0 in 0.3 s
   ok
 refuses_where_it_cannot_lock
     outside git | fatal: not a git repository (or any of the parent directories): .git
     outside git | checks-lock: not run: call it from inside a git checkout
-    read-only | checks-lock: not run: cannot open /private/tmp/claude-501/s/284186530208/scratchpad/checks lock iok5pc01/refuses_where_it_cannot_lock/main checkout/.git/spkstack-checks.lock: Permission denied
+    read-only | checks-lock: not run: cannot open /private/tmp/claude-501/s/284186530208/scratchpad/checks lock tnae4od2/refuses_where_it_cannot_lock/main checkout/.git/spkstack-checks.lock: Permission denied
   ok
 waiters_never_overlap
     200 rounds, holder or its process group killed with -9 at a random moment, 4 waiters each
-    942 critical sections entered, 0 overlaps
+    897 critical sections entered, 0 overlaps
   ok
 race_check_sees_overlaps_without_a_lock
-    same race without the script: 15 entered, 30 overlaps
+    same race without the script: 15 entered, 29 overlaps
   ok
-13 passed, 0 failed, on Darwin 27.2.0
+14 passed, 0 failed, on Darwin 27.2.0

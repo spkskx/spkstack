@@ -4,7 +4,7 @@ use Cwd qw(abs_path);
 use Fcntl qw(:flock);
 use POSIX qw(:signal_h :sys_wait_h setpgid strftime);
 
-my $NESTED_VARIABLE = 'SPKSTACK_CHECKS_LOCK';
+my $OUTER_RUN_VARIABLE = 'SPKSTACK_CHECKS_LOCK';
 my $STOP_GRACE_SECONDS = 10;
 my $KILL_GRACE_SECONDS = 5;
 my %SIGNAL_NUMBER = (HUP => 1, INT => 2, TERM => 15);
@@ -49,6 +49,7 @@ sub wait_for_lock {
     until (flock($lock, LOCK_EX | LOCK_NB)) {
         refuse("not run: cannot lock $lock_path: $!") unless $!{EWOULDBLOCK};
         my $holder = read_holder($lock_path);
+        run_command() if length $holder && $holder eq ($ENV{$OUTER_RUN_VARIABLE} // '');
         if (length $holder && $holder ne $announced) {
             print STDERR "checks-lock: waiting, held by $holder\n";
             $announced = $holder;
@@ -91,15 +92,13 @@ refuse('usage: perl checks-lock.pl <command> [<argument>...]') unless @ARGV;
 my $lock_path = abs_path(git_path('--git-common-dir')) . '/spkstack-checks.lock';
 my $worktree = git_path('--show-toplevel');
 
-run_command() if ($ENV{$NESTED_VARIABLE} // '') eq $lock_path;
-
 $SIG{$_} = 'DEFAULT' for qw(INT TERM);
 open(my $lock, '+>>', $lock_path) or refuse("not run: cannot open $lock_path: $!");
 wait_for_lock($lock, $lock_path);
 
-my $since = strftime('%Y-%m-%d %H:%M:%S', localtime);
+my $this_run = "$worktree since " . strftime('%Y-%m-%d %H:%M:%S', localtime) . " (pid $$)";
 truncate($lock, 0);
-syswrite($lock, "$worktree since $since (pid $$)\n") or refuse("not run: cannot write $lock_path: $!");
+syswrite($lock, "$this_run\n") or refuse("not run: cannot write $lock_path: $!");
 
 my $interrupt;
 my @stop_signals = grep { ($SIG{$_} // '') ne 'IGNORE' } keys %SIGNAL_NUMBER;
@@ -115,6 +114,7 @@ if (!$watchdog) {
     setpgid(0, 0);
     close($announce);
     stop_command_when_holder_dies($announcements);
+    truncate($lock, 0);
     POSIX::_exit(0);
 }
 setpgid($watchdog, $watchdog);
@@ -126,7 +126,7 @@ if (!$command) {
     $SIG{$_} = 'DEFAULT' for @stop_signals, 'CHLD';
     sigprocmask(SIG_UNBLOCK, $blocked);
     open(STDIN, '<', '/dev/null') if -t STDIN;
-    $ENV{$NESTED_VARIABLE} = $lock_path;
+    $ENV{$OUTER_RUN_VARIABLE} = $this_run;
     run_command();
 }
 setpgid($command, $command);

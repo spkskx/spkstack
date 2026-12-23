@@ -1,20 +1,26 @@
-tests/checks-lock.py run on copies of docs/checks-lock.pl, each with one behavior broken
+tests/checks-lock.py run on copies of docs/checks-lock.pl with one behavior broken, and on the script before fix round 1
 
 no lock taken
-    fails: signal_stops_a_waiter, two_worktrees_take_turns, killed_holder_is_taken_over, main_checkout_shares_the_lock, waiters_never_overlap
-    8 passed, 5 failed, on Darwin 27.2.0
+    fails: signal_stops_a_waiter, two_worktrees_take_turns, killed_holder_is_taken_over, main_checkout_shares_the_lock, leftover_of_an_ended_run_takes_its_turn, waiters_never_overlap
+    8 passed, 6 failed, on Darwin 27.2.0
 watchdog does not stop the command
     fails: killed_holder_is_taken_over, waiters_never_overlap
-    11 passed, 2 failed, on Darwin 27.2.0
+    12 passed, 2 failed, on Darwin 27.2.0
 watchdog stays in the process group
     fails: waiters_never_overlap
-    12 passed, 1 failed, on Darwin 27.2.0
+    13 passed, 1 failed, on Darwin 27.2.0
 command inherits the lock
-    fails: killed_holder_is_taken_over, daemon_left_behind_does_not_hold
-    11 passed, 2 failed, on Darwin 27.2.0
+    fails: killed_holder_is_taken_over, leftover_of_an_ended_run_takes_its_turn, daemon_left_behind_does_not_hold
+    11 passed, 3 failed, on Darwin 27.2.0
 signal does not stop the command
     fails: signal_stops_the_command, command_that_ignores_term_is_killed
-    11 passed, 2 failed, on Darwin 27.2.0
-nested call takes the lock
+    12 passed, 2 failed, on Darwin 27.2.0
+nested call waits like any other
     fails: nested_call_runs_at_once
-    12 passed, 1 failed, on Darwin 27.2.0
+    13 passed, 1 failed, on Darwin 27.2.0
+any call with the variable set skips the lock
+    fails: leftover_of_an_ended_run_takes_its_turn
+    13 passed, 1 failed, on Darwin 27.2.0
+the script before fix round 1
+    fails: leftover_of_an_ended_run_takes_its_turn
+    13 passed, 1 failed, on Darwin 27.2.0

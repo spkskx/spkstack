@@ -219,13 +219,16 @@ Full check runs in one repo take turns, across worktrees and sessions: side by s
 perl <absolute path of this folder>/checks-lock.pl sh -c '<the ### Checks line>'
 ```
 
+Write a single quote inside the line as `'\''`.
+
 A single test file or a lint of changed files does not need it.
 
 - It waits for the lock in the repo's common git directory (`git rev-parse --git-common-dir`), runs the command, and exits with the command's exit code. While it waits, it prints once per holder which worktree holds the lock and since when.
 - The wait has no limit and can be as long as every run ahead of it. Run it in the background, or with a time limit that covers the wait and the checks. A run that is waiting is not stuck: do not start a second one or go around it.
 - INT, TERM, or HUP to the script stops the command and everything it started in its process group, then frees the lock. A command that has not stopped after about 10 seconds is killed. `kill -9` of the script does the same through a watchdog process, so the next run starts only once the old command is gone. If the watchdog is killed with it, the command may run on without the lock.
 - The kernel holds the lock and drops it when its processes end, so a stale lock cannot exist. Never delete `spkstack-checks.lock`: its text only feeds the waiting message. A server or daemon the checks leave behind does not hold it.
-- A call inside a run of the same repo runs its command at once, under the lock the outer run holds.
+- A suspended script (Ctrl-Z, SIGSTOP) keeps the lock until it is resumed or killed. The waiting message gives its pid.
+- A call inside a run of the same repo runs its command at once, under the lock the outer run holds. Let the outer run wait for it: one left in the background can outlast the lock. A process left over from a run that ended waits like any other call.
 - Exit code 125 means it could not lock and the command did not run. It needs `git`, `perl` (part of macOS, and installed with git on most Linux systems), and a file system with `flock`. Where it cannot run (no `perl`, plain Windows, a read-only git directory), run the checks without it, one full run at a time in this session, and say so in the ticket's Log or the report.
 
 ## Evidence
