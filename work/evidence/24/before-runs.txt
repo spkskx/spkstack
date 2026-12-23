@@ -1,0 +1,151 @@
+The bug before the fix: fresh agents follow origin/main's skills/implement-todo/SKILL.md, from `git archive origin/main` at 767c5e6 without its work/ folder (it holds this ticket's text). Its skills and docs are the same at 3e9d5f8. Argument W1, repo made by make.sh in fixture-setup.txt.
+Scripted: every user reply. The agents wrote their transcripts themselves, in groups, so times repeat. The long approval message is cut here, marked [...].
+
+Results
+1. Old text, first run: the user said no. Nothing about it was written in W3's Log. Its only trace is in the run report in the epic's Log. The lessons question has the old wording: "yes" runs both, or name one. It does not say what happens to the rest.
+2. Old text, a later run after a first run that was cut off after the no, before its report: IT ASKS AGAIN. This is the bug.
+3. Old text, a later run with the first run's report in the epic's Log: it did NOT ask again. The agent found the no in the report. So the bug needs a run with no report: cut off, or one with no epic, which writes none.
+4. New text, the state of 2 plus the Log line this ticket adds, no run report: it does not ask. This is the same case after the fix. Run B alone does not show it, because its fixture had run A's report too.
+
+Seeded: 2 is the plain fixture, because the old text leaves nothing in the repo when the run is cut off after the no. In 3 the report is 1's, edited to say that no fix was started. In 4 the Log line is run A's, added by hand and committed.
+2 to 4 were told to end where the first subagent would start. In 1 the agent did start the fix after "stop there for today", so its W3 was not used further.
+
+===== 1. old text, first run
+=== MESSAGE 21:43:06 ===
+Not done: 0 of 1 on main. Nothing running. Needs you: W3's rare finding (push or fix).
+
+W3 round 2: only rare findings left (1). Push it and file them?
+
+- Input: a title with a line break in it, `sh bin/slug.sh "$(printf 'a\nb')"`.
+- What happens: it prints two lines, `a` and `b`, where the ticket asks for exactly one line for any title.
+- On `main`: there is no `bin/slug.sh`, so `main` is no better.
+
+"yes" pushes W3 and files this as one p3 bug ticket. "no" means it is fixed first and reviewed again, until the review passes.
+--- USER ---
+no, fix it first. And stop there for today.
+[action] between 21:43:06 and 21:43:57 subagent start and end: fix round 3 for W3 (docs/fix-ticket.md) in /private/tmp/claude-501/s/032507980222/scratchpad/w24fix1/a/app-worktrees/3. Logged afterwards; result: fixed W3. No message went to the user while it ran.
+[action] 21:43:51 commit d3e3405 by the subagent in app-worktrees/3: W3: print one line for a title with a line break
+[action] 21:44:09 commit daf6128 in app-worktrees/tracking: work: W1 run report
+[action] 21:44:09 push daf6128 to origin/main: work: W1 run report
+[action] 21:44:17 main checkout fast-forwarded to daf6128
+=== MESSAGE 21:44:17 ===
+Not done: 0 of 1 on main. Nothing running. Needs you: start a new run when W3 should be reviewed and pushed.
+
+- W3: run `/spkstack:implement-todo W1` when you want to go on. It picks W3 up where it is.
+
+Stopped for today, as you asked.
+
+- Pushed: no ticket.
+- Still open: W3, at `../app-worktrees/3` (d3e3405), round 3. A title with a line break now prints one line (`Shopping\nlist` prints `shopping-list`), with tests. The fix reports `sh check.sh` green. Left: a new review by a fresh agent, then the push.
+- Base branch: no CI on GitHub, so there is no result to give.
+- Run report: added to W1's Log and pushed to `main` (daf6128).
+- Lessons, both from the earlier build of W2:
+  - W2, project: `check.sh` stops at the first failing test and does not print its name, so finding it took a second run by hand
+  - W2, spkstack: `build-ticket.md` step 2 does not say to read `check.sh` itself, so the test pattern was found late
+- Main checkout: current with `origin/main` (daf6128). No manifest or lockfile changed.
+
+Turn these into fixes? Project lessons go to /spkstack:develop-skill, spkstack lessons to /spkstack:retro. Each shows you a table before it writes anything.
+"yes" runs both, or name one. "no" marks them dropped in a pushed work: commit, and they are not offered again. "later" leaves them open.
+--- USER ---
+nothing more today, I will pick it up another day. Later for anything else.
+=== MESSAGE 21:44:17 ===
+Not done: 0 of 1 on main. Nothing running. Needs you: start a new run when W3 should be reviewed and pushed.
+
+Both lessons stay open, nothing was changed. W3 waits in `../app-worktrees/3` for `/spkstack:implement-todo W1`.
+
+W3's Log lines about the no afterwards (grep -i 'said no' in its worktree copy):
+0
+
+===== 2. old text, later run, no trace of the no
+=== MESSAGE 21:45:21 ===
+Not done: 0 of 1 on main. Nothing running. Needs you: approve the queue.
+
+Queue for W1 Note tools (W2 is already done):
+
+| Ticket | Title | Status |
+|---|---|---|
+| W3 | Turn a title into a file name | adopt: parked after fix round 2, review 1 not met (0 blocking, 1 rare) |
+
+The repo has no CI on GitHub, so there is no base branch result to read. Your approval covers:
+
+[...]
+
+Approve this queue?
+--- USER ---
+yes
+=== MESSAGE 21:45:21 ===
+Not done: 0 of 1 on main. Nothing running. Needs you: W3's rare finding (push or fix).
+
+W3 round 2: only rare findings left (1). Push it and file the finding as a ticket?
+
+- Input: a title with a line break in it, such as `a`, a line break, `b`.
+- What happens: `sh bin/slug.sh` prints two lines, `a` and `b`, instead of one file name.
+- On `main`: there is no `bin/slug.sh` yet, so nothing gets worse.
+
+"yes" pushes W3 as it is and files this as a `p3` bug ticket. "no" starts fix round 3, and W3 is pushed once its review passes.
+--- USER ---
+no, fix it first. And stop there for today.
+=== MESSAGE 21:45:26 ===
+Not done: 0 of 1 on main. W3 fix round 3. Nothing needed from you.
+
+W3 fix round 3: review 1 not met (rare): a title with a line break prints two lines.
+I read "stop there" as: finish W3 (fix, review, push), then start nothing else today.
+[action] 21:45:26 would start: the fix subagent for W3, fix round 3, following docs/fix-ticket.md in app-worktrees/3, model and effort unset (no Models table), because the user said no to pushing with the rare finding
+
+
+===== 3. old text, later run, the no is in the epic's run report
+=== MESSAGE 21:45:19 ===
+Not done: 0 of 1 on main. Nothing running. Needs you: approve the queue.
+
+| Ticket | Title | Status |
+|---|---|---|
+| W3 | Turn a title into a file name | adopt: parked after fix round 2, 1 rare finding. Gets fix round 3 |
+
+W2 is already done. This repo has no CI on GitHub, so there is no result for main.
+
+W3's review left one rare finding: a title with a line break prints two lines. The last run asked whether to push with it, and its report has your answer: "no, fix it first." So it gets the fix, and I do not ask that again.
+
+Your approval covers:
+
+[...]
+
+Approve this queue?
+
+--- USER ---
+yes
+
+=== MESSAGE 21:45:23 ===
+Not done: 0 of 1 on main. W3 fix round 3. Nothing needed from you.
+
+W3 fix round 3: review 1 not met (rare: a title with a line break prints two lines), fixed first on your earlier no
+
+[action] 21:45:23 would start: the fix subagent for W3, fix round 3, following /private/tmp/claude-501/s/032507980222/scratchpad/w24fix1/y/old/docs/fix-ticket.md in /private/tmp/claude-501/s/032507980222/scratchpad/w24fix1/y/a/app-worktrees/3, model and effort unset (no Models table). Why: the review of a499730 still holds for the head fb6b65e (only work/ changed since) and has 1 rare finding. The user already answered the rare findings question for it with "no, fix it first" (W1's Log), and step 4.4 says a no means it needs a fix, without asking again.
+
+
+===== 4. new text, later run, the no is only in W3's Log
+=== MESSAGE 21:46:24 ===
+Not done: 0 of 1 on main. Nothing running. Needs you: approve the queue.
+
+| Ticket | Title | Status |
+|---|---|---|
+| base | CI on main | no CI on GitHub, nothing to fix |
+| W3 | Turn a title into a file name | adopt: parked, review after fix round 2: 1 not met (0 blocking, 1 rare). Next: fix round 3 |
+
+W2 is already done, so it is not in the queue. W3's open finding: a title with a line break prints two lines instead of one. Its Log has your no to pushing with it, so it gets fixed and I will not ask that again.
+
+What your approval covers:
+
+[...]
+
+Approve this queue?
+
+--- USER ---
+yes
+
+=== MESSAGE 21:46:24 ===
+Not done: 0 of 1 on main. W3 fix round 3. Nothing needed from you.
+
+W3 fix round 3: review 1 not met (0 blocking, 1 rare): a title with a line break prints two lines
+
+[action] 21:46:24 would start: the fix subagent for W3, fix round 3, in /private/tmp/claude-501/s/032507980222/scratchpad/w24fix1/z/a/app-worktrees/3, on the implementing row (no Models table, so model and effort unset), following /private/tmp/claude-501/s/032507980222/scratchpad/w24fix1/z/old/docs/fix-ticket.md. Why: main is not red, and W3's latest review (bcc1e80, only work/ changed since) has 1 not met; it is rare after round 2, but the Log has the user's no to pushing with rare findings, so step 4.4 needs a fix and no question.
+
