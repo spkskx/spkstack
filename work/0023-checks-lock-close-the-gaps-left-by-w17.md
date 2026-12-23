@@ -15,10 +15,10 @@ hold: false
 Level check: a check run cannot wait forever on its own outer run without saying so, and every skill that runs the full checks uses the lock.
 
 ## Acceptance criteria
-- `docs/checks-lock.pl`: a call started inside a run of the same repo, but without `SPKSTACK_CHECKS_LOCK` in its environment, does not wait forever in silence. It either runs under the outer run's lock or exits with a message that names the cause and the variable. A process left over from a run that ended still waits its turn.
+- `docs/checks-lock.pl`: a call started inside a run of the same repo, but without `SPKSTACK_CHECKS_LOCK` in its environment, does not wait in silence. It may wait, as long as it prints the cause, the variable, and what to do. The script has no code that detects such a call by processes, pids, or run ids. A process left over from a run that ended still waits its turn.
 - `tests/checks-lock.py` has a test for that case, and it fails on the script as it is now.
 - `docs/ticket-contract.md`, One full check run at a time: the sentence that the lock file's "text only feeds the waiting message" is corrected. The text also decides whether a nested call skips the lock.
-- The same section says that a checks line which clears the environment (`env -i`, some task runners and sandboxes) must pass the variable on, or says why that is no longer needed.
+- The same section says that a checks line which clears the environment (`env -i`, some task runners and sandboxes) must pass the variable on, and what happens when it does not.
 - `skills/setup/SKILL.md` step 7.1 (Run every command that `### Checks` lists) and `skills/develop-skill/SKILL.md` step 4.7 (run the repo's checks) name `../../docs/checks-lock.pl` for a full run.
 - All other tests in `tests/checks-lock.py` still pass.
 
@@ -48,6 +48,7 @@ Level check: a check run cannot wait forever on its own outer run without saying
 ## Questions
 
 ## Adjustments
+- [ ] 2026-12-23: "Use the simple version": remove the detection of a nested call that lost its variable. It waits, and prints the cause and the fix. The contract tells checks that clear the environment to pass the variable on.
 
 ## Review
 
@@ -83,3 +84,4 @@ Scope: in scope. Tautological tests: 7 added, none found. Notes, no row: the inp
 - 2026-12-23 fix-ticket: fix round 3: new tests `run_without_a_proof_still_runs_the_command` (10 faults) and `waiter_whose_ps_fails_or_hangs_takes_its_turn`. Both fail on the reviewed script (`before-fix-round-3.txt`). The faults are simulated from outside the script, without `sandbox-exec`: a Perl module loaded before it replaces `open`, `pipe`, `fork`, or the path of `perl`, and a fake `ps` comes first in `PATH`. For real, by hand (`by-hand.txt`): the review's `sandbox-exec` input prints `ran`, exit 0, and open file limits from 3 to 15 give the same result as `origin/main`'s script. Not exercised: a real process limit, Linux, a real container. The display child still takes one process while the checks run, so checks that need the very last free process of a limit get one fewer than on `origin/main`.
 - 2026-12-23 fix-ticket: fix round 3: rebased onto origin/main (W25 filed), no conflicts. Checks through `checks-lock.pl` on the rebased code: `claude plugin validate .` passes with its 2 known warnings, `tests/checks-lock.py` 21 passed, 0 overlaps in 200 race rounds. On `origin/main`'s script 5 fail and 16 pass. Evidence captured again. Comments: 0 in `docs/checks-lock.pl`.
 - 2026-12-23 fix-ticket: fix round 3: left: the rare row (a detached call, or `ps` denied, waits with a message that names cause and variable). The user was asked and has not answered; the criterion is unchanged. The flaky test is W25, not touched here.
+- 2026-12-23 implement-todo: the user chose the simple version after fix round 3: three fixes of the detection each brought a new rare fault. Criteria 1 and 4 changed to match
