@@ -1,0 +1,27 @@
+# Status line
+
+The first line a user reads about a run, defined once. It answers "are we done?" and "do you need me?" before any detail. `/spkstack:implement-todo` starts every message of a run with it, and `/spkstack:spkmode` starts its answer with it when the user asks how the work is going. Change this file first when the format changes, then update those skills.
+
+```
+<Done|Not done>: <pushed> of <queue> on <base>. <what is running>. <what the user has to do>.
+```
+
+For example:
+
+```
+Not done: 5 of 12 on main. W89 building, W93 in review. Nothing needed from you.
+Not done: 7 of 12 on main. W94 building. Needs you: W90's rare findings (push or fix), W91 is on hold.
+Not done: 11 of 12 on main. Nothing running. Needs you: W92 is stuck on a conflict.
+Done: 12 of 12 on main. Nothing running. Nothing needed from you.
+```
+
+- **Done** only when every ticket in the queue is on `<base>`, `<base>` is not red, and nothing is running or needed from the user. Anything else is `Not done`. A CI run still going on a pushed commit does not change it, but is named: `CI still going on abc1234`.
+- **The queue** is every ticket the user asked for that was not already `done` or `dropped`, blocked ones included, plus the ones added during the run, minus the ones the user dropped. With none, the count reads `nothing left to build`.
+- **What is running**: each ticket being worked on, with `building`, `in review`, `fix round <n>`, or `pushing`, and `<base> is red, fixing`. Otherwise `Nothing running`.
+- **What the user has to do**: everything that waits on them, each named in a few words. The queue approval, an open question (a ticket's, the rare findings one, one about new scope), a `hold`, a stuck ticket, a denied permission, a step or a check only they can do. It stays in the line until it is settled. `Nothing needed from you` only when there is none. `git pull` in the main checkout is not one.
+
+It is true at the moment the message is sent: a build started just before counts as running.
+
+## After it
+
+Details follow on their own lines and stay short: one line per event. Say how a fix or a review went in a few words, and explain more only when the user asks or has to decide something.

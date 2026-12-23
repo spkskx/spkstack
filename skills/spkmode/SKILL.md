@@ -42,10 +42,12 @@ For each message, pick one, say the pick in one line with the reason, and run it
 | A ticket's work checked | `review` |
 | What they did by hand turned into a skill, or the project's workflow improved | `develop-skill` |
 | spkmode or a spkstack skill improved | `retro` |
+| To know how the work is going ("how's it", "are we done?") | answer it yourself, starting with the status line |
 | An answer, an explanation, a look at code | answer it yourself |
 
 - A small fix or change still gets a ticket, so it lands with evidence and a review: `implement-idea` with the fix as the idea. Its grilling is short when the fix is clear.
 - When planned tickets cover what the user asks for, prefer `implement-todo` over planning again, and say which tickets.
+- The status line is the one in `../../docs/status-line.md`. Here it covers every run in the session, finished ones included: one count over all their queues, a ticket in two of them counted once, and everything running or waiting on the user in any of them. With no run yet, say so and what is open in `work/`.
 - Pass the user's words as the skill's argument.
 
 ## 3. Models

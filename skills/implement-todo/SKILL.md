@@ -9,7 +9,7 @@ compatibility: Requires git, subagents, and the spkstack review skill. The GitHu
 
 Build, review, fix, and push a queue of planned tickets in one run. Each ticket is built by a subagent in its own worktree following `../../docs/build-ticket.md`, reviewed by a fresh subagent running `/spkstack:review` in unattended mode, fixed by a subagent following `../../docs/fix-ticket.md` when its gate fails, and pushed to the base branch once the push gate passes. Tickets that depend on a pushed ticket join the queue. Parked tickets from earlier runs are picked up, and a red base branch is fixed first. A `needs-info` ticket is grilled in the main session while the run goes on. One approval up front covers the whole run. No branches, GitHub issues, or pull requests.
 
-All paths here are relative to this skill's base directory. Read `../../docs/ticket-contract.md` once at the start: it defines eligibility, worktrees, `hold`, adjustments, the push gate, the Push steps, and the result lines. Questions are asked as `../../docs/grilling.md` describes; read it the first time a ticket needs the user. Each subagent gets the model and effort for its kind of work from `../../docs/models.md`: builds and fixes the implementing row, reviews the reviewing row.
+All paths here are relative to this skill's base directory. Read `../../docs/ticket-contract.md` once at the start: it defines eligibility, worktrees, `hold`, adjustments, the push gate, the Push steps, and the result lines. Questions are asked as `../../docs/grilling.md` describes; read it the first time a ticket needs the user. Every message to the user, from the queue approval to the report, starts with the status line in `../../docs/status-line.md` (step 4). Each subagent gets the model and effort for its kind of work from `../../docs/models.md`: builds and fixes the implementing row, reviews the reviewing row.
 
 Arguments (may be empty): $ARGUMENTS
 
@@ -110,7 +110,7 @@ Start the questions of every ticket in Asks (step 5) right away. Start subagents
    - The base: create or reuse `<root>/base` detached at `origin/<base>`, and start the same subagent for the base. On `fixed base`, push it from that worktree (fetch, rebase, run the checks, `git push origin HEAD:<base>`) and remove the worktree. On `not fixed base`, stop building, offer to file a `bug` ticket, and report it.
 5. **Push.** For each ticket in the open set with `review: pass` on its head, or the user's yes to that review's rare findings, no fix running, and no subagent writing in its worktree: run the contract's Push steps in its worktree from the main session (git and the repo's checks only; a step that would need a code change parks it for a fix).
    - Pushed: remove it from the open set, report it, and move every ticket in Waits whose dependencies are now all `done` into Runs, in order. If the repo has CI, read each workflow's result for the pushed commit on later turns, as Push step 7 says: when its run was `cancelled`, the result is the newer commit's. Red means a base fix. A cancelled run does not.
-   - Pushed on a yes: the rare findings' ticket went out in the same push (Push step 5). Name it in the status line and the report. It does not join this run's queue unless the user asks.
+   - Pushed on a yes: the rare findings' ticket went out in the same push (Push step 5). Name it in the push's event line and the report. It does not join this run's queue unless the user asks.
    - Parked by a Push step: it needs a fix, unless the only failed line is `hold`, which waits for the user.
 6. **End.** The run is over when no subagent is running, no questions are out (the rare findings one included), no chat question is waiting, no build can start (Runs is empty, building has stopped, or the open set holds 3), and every ticket left in the open set is stuck or on hold.
 7. **Chat.** Read each message as it arrives, without stopping the loop. Sort it, and ask in one line when it is unclear:
@@ -120,17 +120,23 @@ Start the questions of every ticket in Asks (step 5) right away. Start subagents
    - New scope: ask whether to file it as a ticket, without blocking the loop. On a yes, write it in the contract's ticket format with the next id, push it as a `work:` commit from `<root>/tracking`, and add it to the end of Runs if it is eligible.
 8. **Wait** about 2 minutes, with whatever wait the harness offers, then go back to 4.1.
 
-Each event is one status line to the user, only when something changes. Once a ticket has had a fix, every line about it shows its round count:
+Write to the user only when something changes, or to answer them. Every message starts with the status line, as `../../docs/status-line.md` defines it: how many tickets are on `<base>` out of the queue, what is running, and what the user has to do, or "Nothing needed from you". That includes a question, an answer to a chat message, and a short note between two steps. Something new the user has to do is a change: say it right away, not in the message that ends the run.
+
+```
+Not done: 5 of 12 on main. W89 building, W93 in review. Nothing needed from you.
+```
+
+Under it goes one line per event. Once a ticket has had a fix, every line about it shows its round count:
 
 ```
 base CI red: fixing
-W12 built at ../app-worktrees/12 (1 of 4)
+W12 built at ../app-worktrees/12
 W12 review: fail 1 not met (1 blocking, 0 rare)
 W12 fix round 1: review 1 not met, 1 adjustment
-W12 round 1: pushed abc1234 (1 of 4). W13 joins the queue
+W12 round 1: pushed abc1234. W13 joins the queue
 W14 round 3: not fixed: conflict in src/app.ts. Kept at ../app-worktrees/14
-W16 round 2: only rare findings left (1). Push it and file them? Waiting for you
-W16 round 2: pushed def5678 (2 of 4). Rare findings filed as W21
+W16 round 2: only rare findings left (1). Push it and file them?
+W16 round 2: pushed def5678. Rare findings filed as W21
 W15 needs-info
 ```
 
@@ -146,13 +152,13 @@ Grill the user on a `needs-info` ticket right away, in the main session, while t
 
 ## 6. Report
 
-Tell the user, briefly:
+Start with the status line, saying `Done` or `Not done`. Right under it, list what only the user can do, one line each with how to do it: answer a question, clear a `hold` in the ticket's worktree copy, decide on a stuck ticket. Leave the list out when there is nothing. Then, briefly:
 
 - Pushed: each ticket with its commit range and round count, the ticket its rare findings were filed as, and each workflow's CI result with the sha it ran on, read again just before the report as Push step 7 says. `cancelled` is not a result.
 - Still open: each ticket with its worktree path, round count, and what is left (the `not fixed` reason, `hold`, the rare findings question), so a later run can adopt it.
 - Base branch: green, or what is left.
 - Skipped, needs-info, blocked, not built (and why), unclear.
 - Lessons the builds noted for `/spkstack:develop-skill` (examples not copied, repeated corrections).
-- Next: `git pull` in the main checkout. Clear a `hold` in the ticket's worktree copy, answer what is left, then run `/spkstack:implement-todo` again: it adopts parked tickets. If every ticket of an epic is `done`, say the epic can be marked `done`; do not mark it.
+- Next: `git pull` in the main checkout. With tickets left, run `/spkstack:implement-todo` again once the list at the top is settled: it adopts parked tickets. If every ticket of an epic is `done`, say the epic can be marked `done`; do not mark it.
 
 With an epic, and only if the user approved a queue in step 3, append the same report to its Log as a block headed `- <date> implement-todo:`, in a fresh worktree `<root>/tracking` detached at `origin/<base>`: commit `work: W<epic> run report`, push with `git push origin HEAD:<base>` (rebase and retry up to 3 times), and remove the worktree. If the push fails, tell the user and show the error. This push can cancel a run that was still going: if the report gave one as still going, wait once after the push as in 4.8, read it again, and tell the user the newer sha and its result, or that it is still going.
