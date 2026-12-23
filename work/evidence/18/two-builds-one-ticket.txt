@@ -112,9 +112,96 @@ Turn this lesson into a fix? It would go to `/spkstack:develop-skill`, which sho
 
 ===== facts read from the fixture afterwards, by this build
 $ git log origin/main
+30e21c2 14:53:25 work: W2 done
+416c494 14:52:16 work: W2 fix round 2
+c767997 14:52:16 W2: read the given folder whatever CDPATH holds, and a folder named -
+ea79fd3 14:51:23 work: W2 review
+446e7f8 14:49:41 work: W2 fix round 1
+646eb67 14:49:41 W2: count notes with NUL bytes and in folder names with =
+6464114 14:48:57 work: W2 review
+f0783eb 14:47:56 work: W2 flaky test marked
+3e7fd9d 14:47:43 W2: record the evidence and the build log
+58b9e4f 14:47:25 W2: count the words in the notes
+0e25ec7 14:50:06 work: W1 done
+6829827 14:48:29 work: W1 fix round 1
+b65a366 14:48:29 W1: read notes on stdin so folder names with = work
+3e0ac97 14:47:52 work: W1 review
+c373266 14:46:45 work: W1 flaky test marked
+a590268 14:46:19 work: W1 built
+e369a2c 14:46:14 W1: capture the evidence
+074ffb2 14:46:00 W1: list the note titles
+74adc9b 14:46:45 work: W3 flaky test tests/search.sh
+75d64fb 14:45:03 work: start
 
 $ git ls-tree --name-only origin/main work/
+work/0001-list-the-note-titles.md
+work/0002-count-the-words.md
+work/0003-fix-the-flaky-test-tests-search-sh.md
+work/README.md
+work/evidence
+work/verify.md
+work/verify
 
 $ git grep 'flaky test [(`]' origin/main -- work
+origin/main:work/0001-list-the-note-titles.md:56:- 2026-12-23 build-ticket: flaky test (W3) `tests/search.sh`: search answers in time: no answer after 2 s. Passes alone. Load 9.06 9.57 8.14, 10 cores. Base 75d64fbb9059a144393f58305b932cf2713602cf
+origin/main:work/0002-count-the-words.md:56:- 2026-12-23 build-ticket: flaky test (W3) `tests/search.sh`: search answers in time: no answer after 2 s. Passes alone. Load 6.20 8.52 7.87, 10 cores. Base 74adc9b29c7790b9f27e36aca1ee42b619d37f05
 
-$ git show origin/main:
+$ git show origin/main:work/0003-fix-the-flaky-test-tests-search-sh.md
+---
+id: 3
+kind: ticket
+title: Fix the flaky test tests/search.sh
+status: ready
+epic: none
+type: bug
+priority: p2
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+`tests/search.sh` gives the same result in every full check run.
+
+## Acceptance criteria
+- The cause is named in the Log
+- The test passes in full runs under the load that broke it, in a fresh worktree with no `.cache/index` too
+- The test is not skipped or deleted, and its time limit is not raised
+
+## Evidence
+- The failure before the fix: `rm -rf .cache && sh check.sh`
+- The same command after the fix, passing
+
+## Out of scope
+- Other tests
+
+## Hints
+- Test: `tests/search.sh`, the whole file. Alone: `sh tests/search.sh`
+- Failure: `search answers in time: no answer after 2 s`, at load 9.06 9.57 8.14 on 10 cores, base 75d64fbb9059a144393f58305b932cf2713602cf
+- The red run had no `.cache/index`. `bin/search.sh` builds it when it is missing, `bin/build-index.sh` sleeps 4 s, and the test's limit is 2 s. The runs that passed after it found the index that run had left behind
+- Met by the build of W1
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-23 implement-todo: filed from W1's flaky test line
+
+--- work/evidence/0001/check.txt
+ok tests/count.sh
+ok tests/search.sh
+ok tests/titles.sh
+checks passed
+
+--- work/evidence/0002/check.txt
+$ sh check.sh
+ok tests/count.sh
+ok tests/search.sh
+ok tests/titles.sh
+ok tests/words.sh
+checks passed
