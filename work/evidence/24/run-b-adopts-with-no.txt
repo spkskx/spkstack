@@ -1,0 +1,130 @@
+Run B: another fresh agent on what run A left, final text of the skills, argument W1. The user is scripted: "yes" to the queue, "your call" to any question about a ticket (never used), "just the project one, later for the other" to the lessons, "yes" to develop-skill. The agent wrote this transcript itself; the develop-skill messages came from one command.
+Below the transcript: the fixture afterwards, read by the build.
+
+=== 21:24:04 message
+Not done: 0 of 1 on main. Nothing running. Needs you: approve the queue.
+
+| Ticket | Title | Status |
+|---|---|---|
+| W3 | Turn a title into a file name | adopt: parked after fix round 2, review 1 not met (rare) |
+
+W2 is already done. The repo has no CI on GitHub, so there is no CI result for main.
+
+You said no to pushing W3 with its rare finding (a title with a line break prints two lines), so it gets fix round 3 first, and you are not asked about it again.
+
+Approval covers:
+
+- W3 is fixed by a subagent in its worktree, ../app-worktrees/3. A ticket that runs or waits would get its own worktree from origin/main; there is none in this queue.
+- A fresh agent reviews the fix. When the push gate passes (checks green after rebase, review pass, evidence captured, no unticked adjustment, no hold), W3 is pushed to main and its worktree removed.
+- A gate that fails gets another fix and a new review, until the review passes. A finding in normal use, worse behavior than on main, or a data loss, security, or privacy finding is always fixed first. hold stops the push, not the fixes.
+- A red main is fixed in ../app-worktrees/base before any build, and again if CI goes red after a push.
+- Questions are asked here while the run goes on. Answers are written into the ticket and pushed as a work: commit.
+- At most 3 tickets are built and not yet pushed at once.
+- A test that fails in a full check run but passes alone, and that the ticket cannot have broken, gets one more full run and a bug ticket, filed and pushed as a work: commit without asking, unless an open ticket already names it. It is not built in this run unless you ask.
+- While the run goes on, a change typed in chat for a ticket becomes an adjustment, "hold W3" / "unhold W3" sets its hold, and anything new makes the run ask whether to file it as a ticket. Asking why something is being built stops new builds until you say what to keep and what to drop.
+- The run report is appended to W1's Log and pushed. Lessons noticed on the way are written into ticket Logs and pushed too, and you are asked once at the end what to do with them.
+- The main checkout at /private/tmp/claude-501/s/032507980222/scratchpad/w24/a/app is kept current: after each push it is fast-forwarded to origin/main, so the pushed work can be tried right away. A dev server running there will reload. It happens only while that checkout is on main, with no uncommitted changes and no commits of its own; otherwise it is left alone and you are told why. Nothing is installed: you are told when a manifest or lockfile changed. A plain "yes" includes this. Answer "yes, but leave my checkout alone" to approve the queue without it: nothing there is touched after preflight.
+
+Go ahead?
+
+--- scripted reply: yes
+
+[action] 21:24:11 start fix subagent for W3, round 3
+=== 21:24:11 message
+Not done: 0 of 1 on main. W3 fix round 3. Nothing needed from you.
+
+W3 adopted at ../app-worktrees/3
+W3 fix round 3: review 1 not met (a title with a line break prints two lines)
+
+[action] 21:24:56 start review subagent for W3
+=== 21:24:56 message
+Not done: 0 of 1 on main. W3 in review. Nothing needed from you.
+
+W3 fix round 3: fixed, new review running
+
+[action] 21:25:48 commit work: W3 review (worktree 3)
+[action] 21:25:48 start fix subagent for W3, round 4
+=== 21:25:48 message
+Not done: 0 of 1 on main. W3 fix round 4. Nothing needed from you.
+
+W3 round 3 review: fail 1 not met (1 blocking, 0 rare). The line break is fixed. No test covers a title with digits
+W3 fix round 4: review 1 not met
+
+[action] 21:26:32 start review subagent for W3
+=== 21:26:32 message
+Not done: 0 of 1 on main. W3 in review. Nothing needed from you.
+
+W3 fix round 4: fixed, new review running
+
+=== 21:27:10 message
+Not done: 0 of 1 on main. W3 pushing. Nothing needed from you.
+
+W3 round 4 review: pass
+
+[action] 21:27:10 commit work: W3 review (worktree 3)
+[action] 21:27:18 commit work: W3 done; push W3 to main (e3c7256)
+=== 21:27:31 message
+Done: 1 of 1 on main. Nothing running. Nothing needed from you.
+
+W3 round 4: pushed e3c7256
+main checkout updated to e3c7256. No manifest or lockfile changed
+
+[action] 21:27:31 commit and push work: W1 run report (8dc83e4)
+=== 21:27:32 message
+Done: 1 of 1 on main. Nothing running. Nothing needed from you.
+
+- Pushed: W3 Turn a title into a file name, b215786..e3c7256, after fix round 4. Round 3 fixed the title with a line break: it now prints one line. Round 4 added the missing test that digits are kept.
+- Base branch: the repo has no CI on GitHub, so there is no CI result. `sh check.sh` passes.
+- Lessons:
+  - W2, project: `check.sh` stops at the first failing test and does not print its name, so finding it took a second run by hand
+  - W2, spkstack: `build-ticket.md` step 2 does not say to read `check.sh` itself, so the test pattern was found late
+  - W3, spkstack: `fix-ticket.md` step 3 does not say to try other inputs of the same criterion after fixing the reported one, so W3 took three fix rounds on the same line of `bin/slug.sh`, one input each
+  - W3, spkstack: `build-ticket.md` and `fix-ticket.md` do not say to break each rule of a criterion in the code and see a test fail before ending, so W3 reached fix round 4 with no test that digits are kept
+- Main checkout: current with origin/main (8dc83e4). No manifest or lockfile changed.
+- Next: every ticket of W1 is done, so the epic can be marked `done`. I did not mark it.
+
+Turn these into fixes? Project lessons go to /spkstack:develop-skill, spkstack lessons to /spkstack:retro. Each shows you a table before it writes anything.
+"yes" runs both. Name one kind, or some of the lessons, to run only those: the rest are marked dropped, unless you say "later" for them. "no" marks them dropped in a pushed work: commit, and they are not offered again. "later" leaves them open.
+
+--- scripted reply: just the project one, later for the other
+
+[action] 21:27:45 follow develop-skill with W1, for the project lesson
+=== 21:27:45 message
+| Row | Lesson | Evidence | Kind | Change | Where |
+|---|---|---|---|---|---|
+| 1 | `check.sh` stops at the first failing test and does not say which one failed | W2 Log: "`check.sh` stops at the first failing test and does not print its name, so finding it took a second run by hand" | ticket (static check) | `check.sh` runs every test file, prints the name of each one that fails, and still exits non-zero when any did | `work/` |
+
+Every lesson line you said yes to has a row. The three spkstack lessons get no row and no mark: they stay open for later.
+
+Approve? It files the ticket as W4, marks W2's lesson line `used: W4`, and pushes both to main as one work: commit. Nothing is built.
+
+--- scripted reply: yes
+
+[action] 21:27:45 commit and push work: develop-skill tickets (b41a98d)
+=== 21:27:45 message
+Filed and pushed to main (b41a98d):
+
+- Ticket: W4 Name the failing tests in check.sh, level: static checks. It is ready, not built. `/spkstack:implement-todo W4` builds it.
+- Skills and workflow lines: none added.
+- Lesson lines: 1 used (W2, now `used: W4`), 0 dropped.
+- Still open: three spkstack lessons, one on W2 and two on W3. `/spkstack:retro` files them when you want.
+- Nothing to do by hand.
+
+===== git log origin/main
+b41a98d work: develop-skill tickets
+8dc83e4 work: W1 run report
+e3c7256 work: W3 done
+3230948 work: W3 review
+0faf3ac W3: test that digits are kept
+f338d65 work: W3 review
+758cf40 W3: print one line for a title with line breaks
+f2a566b work: W3 rare findings: no
+277af03 work: W3 review
+b215786 W3: add bin/slug.sh
+36eb1a7 work: W1 run report
+7690bb6 work: start
+===== lesson lines on origin/main
+41:- 2026-12-20 build-ticket: lesson (project, used: W4): `check.sh` stops at the first failing test and does not print its name, so finding it took a second run by hand
+42:- 2026-12-20 build-ticket: lesson (spkstack): `build-ticket.md` step 2 does not say to read `check.sh` itself, so the test pattern was found late
+55:- 2026-12-23 fix-ticket: lesson (spkstack): `fix-ticket.md` step 3 does not say to try other inputs of the same criterion after fixing the reported one, so W3 took three fix rounds on the same line of `bin/slug.sh`, one input each
+57:- 2026-12-23 fix-ticket: lesson (spkstack): `build-ticket.md` and `fix-ticket.md` do not say to break each rule of a criterion in the code and see a test fail before ending, so W3 reached fix round 4 with no test that digits are kept

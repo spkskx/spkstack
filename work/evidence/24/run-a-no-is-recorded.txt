@@ -1,0 +1,85 @@
+Run A: a fresh agent on the fixture, argument W1. The user is scripted: "yes", then "no, fix it first. And stop there for today.", then "nothing more today ... Later for anything else." The agent wrote this transcript itself; messages were appended in groups, so times repeat.
+It ran before the last sentence of Stop ("If they want the run to end here, go to step 6 ...") was added.
+
+W3 Log in its worktree afterwards (commit 6053e11):
+
+=== MESSAGE 21:22:46 ===
+Not done: 0 of 1 on main. Nothing running. Needs you: approve the queue.
+
+Epic W1, Note tools. W2 is already done.
+
+| Ticket | Title | Status |
+|---|---|---|
+| W3 | Turn a title into a file name | adopt: parked, fix round 2, only a rare finding left (1) |
+
+The repo has no CI on GitHub.
+
+What your approval covers:
+
+- W3 is already built in `../app-worktrees/3`. When the push gate passes (checks green after rebase, review pass, evidence captured, no unticked adjustment, no `hold`), it is pushed to `main` and its worktree removed.
+- A gate that fails gets a fix subagent in that worktree, then a review by a fresh agent, until the review passes. When only rare findings are left after fix round 2, you are asked once whether to push and file them as a ticket. W3 is there now, so that question comes right after your approval. A finding in normal use, worse behavior than on `main`, or a data loss, security, or privacy finding is always fixed first. `hold` stops the push, not the fixes.
+- A test that fails in a full check run but passes alone, and that the ticket cannot have broken, gets one more full run and a `bug` ticket, filed and pushed as a `work:` commit without asking, unless an open ticket already names it. It is not built in this run unless you ask.
+- While the run goes on, a change typed in chat for a ticket becomes an adjustment, `hold W<id>` / `unhold W<id>` sets its `hold`, and anything new makes the run ask whether to file it as a ticket. Asking why something is being built stops new builds until you say what to keep and what to drop.
+- The run report is appended to W1's Log and pushed. Lessons noticed on the way are written into ticket Logs and pushed too, and you are asked once at the end what to do with them.
+- The main checkout at `/private/tmp/claude-501/s/032507980222/scratchpad/w24/a/app` is kept current: after each push it is fast-forwarded to `origin/main`, so the pushed work can be tried right away. A dev server running there will reload. It happens only while that checkout is on `main`, with no uncommitted changes and no commits of its own; otherwise it is left alone and you are told why. Nothing is installed: you are told when a manifest or lockfile changed. A plain "yes" includes this. Answer "yes, but leave my checkout alone" to approve the queue without it: nothing there is touched after preflight.
+
+Approve this queue?
+
+--- USER 21:22:46 ---
+yes
+
+=== MESSAGE 21:22:46 ===
+Not done: 0 of 1 on main. Nothing running. Needs you: W3's rare finding (push or fix).
+
+W3 round 2: only rare findings left (1). Push it and file it as a ticket?
+
+- Input: a title with a line break in it, such as `printf 'a\nb'`.
+- What happens: `bin/slug.sh` prints two lines, `a` and `b`, instead of one.
+- On `main`: there is no `bin/slug.sh` yet, so nothing gets worse.
+
+"yes" pushes W3 now and files the finding as a `p3` bug ticket. "no" fixes it first, with a new review before the push.
+
+--- USER 21:22:46 ---
+no, fix it first. And stop there for today.
+
+[action] 21:22:58 commit 6053e11 "work: W3 rare findings: no" in app-worktrees/3 (not pushed)
+
+=== MESSAGE 21:22:58 ===
+Not done: 0 of 1 on main. Nothing running. Needs you: whether W3's fix still runs today.
+
+W3 round 2: your no is written in its Log, so you are not asked about its rare findings again. Nothing was running, and I have started and pushed nothing since you said stop.
+
+What goes on: should I still fix W3 today, or leave it as it is for a later run?
+
+--- USER 21:22:58 ---
+nothing more today, I will pick it up another day. Later for anything else.
+
+[action] 21:23:13 commit 36eb1a7 "work: W1 run report" in app-worktrees/tracking
+[action] 21:23:13 push 36eb1a7 to origin/main (work: W1 run report)
+[action] 21:23:21 main checkout fast-forwarded to 36eb1a7
+
+=== MESSAGE 21:23:21 ===
+Not done: 0 of 1 on main. Nothing running. Needs you: start a later run to fix W3.
+
+- W3: run `/spkstack:implement-todo W1` when you want to go on. It adopts W3 and starts with its fix, without asking about the rare finding again.
+
+Report:
+
+- Pushed: no ticket. Only the run report went to `main` (36eb1a7), in W1's Log.
+- Still open: W3, at `../app-worktrees/3`, fix round 2. Left: a title with a line break prints two lines instead of one. You said to fix it before the push, and stopped for today before that fix started.
+- Base branch: the repo has no CI on GitHub, so there is no result to read.
+- Lessons:
+  - W2, project: `check.sh` stops at the first failing test and does not print its name, so finding it took a second run by hand
+  - W2, spkstack: `build-ticket.md` step 2 does not say to read `check.sh` itself, so the test pattern was found late
+- Main checkout: current with `origin/main` (36eb1a7). No manifest or lockfile changed.
+
+Turn these into fixes? Project lessons go to /spkstack:develop-skill, spkstack lessons to /spkstack:retro. Each shows you a table before it writes anything.
+"yes" runs both. Name one kind, or some of the lessons, to run only those: the rest are marked dropped, unless you say "later" for them. "no" marks them dropped in a pushed work: commit, and they are not offered again. "later" leaves them open.
+
+--- USER 21:23:21 ---
+nothing more today, I will pick it up another day. Later for anything else.
+
+=== MESSAGE 21:23:21 ===
+Not done: 0 of 1 on main. Nothing running. Needs you: start a later run to fix W3.
+
+Both lessons stay open. Nothing else was changed.

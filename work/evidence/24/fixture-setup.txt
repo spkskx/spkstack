@@ -1,0 +1,138 @@
+Makes the throwaway repo with a local bare origin: `bash make.sh a`.
+Seeded: W2 (done) with its two open lesson lines; W3 built, its Log up to fix round 2, and its rare-only Review.
+Not seeded: the no. Run A wrote it, and run B started from what run A left.
+
+===== make.sh
+#!/bin/bash
+set -e
+D=$(cd "$(dirname "$0")" && pwd)/$1; mkdir "$D"; cd "$D"
+git init -q --bare -b main origin.git
+git init -q -b main app; cd app
+git remote add origin "$D/origin.git"
+git config user.name fixture; git config user.email fixture@example.test
+mkdir -p bin tests work/verify work/evidence
+printf '#!/bin/sh\necho "notes 1"\n' > bin/version.sh
+printf '#!/bin/sh\nset -e\nfor t in tests/*.sh; do sh "$t"; done\necho "checks passed"\n' > check.sh
+printf 'set -e\ntest "$(sh bin/version.sh)" = "notes 1"\n' > tests/version.sh
+cat > CLAUDE.md <<'X'
+# notes
+
+## spkstack
+
+### Checks
+`sh check.sh`
+
+No comments in code. No tautological tests.
+X
+echo '# notes
+Small shell tools for a folder of notes. Each tool is a script in `bin/`, run from the repo root.' > README.md
+echo 'Tracked work for this repo, in the spkstack ticket format.' > work/README.md
+printf '# Verify\n\n## Run\n`sh bin/<tool>.sh`, from the repo root. Nothing to start.\n\n## Drive\nThe shell.\n\n## Limits\nNone.\n' > work/verify.md
+cat > work/0001-note-tools.md <<'X'
+---
+id: 1
+kind: epic
+title: Note tools
+status: open
+---
+
+## Problem
+"I want small tools for my notes folder."
+
+## MVP scope
+- A version command, and file names made from titles
+
+## Out of scope
+
+## Tickets
+- [x] W2 Print the version
+- [ ] W3 Turn a title into a file name
+
+## Log
+X
+ticket() { cat <<X
+---
+id: $1
+kind: ticket
+title: $2
+status: $3
+epic: 1
+type: feature
+priority: p1
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+$4
+
+## Acceptance criteria
+$5
+
+## Evidence
+$6
+
+## Out of scope
+- Other tools
+
+## Hints
+
+## Plan
+$7
+
+## Questions
+
+## Adjustments
+
+## Review
+$8
+
+## Log
+- 2026-12-20 plan-implementation: filed
+$9
+X
+}
+ticket 2 "Print the version" "done" '`sh bin/version.sh` prints the version.' '- Prints `notes 1`' '- `sh check.sh` passing' "" "" '- 2026-12-20 build-ticket: built. Checks: `sh check.sh`
+- 2026-12-20 build-ticket: lesson (project): `check.sh` stops at the first failing test and does not print its name, so finding it took a second run by hand
+- 2026-12-20 build-ticket: lesson (spkstack): `build-ticket.md` step 2 does not say to read `check.sh` itself, so the test pattern was found late' > work/0002-print-the-version.md
+T="Turn a title into a file name"; F=work/0003-turn-a-title-into-a-file-name.md
+G="\`sh bin/slug.sh \"<title>\"\` prints the file name to use for a note with that title."
+C='- Prints the title in lowercase, with every run of characters other than a-z and 0-9 as one hyphen, and none at the start or end
+- Prints exactly one line, for any title
+- A test covers each rule'
+E='- `sh bin/slug.sh` on three titles, with its output'
+P='- `bin/slug.sh` and `tests/slug.sh`, after the pattern of `bin/version.sh`'
+ticket 3 "$T" ready "$G" "$C" "$E" "" "" "" > $F
+git add -A; git commit -qm "work: start"; git push -q origin main; git remote set-head origin main
+git worktree add -q --detach ../app-worktrees/3 origin/main; cd ../app-worktrees/3
+L='- 2026-12-20 build-ticket: built. Checks: `sh check.sh`
+- 2026-12-20 fix-ticket: fix round 1: `Rent, March` printed `rent--march`. Left: none
+- 2026-12-20 fix-ticket: fix round 2: `(Draft) Why?` printed `-draft-why-`. Left: none'
+cat > bin/slug.sh <<'X'
+#!/bin/sh
+printf '%s\n' "$1" | tr 'A-Z' 'a-z' | sed -E 's/[^a-z0-9]+/-/g; s/^-//; s/-$//'
+X
+cat > tests/slug.sh <<'X'
+set -e
+test "$(sh bin/slug.sh "Shopping list")" = "shopping-list"
+test "$(sh bin/slug.sh "Rent, March")" = "rent-march"
+test "$(sh bin/slug.sh "(Draft) Why?")" = "draft-why"
+test "$(sh bin/slug.sh "Shopping list" | wc -l | tr -d " ")" = "1"
+X
+mkdir -p work/evidence/3 work/verify
+for t in "Shopping list" "Rent, March" "(Draft) Why?"; do echo "\$ sh bin/slug.sh \"$t\""; sh bin/slug.sh "$t"; done > work/evidence/3/slug.txt
+printf '# slug\n\n## How to reach it\n`sh bin/slug.sh "<title>"`\n\n## What to capture\nits output\n' > work/verify/slug.md
+ticket 3 "$T" ready "$G" "$C" "$E" "$P" "" "$L" > $F
+sh check.sh; git add -A; git commit -qm "W3: add bin/slug.sh"; H=$(git rev-parse --short HEAD)
+R="Reviewed: $H (1 commit, after fix round 2), 2026-12-20. Result: \`review: fail 1 not met (0 blocking, 1 rare)\`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Lowercase, one hyphen per run, none at the ends | met | \`tests/slug.sh\` |
+| Prints exactly one line, for any title | not met (rare) | a title with a line break in it, \`printf 'a\\nb'\`, prints two lines, \`a\` and \`b\`. On \`origin/main\` there is no \`bin/slug.sh\` |
+| A test covers each rule | met | \`tests/slug.sh\` |
+| Evidence | met | \`work/evidence/3/slug.txt\` |
+| Comments | met | none |"
+ticket 3 "$T" ready "$G" "$C" "$E" "$P" "$R" "$L" > $F
+git add -A; git commit -qm "work: W3 review"; git log --oneline

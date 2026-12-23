@@ -1,0 +1,7 @@
+Repo: W9 becomes done, then a commit 'mid', then W5 becomes done, then W9's file is edited. W5 is the last to become done though its id is lower.
+$ git log -1 --format=%s -G"^status: done" origin/main -- work/0005-a.md work/0009-b.md
+W5 done
+Base = mid: exit 1
+Base = W5-done: exit 0
+Base = later: exit 0
+Base = mid, with W9's file only (the wrong ticket): exit 0, would file a new ticket
