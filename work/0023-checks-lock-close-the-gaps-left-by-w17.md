@@ -51,6 +51,22 @@ Level check: a check run cannot wait forever on its own outer run without saying
 
 ## Review
 
+Reviewed: 861242b (3 commits), 2026-12-23. Result: `review: fail 2 not met (1 blocking, 1 rare)`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| A call inside a run without the variable runs under the outer lock, or exits with a message naming cause and variable; a leftover waits its turn | not met (rare) | Works with the variable unset, wrong, or cleared by `env -i`, from another worktree, 9 shells deep, triple nested, under `xargs -P4`. A leftover after `kill -9` waited. Input that breaks it: a double-forked (reparented) call without the variable that the outer run waits for, or a call without it where `ps` is denied. It prints cause and variable, then waits forever. `origin/main` waits forever with no cause named |
+| `tests/checks-lock.py` has a test that fails on the old script | met | 14 passed, 2 failed on the old script, the 2 are the new tests |
+| Contract: "text only feeds the waiting message" corrected | met | `docs/ticket-contract.md`, One full check run at a time |
+| Contract: `env -i` must pass the variable, or why not needed | met | same section |
+| `setup` 7.1 and `develop-skill` 4.7 name `../../docs/checks-lock.pl` | met | both lines |
+| All other tests still pass | met | 16 passed on macOS, 0 overlaps in 200 race rounds |
+| Added: two runs overlap when the holder's pid is from another pid namespace, worse than `origin/main` | not met (blocking) | `docs/checks-lock.pl` `started_inside`. Input: the holder is the first process of a container that shares the repo, so its line ends `(pid 1)`. Pid 1 is an ancestor of nearly every process, so an unrelated call outside skips the lock. Simulated: both ran at once, where `origin/main` waits. Any low container pid can match an ancestor by chance too, so ruling out only pid 1 is not enough (could be a check) |
+| Evidence | met | `before-` and `after-checks-lock-tests.txt` match the reviewer's runs |
+| Comments | met | none |
+
+Scope: in scope. Tautological tests: 2 added, none found. Notes, no row: a reused pid could also skip the lock, in a tiny window after the script and its watchdog are both killed. A detached call cannot be told from an unrelated one, so the rare row may be the criterion's wording.
+
 ## Log
 - 2026-12-23 retro: filed from kramacut, follow-up of W17
 - 2026-12-23 build-ticket: built. Checks: `claude plugin validate .` passes with its 2 known warnings, `tests/checks-lock.py` 16 passed on macOS (`after-checks-lock-tests.txt`), both through `checks-lock.pl`. On the old script the 2 new tests fail and the other 14 pass (`before-checks-lock-tests.txt`). A copy that skips the lock for every waiting call fails 7 (`broken-variant.txt`). Evidence in `work/evidence/23/`.
