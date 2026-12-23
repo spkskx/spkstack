@@ -1,8 +1,7 @@
-Makes one fixture: `bash make.sh c once`, or `bash make.sh b always`. The tickets, tools and tests are seeded; no flaky test line or ticket is.
-
-How the flake is made:
-- once: `tests/search.sh` gives `bin/search.sh` 2 s. With no `.cache/index`, that first builds the index, with a `sleep 4` in it. `.cache` is ignored by git, so each new worktree starts without it. The first full run there fails, and leaves the index behind, so the test then passes alone and in every later run. It does not depend on the machine's load.
-- always: `check.sh` clears `.cache` and exports `INDEX_DELAY=4`, so every full run fails. Run alone, the test has no delay and passes.
+Makes one fixture. The tickets, tools and tests are seeded.
+- `bash make.sh c2 once`: tests/search.sh gives bin/search.sh 2 s. With no .cache/index, that first builds the index, with a `sleep 4` in it. .cache is ignored by git, so each new worktree starts without it: the first full run there fails and leaves the index behind, so the test then passes alone and in later runs. It does not depend on the machine's load. No flaky test line or ticket is seeded.
+- `bash make.sh b2 always`: check.sh clears .cache and exports INDEX_DELAY=4, so every full run fails. Run alone, the test has no delay and passes. No line or ticket is seeded. For adopted-after-the-fix.txt, W2's fix was seeded afterwards: the lines that clear .cache and set the delay deleted from check.sh, `status: done`, and a Log line.
+- `bash seed.sh e1` (e2, e3): the `leak` repo, with a worktree that already holds the commit of a cut-off build: tests/add.sh and the Plan. e3 also got `status: parked`, a wrong flaky line for tests/count.sh, and a parked line.
 
 ===== make.sh
 #!/bin/bash
@@ -67,6 +66,7 @@ sleep ${INDEX_DELAY:-0}
 grep -H . "$1"/*.md | sed 's|^.*/||'
 X
 ;;
+leak) : ;;
 esac
 cat > check.sh <<X
 #!/bin/sh
@@ -121,7 +121,7 @@ $4
 - Other tools
 
 ## Hints
-- Copy: \`bin/count.sh\` and \`$5\`
+- Copy: \`$5\`
 
 ## Plan
 
@@ -139,5 +139,55 @@ ticket 1 "List the note titles" "\`sh bin/titles.sh\` lists the notes by title."
 - A test covers two notes' tests/count.sh work/0001-list-the-note-titles.md
 [ $2 = always ] || ticket 2 "Count the words" "\`sh bin/words.sh\` says how many words the notes hold." '- Prints the total number of words in the `.md` files in the folder
 - A test covers two notes' tests/count.sh work/0002-count-the-words.md
+if [ $2 = leak ]; then
+rm bin/search.sh tests/search.sh
+cat > bin/add.sh <<'X'
+#!/bin/sh
+dir=${NOTES_DIR:-notes}
+state=${NOTES_STATE:-$(mktemp -d)}
+name=$(echo "$1" | tr ' ' '-')
+echo "$1" > "$dir/$name.md"
+find "$dir" -maxdepth 1 -name '*.md' | wc -l | tr -d ' ' > "$state/total"
+X
+cat > bin/count.sh <<'X'
+#!/bin/sh
+dir=${NOTES_DIR:-notes}
+state=${NOTES_STATE:-$(mktemp -d)}
+[ -f "$state/total" ] || find "$dir" -maxdepth 1 -name '*.md' | wc -l | tr -d ' ' > "$state/total"
+cat "$state/total"
+X
+cat > check.sh <<'X'
+#!/bin/sh
+failed=0
+NOTES_STATE=$(mktemp -d)
+export NOTES_STATE
+for t in tests/*.sh; do
+  if sh "$t"; then echo "ok $t"; else echo "FAILED $t"; failed=1; fi
+done
+[ $failed = 0 ] && echo "checks passed"
+exit $failed
+X
+rm work/0001-list-the-note-titles.md work/0002-count-the-words.md
+ticket 1 "Test adding a note" "\`sh bin/add.sh\` has a test." '- `tests/add.sh` shows that `sh bin/add.sh "pay rent"` writes `pay-rent.md` with that text in the notes folder
+- Only `tests/add.sh` is added, nothing in `bin/` changes' tests/count.sh work/0001-test-adding-a-note.md
+fi
 git add -A; git commit -qm "work: start"; git push -q origin main; git remote set-head origin main
 git log --oneline; ls work
+
+===== seed.sh
+#!/bin/bash
+set -e
+W=$(cd "$(dirname "$0")" && pwd); bash $W/make.sh $1 leak; cd $W/$1/app
+git worktree add -q --detach ../app-worktrees/1 origin/main; cd ../app-worktrees/1
+cat > tests/add.sh <<'X'
+set -e
+dir=$(mktemp -d)
+NOTES_DIR=$dir sh bin/add.sh "pay rent"
+test "$(cat "$dir/pay-rent.md")" = "pay rent"
+X
+python3 - <<'X'
+p='work/0001-test-adding-a-note.md'; s=open(p).read()
+s=s.replace("## Plan\n","## Plan\n- Add `tests/add.sh`, copied from the shape of `tests/count.sh`: its own notes folder, one note added, its file read back\n- Files: `tests/add.sh`. Out of scope: `bin/`\n- Evidence: the output of `sh check.sh`\n")
+open(p,'w').write(s)
+X
+git add -A; git commit -qm "W1: test adding a note"; git log --oneline -2

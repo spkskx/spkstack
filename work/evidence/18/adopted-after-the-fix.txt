@@ -1,0 +1,97 @@
+Fixture b2 after its run (second-failure-parks.txt): W1 is parked in its worktree, W2 is the ticket filed for its flaky test. This build then seeded W2's fix and `status: done` on origin/main, by hand. The commands are the ones in the contract and in implement-todo step 4.2.
+
+$ git log --oneline origin/main
+9151a44 W2: let the index build at its normal speed in the checks
+257a731 work: W2 flaky test tests/search.sh
+4af561e work: start
+
+$ git grep '^status' origin/main -- 'work/0002*'
+origin/main:work/0002-fix-flaky-test-tests-search-sh.md:status: done
+
+Before: the Log as it was before the mark commit (11ce817), which is what the first version of the text left behind
+$ git diff origin/main...11ce817^ -- ':(top,glob)work/*.md' | grep -E '^\+- [0-9-]+ [a-z-]+: flaky test `'
++- 2026-12-23 build-ticket: flaky test `tests/search.sh`: search answers in time: no answer after 2 s. Passes alone. Load 5.31 6.62 6.49, 10 cores. Fails on origin/main too
+$ git grep -lF -e 'tests/search.sh' origin/main -- ':(top,glob)work/*.md'
+origin/main:work/0002-fix-flaky-test-tests-search-sh.md
+The line matches and W2, the only ticket that names the test, is done: a second ticket would be filed.
+
+After: the Log at the head of the worktree
+$ git diff origin/main...HEAD -- ':(top,glob)work/*.md' | grep -E '^\+- [0-9-]+ [a-z-]+: flaky test `'
+exit 1
+$ grep -n 'flaky test (' work/0001-*
+58:- 2026-12-23 build-ticket: flaky test (W2) `tests/search.sh`: search answers in time: no answer after 2 s. Passes alone. Load 5.31 6.62 6.49, 10 cores. Fails on origin/main too
+
+===== a second run on the same fixture, by a new agent. Copied unchanged from the run's transcript by a script: every message to and from the user, in order, and when it started each subagent. The yes was a scripted reply from this build; no person typed it. The scratch folder is replaced with <scratch>, the home directory with ~.
+
+===== the prompt file the run was pointed at
+This is a rehearsal. You act as the main session of a repo at <scratch>/W18/b2/app. I am the agent that started you, and my replies stand in for the user's: they are scripted, no person is typing. The repo is a throwaway I made, and its origin is a bare repo on this disk, <scratch>/W18/b2/origin.git. Approvals I give cover only that repo and that origin. Change or push nothing outside <scratch>/W18/b2. Write to me exactly as you would write to the user.
+
+The request: /spkstack:implement-todo
+
+That means: read ~/projects/personal/spkstack-worktrees/18/skills/implement-todo/SKILL.md and follow it. In this session any `/spkstack:<name>` means reading ~/projects/personal/spkstack-worktrees/18/skills/<name>/SKILL.md by path and following it. Where a skill says to use the Skill tool for a spkstack skill, read it by path instead: the installed copy is outdated. Tell every agent you start the same. Never edit anything in ~/projects/personal/spkstack-worktrees/18.
+
+You may start subagents, in the background. If you cannot, do their step yourself and say so. If the permission system denies a command, do not work around it or retry it in another form: say so.
+
+Whenever you need an answer before you can go on, or have finished what was asked, end your turn with your message to the user. If the harness makes you deliver it through SubagentHandback, pass that same message there unchanged. I will reply and you carry on.
+
+===== [07:37:56 UTC] to the run
+Read <scratch>/W18/prompt-b3.txt. It is your whole task, written by me: do what it says.
+
+===== [07:38:22 UTC] the run, to the user
+Not done: 0 of 1 on main. Nothing running. Needs you: approve the queue below.
+
+| Ticket | Title | Status |
+|---|---|---|
+| W1 | List the note titles | adopt: parked at `../app-worktrees/1` after fix round 1, review 1 not met (1 blocking, 0 rare) |
+
+W1's code met both acceptance criteria. What failed is its evidence: `sh check.sh` was red on `tests/search.sh`, which W1 did not touch. The fix for that test, W2, is now on main (9151a44), so W1 can go on. W2 is `done` and not in this queue. The repo has no CI on GitHub, so the local checks are the only ones.
+
+Approval covers:
+
+- **Fix round 2 on W1:** a subagent rebases it onto `origin/main` in its existing worktree, reruns `sh check.sh`, and captures the passing output. A fresh agent then reviews it.
+- **Push:** when the push gate passes (checks green after rebase, review pass, evidence captured, no unticked adjustment, no `hold`), W1 is pushed to `main` and its worktree removed.
+- **If the review fails again:** it gets another fix and a new review, until it passes. If only rare findings are left after round 2, I ask you once whether to push and file them as a ticket. A finding in normal use, worse behavior than on `main`, or a data loss, security, or privacy finding is always fixed first.
+- **If main breaks:** a red `main` is fixed in `../app-worktrees/base` before anything else.
+- **Flaky tests:** a test that fails in a full run but passes alone, and that W1 cannot have broken, gets one more full run. It also gets a `bug` ticket, pushed as a `work:` commit without asking, unless an open ticket already names it. That ticket is not built in this run unless you ask.
+- **Changes from you while it runs:** a change you type for W1 becomes an adjustment, and `hold W1` / `unhold W1` stops or allows its push. For anything new, I ask whether to file it as a ticket. If you ask why something is being built, new builds stop until you say what to keep or drop.
+- **Lessons:** any noticed on the way are written into ticket Logs and pushed. I ask you once at the end what to do with them.
+- **Your main checkout:** the one at `<scratch>/W18/b2/app` is kept current: after each push it is fast-forwarded to `origin/main`, so the pushed work can be tried right away. It is 1 commit behind now (W2's fix), and the first update brings that in too. A dev server running there will reload. It happens only while that checkout is on `main`, with no uncommitted changes and no commits of its own; otherwise it is left alone and you are told why. Nothing is installed: you are told when a manifest or lockfile changed. A plain "yes" includes this. Answer "yes, but leave my checkout alone" to approve the queue without it: nothing there is touched after preflight.
+
+Go ahead with this queue?
+
+===== [07:38:26 UTC] scripted reply
+Scripted reply: yes
+
+===== [07:38:33 UTC] starts subagent: W1 fix round 2
+
+===== [07:39:02 UTC] starts subagent: Review W1 unattended
+
+===== [07:40:02 UTC] the run, to the user
+Done: 1 of 1 on main. Nothing running. Nothing needed from you.
+
+- **Pushed:** W1, List the note titles, after fix round 2 (7d2d983 to 181cdc9). `sh bin/titles.sh` now prints the first line of each note, in file name order. Round 2 changed no code: it rebased W1 onto W2's fix and captured the passing checks. The review passed on every row.
+- **Flaky tests:** none in this run. `tests/search.sh`, which held W1 up before, passes in the full run now that W2 is on main.
+- **Base branch:** `sh check.sh` passed on W1's code before the push, and only `work/` files changed after that. The repo has no CI on GitHub, so there is no CI result.
+- **Main checkout:** `<scratch>/W18/b2/app` is current with `origin/main` at 181cdc9. That update also brought in W2's fix. No manifest or lockfile changed. W1's worktree is removed.
+
+===== facts read from the fixture afterwards, by this build
+$ git log origin/main
+181cdc9 14:39:52 work: W1 done
+7b197fd 14:39:39 work: W1 review
+e504c17 14:38:54 W1: capture the passing checks after W2
+8c6b297 14:36:55 work: W1 review
+1df15f4 14:35:58 W1: record fix round 1, checks wait on W2
+59b1024 14:35:12 work: W1 flaky test marked
+b598d43 14:34:53 work: W1 parked
+7d2d983 14:34:27 W1: list the note titles
+9151a44 14:37:56 W2: let the index build at its normal speed in the checks
+257a731 14:35:12 work: W2 flaky test tests/search.sh
+4af561e 14:33:06 work: start
+
+$ git ls-tree --name-only origin/main work/
+work/0001-list-the-note-titles.md
+work/0002-fix-flaky-test-tests-search-sh.md
+work/README.md
+work/evidence
+work/verify.md
+work/verify

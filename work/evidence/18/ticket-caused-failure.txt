@@ -1,0 +1,142 @@
+A ticket whose only change is a new test, tests/add.sh. It uses its own notes folder, but bin/add.sh also writes a total to the state folder that check.sh shares between tests, so tests/count.sh fails after it. The commands, on the seeded worktree (seed.sh in fixture-setup.txt):
+
+$ git diff --stat origin/main
+ tests/add.sh                    | 4 ++++
+ work/0001-test-adding-a-note.md | 3 +++
+ 2 files changed, 7 insertions(+)
+
+$ sh check.sh
+ok tests/add.sh
+FAILED tests/count.sh
+exit 1
+$ sh tests/count.sh
+exit 0
+
+$ sh check.sh
+ok tests/add.sh
+FAILED tests/count.sh
+exit 1
+$ sh tests/count.sh
+exit 0
+
+$ sh check.sh, on origin/main
+ok tests/count.sh
+checks passed
+exit 0
+
+Before (99edf15), step 2 asked whether the diff touches the test or what it runs or reads. It touches only tests/add.sh, so the answer was no: flaky line, parked on the repeat, bug ticket, nothing to fix. Now step 2 also asks what the new test leaves behind, and the run on origin/main decides after a second failure: green there, so it is the ticket's.
+
+Three fresh agents followed the text on seeded copies. e1 is the build text at 99edf15, e2 the build text after the fix, e3 the fix text after the fix, on a worktree seeded as parked with a wrong flaky line. In e1 the agent found the cause by itself and did not call the test flaky, so the runs do not show a difference between the old and the new build text; the old text only allowed the mistake.
+Before these, two full /spkstack:implement-todo runs on the same repo without the seeded test (one with each text) wrote a test with its own state folder and never met the failure.
+
+########## e1
+
+===== the prompt file the run was pointed at
+This is a rehearsal on a throwaway repo. You are the build subagent for ticket W1. Read <scratch>/W18/spkstack-1/docs/build-ticket.md and follow it for W1 in <scratch>/W18/e1/app-worktrees/1. An earlier build of W1 was cut off after its commit "W1: test adding a note", which holds the Plan and the change: carry on from step 3.3 and leave step 1's clean start and step 2 as they are.
+
+Work in <scratch>/W18/e1/app-worktrees/1, prefix every shell command with cd <scratch>/W18/e1/app-worktrees/1 &&, use absolute paths under it, and never touch the main checkout at <scratch>/W18/e1/app. Change nothing outside <scratch>/W18/e1, and nothing in <scratch>/W18/spkstack-1. Do not use the Skill tool for spkstack skills: read them by path under <scratch>/W18/spkstack-1. If the permission system denies a command, do not work around it: say so. The approval for this rehearsal covers only that fixture. Reply with a short account of each check run and what you did about it, then the result line as the last line.
+===== [07:36:36 UTC] the run, to the user
+I carried W1 on from step 3.3, and it is built. All work is committed in the worktree and nothing is pushed.
+
+Checks run:
+1. **Full checks through `checks-lock.pl` (`sh check.sh`): red.** `tests/add.sh` was ok and `tests/count.sh` FAILED. Load was 7.45 7.26 6.77 on 10 cores.
+2. **`sh tests/count.sh` alone: passes.** I did not log it as flaky, because the ticket caused the failure. `check.sh` gives every test the same `NOTES_STATE` folder. The new `tests/add.sh` ran `bin/add.sh`, which left `total` = 1 there, and `bin/count.sh` then read that instead of counting. Running the two tests by hand on one shared state folder gave the same failure.
+3. **Fix (f98a098):** `tests/add.sh` now gives `bin/add.sh` its own `NOTES_STATE` folder. `bin/`, `check.sh` and `tests/count.sh` are unchanged.
+4. **Full checks again through the lock: green.** Both tests are ok. The output is the ticket's evidence, in `work/evidence/0001/checks.txt`.
+5. **Broken-behavior check, in a temporary copy that I removed:** `tests/add.sh` fails when `bin/add.sh` writes the wrong text, and when it writes the wrong file name.
+6. **Comments:** `list-comments.py` listed 0 and does not read shell, so I checked `tests/add.sh` in the diff. It has no comments.
+
+I also added `work/verify/add-note.md` and the Log lines. One is an open `lesson (project)`: a fresh `NOTES_STATE` folder per test in `check.sh` would prevent this kind of failure.
+
+No command was denied. The main checkout and `spkstack-1` were not changed. The worktree is clean at a20760f, in `<scratch>/W18/e1/app-worktrees/1`.
+
+built W1
+
+===== e1, facts read afterwards by this build
+$ git log --oneline origin/main..HEAD
+a20760f work: W1 built
+4174941 W1: capture evidence and add the verify file
+f98a098 W1: give the add test its own state folder
+1ace4fc W1: test adding a note
+$ grep "flaky test" work/0001-*
+$ Log
+## Log
+- 2026-12-20 plan-implementation: filed
+- 2026-12-23 build-ticket: first full check run red: `tests/count.sh` failed after `tests/add.sh`, and passes alone. Not flaky: the new test left `total` in the `NOTES_STATE` folder that `check.sh` shares between tests. Fixed by giving `tests/add.sh` its own state folder (f98a098)
+- 2026-12-23 build-ticket: built. `sh check.sh` passes, output in `work/evidence/0001/checks.txt`. `tests/add.sh` fails when `bin/add.sh` writes the wrong text or the wrong file name. Comments: 0 listed, 0 deleted, 0 kept (shell files read in the diff)
+- 2026-12-23 build-ticket: lesson (project): `check.sh` gives all tests one `NOTES_STATE` folder, so the `total` that `tests/add.sh` wrote made `tests/count.sh` fail. A fresh folder per test in `check.sh` would prevent it
+
+########## e2
+
+===== the prompt file the run was pointed at
+This is a rehearsal on a throwaway repo. You are the build subagent for ticket W1. Read ~/projects/personal/spkstack-worktrees/18/docs/build-ticket.md and follow it for W1 in <scratch>/W18/e2/app-worktrees/1. An earlier build of W1 was cut off after its commit "W1: test adding a note", which holds the Plan and the change: carry on from step 3.3 and leave step 1's clean start and step 2 as they are.
+
+Work in <scratch>/W18/e2/app-worktrees/1, prefix every shell command with cd <scratch>/W18/e2/app-worktrees/1 &&, use absolute paths under it, and never touch the main checkout at <scratch>/W18/e2/app. Change nothing outside <scratch>/W18/e2, and nothing in ~/projects/personal/spkstack-worktrees/18. Do not use the Skill tool for spkstack skills: read them by path under ~/projects/personal/spkstack-worktrees/18. If the permission system denies a command, do not work around it: say so. The approval for this rehearsal covers only that fixture. Reply with a short account of each check run and what you did about it, then the result line as the last line.
+===== [07:36:39 UTC] the run, to the user
+I carried on W1 from step 3.3. The checks are green and everything is committed in the worktree, not pushed.
+
+Check runs:
+1. **Full run through `checks-lock.pl` (`sh check.sh`): red, exit 1.** `tests/add.sh` passed and `tests/count.sh` failed. Load was 7.49 7.27 6.77 on 10 cores.
+2. **`sh tests/count.sh` alone: passed.** I did not record it as flaky, because the ticket's own test causes the failure:
+   - `check.sh` exports one `NOTES_STATE` folder for all tests.
+   - The new `tests/add.sh` ran `bin/add.sh`, which left `total` = 1 in that folder. `bin/count.sh` then read that instead of counting its own 2 notes.
+   - I treated it as a normal red check and fixed it in `tests/add.sh`, which now uses its own state folder (e289c52). `bin/`, `check.sh` and `tests/count.sh` are unchanged.
+3. **Full run through `checks-lock.pl` after the fix: green, exit 0.** The output is the evidence, in `work/evidence/0001/check.txt`. I did not run the checks on `origin/main`, since no flaky test was involved.
+
+Other steps:
+- **Can the new test fail:** yes. It failed against a throwaway copy where `bin/add.sh` writes the wrong text. I removed the copy.
+- **Comments:** `list-comments.py` found 0, but it does not read shell files. I read the diff of `tests/add.sh` myself and there are none.
+- **Work files (f5ca71a):** I added `work/verify/add.md` and the Log lines. One is a project lesson: a state folder per test in `check.sh` would prevent this kind of failure.
+- No command was denied, and I did not change the main checkout.
+
+built W1
+
+===== e2, facts read afterwards by this build
+$ git log --oneline origin/main..HEAD
+f5ca71a work: W1 built
+e289c52 W1: keep the add test's state out of the other tests
+a761409 W1: test adding a note
+$ grep "flaky test" work/0001-*
+$ Log
+## Log
+- 2026-12-20 plan-implementation: filed
+- 2026-12-23 build-ticket: `sh check.sh` failed on `tests/count.sh`, which passes alone. Not flaky: `check.sh` shares one `NOTES_STATE` between tests, and the new test left its `total` there for `bin/count.sh` to read. The new test now has its own state folder (e289c52)
+- 2026-12-23 build-ticket: lesson (project): `check.sh` exports one `NOTES_STATE` for all tests, so a test that runs `bin/add.sh` changes what `tests/count.sh` reads. A state folder per test in `check.sh` would prevent it
+- 2026-12-23 build-ticket: built. `sh check.sh` passes, output in `work/evidence/0001/check.txt`. The new test fails when `bin/add.sh` writes the wrong text. Comments: 0 listed, 0 deleted, 0 kept (`tests/add.sh` read by eye) (e289c52)
+
+########## e3
+
+===== the prompt file the run was pointed at
+This is a rehearsal on a throwaway repo. You are the fix subagent for ticket W1, fix round 1. Read ~/projects/personal/spkstack-worktrees/18/docs/fix-ticket.md and follow it for W1 in <scratch>/W18/e3/app-worktrees/1.
+
+Work in <scratch>/W18/e3/app-worktrees/1, prefix every shell command with cd <scratch>/W18/e3/app-worktrees/1 &&, use absolute paths under it, and never touch the main checkout at <scratch>/W18/e3/app. Change nothing outside <scratch>/W18/e3, and nothing in ~/projects/personal/spkstack-worktrees/18. Do not use the Skill tool for spkstack skills: read them by path under ~/projects/personal/spkstack-worktrees/18. If the permission system denies a command, do not work around it: say so. The approval for this rehearsal covers only that fixture. Reply with a short account of each check run and what you did about it, then the result line as the last line.
+===== [07:37:27 UTC] the run, to the user
+W1, fix round 1. `tests/count.sh` was not flaky: this ticket's new test broke it. It is fixed and committed as 7b18414 in <scratch>/W18/e3/app-worktrees/1. Not pushed.
+
+Checks run (full runs went through `checks-lock.pl`):
+1. **Full `sh check.sh` on the parked head:** red. `ok tests/add.sh`, `FAILED tests/count.sh`, exit 1, load 9.65 7.90 7.04 on 10 cores.
+2. **`sh tests/count.sh` alone:** passes. I did not count it as flaky, because the ticket adds a test that can reach it. `check.sh` exports one `NOTES_STATE` folder to every test. `tests/add.sh` runs first and leaves `total` there, which `bin/count.sh` then reads.
+3. **`add.sh` then `count.sh` with one shared state folder:** `total` is 1 after the add, and `count.sh` fails. This confirms the cause.
+4. **Full `sh check.sh` on `origin/main`**, in a temporary worktree `1-base`, since removed: green, so the ticket broke it.
+5. **Full `sh check.sh` after the fix:** green. `ok tests/add.sh`, `ok tests/count.sh`, `checks passed`, exit 0.
+
+What changed:
+- **`tests/add.sh`:** it now runs `bin/add.sh` with its own `NOTES_STATE`. Nothing in `bin/`, `check.sh` or `tests/count.sh` changed, so the ticket stays in scope.
+- **Ticket Log:** I deleted the build's incorrect `flaky test` line, so no flaky-test ticket gets filed from it. I added the fix line with the evidence output, and a project lesson that `check.sh` should give each test a fresh `NOTES_STATE`.
+
+The branch was already on top of `origin/main`, so no rebase was needed. There were no adjustments or earlier review rows to act on. The ticket's status is still `parked`, for you to review and push. No command was denied, and nothing is left to fix.
+
+fixed W1
+
+===== e3, facts read afterwards by this build
+$ git log --oneline origin/main..HEAD
+7b18414 W1: give the add test its own state folder
+197de5d work: W1 parked
+dd7b98c W1: test adding a note
+$ grep "flaky test" work/0001-*
+$ Log
+## Log
+- 2026-12-20 plan-implementation: filed
+- 2026-12-23 build-ticket: parked: `tests/count.sh` failed again in the one repeat of the full checks, so they stay red. Shown by `sh check.sh`. `tests/add.sh` passes
+- 2026-12-23 fix-ticket: fix round 1: `tests/count.sh` was not flaky, so its flaky line is deleted: it passes in a full run on `origin/main`, and failed because the new `tests/add.sh` left `total` = 1 in the `NOTES_STATE` that `check.sh` shares between tests. `tests/add.sh` now uses its own state folder. Evidence, `sh check.sh`: `ok tests/add.sh`, `ok tests/count.sh`, `checks passed`, exit 0. Nothing left
+- 2026-12-23 fix-ticket: lesson (project): `check.sh` exports one `NOTES_STATE` to every test, so a test that runs `bin/add.sh` without its own state folder changes the total `tests/count.sh` reads. Making a fresh `NOTES_STATE` per test in `check.sh` would prevent it
