@@ -1,0 +1,3 @@
+command run on a terminal, then Ctrl-C: '75165\r\nread-eof\r\n^C'
+exit 130 after 0.0 s
+command alive: False

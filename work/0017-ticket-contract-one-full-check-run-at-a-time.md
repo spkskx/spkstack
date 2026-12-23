@@ -35,6 +35,18 @@ Level codebase: full check runs in one repo take turns across worktrees and sess
 - `flock` is not on macOS by default. `mkdir` is atomic on both.
 
 ## Plan
+- Approach: `docs/checks-lock.pl <command>`. It takes a kernel lock (`flock`) on `<common git dir>/spkstack-checks.lock`, runs the command in its own process group, and passes its exit code through.
+- Why a kernel lock, not `mkdir` and a pid file: the kernel drops it when its holder dies. So there is no stale lock to delete, no gap between taking the lock and writing the pid, and no pid reuse. The file is never deleted. Its text (worktree, since when) only feeds the waiting message and never decides who holds the lock.
+- Why Perl: `flock` is missing on macOS and `lockf` on Linux. Perl's `flock` works on both. macOS has Perl, and most Linux systems install it with git.
+- The command does not inherit the lock, so a daemon it leaves behind does not hold it. The cost: with `kill -9` of the script alone, the lock would be free while the command runs on. A watchdog process, in its own process group, shares the lock. When the script dies it stops the command's group, and only then lets the lock go. If both are killed, the command may run on without the lock; the contract says so.
+- INT, TERM, HUP: passed to the command's group, killed after about 10 seconds. A waiter keeps the default signal action, so it just ends.
+- Waiting polls every 0.2 seconds and prints only when the holder changes. A blocking `flock` would keep the order of arrival but could not name a new holder.
+- A nested call for the same repo sees an environment variable and runs its command at once.
+- Files: `docs/checks-lock.pl`, `tests/checks-lock.py`, `docs/ticket-contract.md` (new section, Push step 3), `docs/build-ticket.md`, `docs/fix-ticket.md`, `skills/implement-todo/SKILL.md`, `work/verify/checks-lock.md`.
+- Copy: `docs/list-comments.py`, a script in `docs/` called by its absolute path.
+- Out of scope: building in parallel (W4), limiting sessions, the version bump (the caller does it at the push).
+- Evidence: `tests/checks-lock.py` on fixture repos with linked worktrees and spaces in their paths, and the same tests on copies of the script with one behavior broken.
+- Risks: Linux. Not in strict order of arrival. A process the checks move to another session is not stopped on an interrupt.
 
 ## Questions
 
@@ -44,3 +56,6 @@ Level codebase: full check runs in one repo take turns across worktrees and sess
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
+- 2026-12-23 build-ticket: built. Checks: `claude plugin validate .` passes with 2 warnings that are not from this ticket (`plugin-validate.txt`). `tests/checks-lock.py`: 13 passed on macOS (`checks-lock-tests.txt`). Evidence in `work/evidence/17/`. Two runs at once: `two_worktrees_take_turns`. Killed first run: `killed_holder_is_taken_over`. Racing waiters: `waiters_never_overlap`, 200 rounds, 0 overlaps, where the same race without the lock overlaps. Six broken copies of the script each fail at least one test (`broken-variants.txt`). Ctrl-C on a terminal: `terminal-ctrl-c.txt`.
+- 2026-12-23 build-ticket: not run on Linux. There was no Linux machine and no container runtime running. The script uses only Perl core modules and calls that exist on both systems, but that is not a test. Run `python3 tests/checks-lock.py` on Linux to settle it.
+- 2026-12-23 build-ticket: comments: `list-comments.py` lists 0 on this ticket, and `docs/checks-lock.pl`, which it does not read, has none. 0 deleted, 0 kept.
