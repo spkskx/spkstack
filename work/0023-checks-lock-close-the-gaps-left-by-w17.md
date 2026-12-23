@@ -51,21 +51,21 @@ Level check: a check run cannot wait forever on its own outer run without saying
 
 ## Review
 
-Reviewed: 2b91e2f (6 commits, after fix round 1), 2026-12-23. Result: `review: fail 2 not met (1 blocking, 1 rare)`
+Reviewed: 9682766 (8 commits, after fix round 2), 2026-12-23. Result: `review: fail 2 not met (1 blocking, 1 rare)`
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
-| A call inside a run without the variable runs under the outer lock, or exits with a message naming cause and variable; a leftover waits its turn | not met (rare) | Runs at once with the variable unset, wrong, or cleared, 4 levels deep, under `xargs -P6`, from another worktree. A leftover waited. Input that breaks it: the outer run waits for a detached (reparented) call without the variable, or for a call without it where `ps` is denied or missing. It prints cause and variable, then waits. `origin/main` waits too and names no cause |
-| `tests/checks-lock.py` has a test that fails on the old script | met | 17 passed on the new script, 15 passed and 2 failed on `origin/main`'s |
+| A call inside a run without the variable runs under the outer lock, or exits with a message naming cause and variable; a leftover waits its turn | not met (rare) | Runs at once with the variable unset, wrong, or cleared, 5 levels deep, under `xargs -P8`, from another worktree, in a `setsid` child. Input that breaks it: the outer run waits for a call without the variable that is detached and reparented, or that cannot run `ps`. It prints cause and variable, then waits. `origin/main` waits too and names no cause |
+| `tests/checks-lock.py` has a test that fails on the old script | met | 16 passed, 3 failed on `origin/main`'s script, 19 passed on the new one |
 | Contract: "text only feeds the waiting message" corrected | met | `docs/ticket-contract.md`, One full check run at a time |
 | Contract: `env -i` must pass the variable, or why not needed | met | same section, matches the reviewer's probes |
 | `setup` 7.1 and `develop-skill` 4.7 name `../../docs/checks-lock.pl` | met | both lines |
-| All other tests still pass | met | 17 of 17, 0 overlaps |
-| Added: exits 0 without running the command when the script is read from a pipe or stdin, worse than `origin/main` | not met (blocking) | `docs/checks-lock.pl` `restart_with_run_id` runs `$0` a second time. Input: `perl - sh -c 'echo CHECKS; exit 3' < docs/checks-lock.pl`, or `perl <(cat docs/checks-lock.pl) sh -c '...'`. The second perl reads a consumed script: nothing runs, nothing is printed, exit 0. `origin/main` prints `CHECKS` and exits 3 (could be a check) |
+| All other tests still pass | met | 19 of 19, 0 overlaps in 200 race rounds |
+| Added: refuses to run the checks where `/dev/urandom` cannot be read, worse than `origin/main` | not met (blocking) | `docs/checks-lock.pl` `new_run_id`. Input: `sandbox-exec -p '(version 1)(allow default)(deny file-read* (literal "/dev/urandom"))' perl checks-lock.pl echo ran`. New: exit 125, command not run. `origin/main`: prints `ran`, exit 0 (could be a check). From reading only: `show_run_id` also refuses when its `pipe` or `fork` fails |
 | Evidence | met | matches the reviewer's runs |
 | Comments | met | none |
 
-Scope: in scope. Tautological tests: 3 added, none found. Notes, no row: the foreign pid row of the last review is fixed. Restart probes were fine: exit codes, piped stdin, no `PATH`, 20,000 arguments, 150 signals during start, 40 concurrent runs. Old and new script versions take turns with each other.
+Scope: in scope. Tautological tests: 5 added, none found. Notes, no row: the piped script row of the last review is fixed. 240 signals during start, `kill -9` of the script and its watchdog, closed standard streams, and mixed old and new versions were fine. Not exercised: Linux, a real container.
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, follow-up of W17
@@ -78,4 +78,4 @@ Scope: in scope. Tautological tests: 3 added, none found. Notes, no row: the for
 - 2026-12-23 fix-ticket: fix round 2: fixed the blocking row. The script no longer restarts itself or reads its own file again. After it takes the lock it starts one small child process (`perl -e`) that shows the run id in its arguments and ends with the run. A call skips the lock only when `ps` shows that id on a child of the pid in the holder's line and that pid is one of the call's parents. If that child cannot start, nested calls without the variable wait with the message. `docs/ticket-contract.md` says so. New tests: `script_that_can_be_read_only_once_runs_the_command` (stdin, a pipe on stdin, `/dev/fd`; output, exit code, and a nested call) fails on the reviewed script with exit 0 and no output (`before-fix-round-2.txt`), and `no_helper_outlives_the_run`.
 - 2026-12-23 fix-ticket: fix round 2: checks through `checks-lock.pl`: `claude plugin validate .` passes with its 2 known warnings, `tests/checks-lock.py` 19 passed, 0 overlaps in 200 race rounds. By hand, `origin/main`'s script and this one side by side (`by-hand.txt`): 31 ways to start it (`perl` options, `PERL5OPT`, closed stdin, stdout, stderr, a 900,000 byte argument, 20,000 arguments, the script deleted or emptied during the run) give the same exit code and output, and 150 signals during start each stop it. Evidence captured again. Comments: 0.
 - 2026-12-23 fix-ticket: fix round 2: left: the rare row (a detached call, or `ps` denied, waits with a message that names cause and variable). The user was asked and has not answered; the criterion is unchanged. The foreign pid was simulated by editing the lock file. Not exercised: Linux, and a real container.
-- 2026-12-23 fix-ticket: flaky test `tests/checks-lock.py` > `signal_stops_the_command`: `TERM: exit 143, survivors [72200]`. Passes alone. Load not read at the time (two copies of this test file ran side by side), 10 cores. Base 767c5e6. Seen once, in an evidence run on the script of round 1. Cause: `alive()` uses `kill 0`, which also sees a process that has ended but is not reaped yet. Stopping 1500 runs, 60 at a time, showed it 10 times with `origin/main`'s script and 10 times with this one, each gone 0.5 s later
+- 2026-12-23 fix-ticket: flaky test (W25) `tests/checks-lock.py` > `signal_stops_the_command`: `TERM: exit 143, survivors [72200]`. Passes alone. Load not read at the time (two copies of this test file ran side by side), 10 cores. Base 767c5e6. Seen once, in an evidence run on the script of round 1. Cause: `alive()` uses `kill 0`, which also sees a process that has ended but is not reaped yet. Stopping 1500 runs, 60 at a time, showed it 10 times with `origin/main`'s script and 10 times with this one, each gone 0.5 s later
