@@ -2,7 +2,7 @@
 id: 16
 kind: ticket
 title: "implement-todo: start updates with one status line"
-status: ready
+status: done
 epic: none
 type: feature
 priority: p1
@@ -48,19 +48,19 @@ Level prose, because it is about how a message is worded: the first line of ever
 
 ## Review
 
-Reviewed: 201967d (4 commits), 2026-12-23. Result: `review: fail 1 not met (1 blocking, 0 rare)`
+Reviewed: 4b1a801 (6 commits, after fix round 1), 2026-12-23. Result: `review: pass`
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
-| Step 4 gives one format for the first line of every message | met | `skills/implement-todo/SKILL.md` step 4, `docs/status-line.md` |
-| Step 6's report starts with the same line, with what only the user can do right under it | not met (blocking) | `skills/implement-idea/SKILL.md:38` still says the report is "headed with the epic (`W<id>` and its file)". Input: any `/spkstack:implement-idea` run. Missing: where the epic goes relative to the status line |
-| spkmode uses the same line, covering every run in the session | met | `skills/spkmode/SKILL.md`, `spkmode-two-runs.txt` |
-| Details come after the line and stay short | met | `docs/status-line.md`, `two-ticket-run.txt` |
-| A fresh agent starts every update and the report with the line | met | `two-ticket-run.txt`: 7 of 7, compared with the run's transcript |
-| Evidence | met | shas match the fixture's origin; seeded and scripted parts stated |
+| Step 4 gives one format for the first line of every message | met | `skills/implement-todo/SKILL.md` hard limits and step 4, defined in `docs/status-line.md` |
+| Step 6's report starts with the same line, with what only the user can do right under it | met | `skills/implement-todo/SKILL.md` step 6. The finding of the first review is fixed: `skills/implement-idea/SKILL.md` step 5 puts the line first, then the epic |
+| spkmode uses the same line, covering every run in the session | met | `skills/spkmode/SKILL.md`; `spkmode-two-runs.txt` counts over both runs |
+| Details come after the line and stay short | met | `docs/status-line.md`; fix and review updates in `two-ticket-run.txt` have one line of detail each |
+| A fresh agent starts every update and the report with the line | met | `two-ticket-run.txt`: 7 of 7, compared with the run's own transcript |
+| Evidence | met | every message in order, shas match the fixture's origin, seeded and scripted parts stated |
 | Comments | met | none |
 
-Notes, no row: `skills/implement-idea/SKILL.md:34` "status block" is easy to confuse with the status line; `docs/status-line.md` does not name implement-idea as a user of the line; `skills/implement-todo/SKILL.md:22` uses "status lines" for ticket status edits; under spkmode during a run it is unclear whether "are we done?" counts the run or the session.
+Scope: in scope. Tautological tests: none added. Notes: the new `implement-idea` report order was not run; `spkmode` does not say whether its "say the pick in one line" or the status line goes first.
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
@@ -70,3 +70,4 @@ Notes, no row: `skills/implement-idea/SKILL.md:34` "status block" is easy to con
 - 2026-12-23 build-ticket: not exercised: a rare-findings question, a `hold`, a stuck ticket, a red base, CI still going, an epic's run report, and spkmode asked with no run yet.
 - 2026-12-23 build-ticket: lesson for `/spkstack:develop-skill`: `docs/list-comments.py` does not read shell files, so two runs read them by hand.
 - 2026-12-23 fix-ticket: fix round 1: `implement-idea`'s report starts with the status line, then what only the user can do, then the epic. The four notes under the review are reworded too. No other line in `skills/`, `docs/`, or `README.md` gives a run's message or report another start. Checks: `claude plugin validate .` passes. Wording only, no new fresh run. Left: none
+- 2026-12-23 implement-todo: review passed after 1 fix round. Pushed
