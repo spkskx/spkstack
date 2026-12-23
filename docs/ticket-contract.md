@@ -244,6 +244,8 @@ A test that fails in a full check run and passes alone, and that the ticket cann
    - <YYYY-MM-DD> <skill>: flaky test `<file>` > `<test name>`: <the failure, as the run printed it>. Passes alone. Load <the three averages>, <n> cores
    ```
 
+   It still counts when it passes only on what the red run left behind, such as a cache: say so at the end of the line.
+
    When the file is the test, leave out ``> `<test name>` ``. A base fix has no Log: the line goes in its commit message, or after `not fixed base: ` when it commits nothing.
 5. Fix the normal red checks, if any. Then run the full checks once more, through `checks-lock.pl`:
    - Green: go on. The line stays.
