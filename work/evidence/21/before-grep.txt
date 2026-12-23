@@ -1,0 +1,21 @@
+Before W21, at 4c3eacd (origin/main)
+
+$ grep -rnF -- "- [ ]" docs skills
+docs/ticket-contract.md:45:- [ ] <observable, testable statement>
+docs/ticket-contract.md:88:- **Adjustments**: change requests from the user, one checkbox each: `- [ ] <date>: <the user's words>`. Ticked by the skill that made the change: `- [x] <date>: <words> (done in <sha>)` or `(not made: <reason>)`. An unticked adjustment blocks the push.
+docs/ticket-contract.md:132:- [ ] W11 Scaffold project and CI
+docs/ticket-contract.md:133:- [ ] W12 <...>
+skills/implement-todo/SKILL.md:126:   - A change for a ticket in the open set: append it to the ticket's Adjustments in its worktree, as `- [ ] <date>: ` and the user's words unchanged, and commit `work: W<id> adjustment`. The ticket now needs a fix. For a ticket already pushed, treat it as new scope.
+
+$ Acceptance criteria checkboxes in every done ticket of this repo
+work/0002-plan-check-removed-code.md: unticked 3, ticked 0
+work/0007-plan-check-ticket-file-paths.md: unticked 4, ticked 0
+work/0009-check-overlap-before-writing.md: unticked 4, ticked 0
+work/0010-one-verify-file-per-feature.md: unticked 6, ticked 0
+work/0011-check-diff-comments-before-built.md: unticked 4, ticked 0
+work/0012-read-ci-past-a-cancelled-run.md: unticked 4, ticked 0
+work/0013-verify-map-screenshot-command.md: unticked 4, ticked 0
+work/0014-implement-todo-stop-fix-rounds-from-chasing-rare-cases.md: unticked 5, ticked 0
+work/0015-implement-todo-offer-to-keep-the-main-checkout-current.md: unticked 5, ticked 0
+work/0016-implement-todo-start-updates-with-one-status-line.md: unticked 5, ticked 0
+work/0017-ticket-contract-one-full-check-run-at-a-time.md: unticked 5, ticked 0

@@ -32,6 +32,13 @@ Level codebase: a finished ticket cannot look unfinished, because its acceptance
 - W10 Log in this repo: "nothing says who ticks the acceptance criteria".
 
 ## Plan
+- Reproduce: record the grep and the unticked criteria of `done` tickets, and let a fresh agent write a ticket with the skills as they are on `origin/main`.
+- `docs/ticket-contract.md`: the Ticket file template shows a plain bullet, and the Acceptance criteria line in Sections says where a criterion is judged and that old checkbox criteria stay valid. Nothing else moves.
+- The five skills: grep each one. Edit only one that shows a checkbox for criteria.
+- Copy: the Evidence list in the same template, already plain bullets.
+- Out of scope: existing tickets, Adjustments, an epic's Tickets list, the version bump (the caller's).
+- Evidence: a fixture repo with a local bare origin. One fresh agent plans a small idea, another reviews one built ticket with `--unattended`. The written ticket, the review table, and the grep go to `work/evidence/21/` unedited.
+- Risk: an agent may still write checkboxes from habit or from old tickets in the repo. The fresh run shows it for a repo with no tickets.
 
 ## Questions
 
