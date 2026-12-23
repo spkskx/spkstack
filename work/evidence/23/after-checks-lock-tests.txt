@@ -19,25 +19,25 @@ signal_stops_a_waiter
     TERM: waiter ended with -15, its command ran: False
   ok
 two_worktrees_take_turns
-    worktree 1 | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock wu6r3x0z/two_worktrees_take_turns/work trees/2 since 2026-12-23 21:18:18 (run f363bafb24b08fdd, pid 19469)
-    worktree 1 | checks-lock: if that run started this call and waits for it, stop this call and pass SPKSTACK_CHECKS_LOCK on to it
-    worktree 1 | checks-lock: waited 3 s, starting
-    worktree 1 | worktree-1 start 21:18:21
-    worktree 1 | worktree-1 end 21:18:24
-    worktree 2 | worktree-2 start 21:18:18
-    worktree 2 | worktree-2 end 21:18:21
+    worktree 1 | worktree-1 start 21:39:50
+    worktree 1 | worktree-1 end 21:39:53
+    worktree 2 | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock zebo76o1/two_worktrees_take_turns/work trees/1 since 2026-12-23 21:39:50 (run 5f6f551d1400ae72, pid 37353)
+    worktree 2 | checks-lock: if that run started this call and waits for it, stop this call and pass SPKSTACK_CHECKS_LOCK on to it
+    worktree 2 | checks-lock: waited 3 s, starting
+    worktree 2 | worktree-2 start 21:39:53
+    worktree 2 | worktree-2 end 21:39:56
   ok
 killed_holder_is_taken_over
-    first | first start 21:18:24
-    first | killed with -9 at 21:18:24
-    second | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock wu6r3x0z/killed_holder_is_taken_over/work trees/1 since 2026-12-23 21:18:24 (run bcfd9f4bd77e6ef5, pid 19522)
+    first | first start 21:39:56
+    first | killed with -9 at 21:39:56
+    second | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock zebo76o1/killed_holder_is_taken_over/work trees/1 since 2026-12-23 21:39:56 (run 903a1d385ee826a8, pid 37456)
     second | checks-lock: waited 0 s, starting
-    second | second start 21:18:24
-    second | second end 21:18:25
+    second | second start 21:39:56
+    second | second end 21:39:57
   ok
 main_checkout_shares_the_lock
-    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock wu6r3x0z/main_checkout_shares_the_lock/main checkout since 2026-12-23 21:18:25 (run 9f52a033b062dc99, pid 19550)
-    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock wu6r3x0z/main_checkout_shares_the_lock/work trees/1 since 2026-12-23 21:18:28 (run 783a638bdb09d8c6, pid 19581)
+    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock zebo76o1/main_checkout_shares_the_lock/main checkout since 2026-12-23 21:39:57 (run 7d93437b7559f27c, pid 37485)
+    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock zebo76o1/main_checkout_shares_the_lock/work trees/1 since 2026-12-23 21:40:00 (run 8ffff53f245af191, pid 37499)
   ok
 nested_call_runs_at_once
     nested | inner
@@ -48,18 +48,27 @@ nested_call_without_the_variable_runs_at_once
     from another worktree: exit 5, inner
     through a run of another repo: exit 5, inner
   ok
+script_that_can_be_read_only_once_runs_the_command
+    script on stdin: exit 3, ['nested', 'nested exit 4']
+    script from a pipe on stdin: exit 3, ['nested', 'nested exit 4']
+    script from a pipe in /dev/fd: exit 3, ['nested', 'nested exit 4']
+  ok
+no_helper_outlives_the_run
+    KILL: 3 child processes, 0 survivors
+    TERM: 3 child processes, 0 survivors
+  ok
 unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents
     first process: ran while the lock was held: False
-    first process | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock wu6r3x0z/unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents/work trees/1 since 2026-12-23 21:18:31 (run 0be3d800e95549da, pid 1)
+    first process | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock zebo76o1/unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents/work trees/1 since 2026-12-23 21:40:03 (run 335a1926209079c5, pid 1)
     first process | checks-lock: if that run started this call and waits for it, stop this call and pass SPKSTACK_CHECKS_LOCK on to it
     first process | checks-lock: waited 2 s, starting
     another parent: ran while the lock was held: False
-    another parent | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock wu6r3x0z/unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents/work trees/1 since 2026-12-23 21:18:33 (run 123eff430ca79312, pid 18924)
+    another parent | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock zebo76o1/unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents/work trees/1 since 2026-12-23 21:40:05 (run 7c5b133ecfa44f88, pid 37172)
     another parent | checks-lock: if that run started this call and waits for it, stop this call and pass SPKSTACK_CHECKS_LOCK on to it
     another parent | checks-lock: waited 2 s, starting
   ok
 detached_call_without_the_variable_says_why_it_waits
-    detached | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock wu6r3x0z/detached_call_without_the_variable_says_why_it_waits/work trees/1 since 2026-12-23 21:18:35 (run 706926d5f8438341, pid 19801)
+    detached | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock zebo76o1/detached_call_without_the_variable_says_why_it_waits/work trees/1 since 2026-12-23 21:40:08 (run 920e7d8e193bd41e, pid 37786)
     detached | checks-lock: if that run started this call and waits for it, stop this call and pass SPKSTACK_CHECKS_LOCK on to it
   ok
 leftover_of_an_ended_run_takes_its_turn
@@ -73,14 +82,14 @@ daemon_left_behind_does_not_hold
 refuses_where_it_cannot_lock
     outside git | fatal: not a git repository (or any of the parent directories): .git
     outside git | checks-lock: not run: call it from inside a git checkout
-    read-only | checks-lock: not run: cannot open /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock wu6r3x0z/refuses_where_it_cannot_lock/main checkout/.git/spkstack-checks.lock: Permission denied
+    read-only | checks-lock: not run: cannot open /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock zebo76o1/refuses_where_it_cannot_lock/main checkout/.git/spkstack-checks.lock: Permission denied
   ok
 waiters_never_overlap
     200 rounds, holder or its process group killed with -9 at a random moment, 4 waiters each
-    891 critical sections entered, 0 overlaps
+    910 critical sections entered, 0 overlaps
   ok
 race_check_sees_overlaps_without_a_lock
     same race without the script: 15 entered, 30 overlaps
   ok
-17 passed, 0 failed, on Darwin 27.2.0
+19 passed, 0 failed, on Darwin 27.2.0
 exit 0

@@ -4,15 +4,70 @@ Before:
 checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23/repro since 2026-12-23 20:55:34 (pid 7603)
 still waiting after 6 s, stopped with TERM
 
-After (script of fix round 1):
-nested-ok
+After (script of fix round 2):
+
+--- nested call without the variable, by hand
+outer run started with: nothing special
+nested
+exit 4
+outer run started with: <&-
+nested
+exit 4
+outer run started with: <&- 2>&-
+nested
+exit 4
+outer and nested under env -i:
+nested
 exit 0
-
-After, with ps denied by sandbox-exec (the first line is a probe that ps is denied):
-sh: /bin/ps: Operation not permitted
-checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23fix1/repo since 2026-12-23 21:15:54 (run 11b11d8e09509d5d, pid 11194)
+outer script replaced by origin/main's during the run:
+nested
+exit 0
+ps denied by sandbox-exec, stopped after 4 s:
+checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23fix2/repo since 2026-12-23 21:32:32 (run 574ee320fbc17543, pid 72008)
 checks-lock: if that run started this call and waits for it, stop this call and pass SPKSTACK_CHECKS_LOCK on to it
+sh: line 1: 72014 Terminated: 15          perl ../new.pl echo nested
 exit 143
-Stopped by hand after 4 s.
 
-Also run by hand, each exit 0 with the nested command run at once: outer and nested call both under env -i, the script called by a relative path, and an outer command with 3000 lines in its arguments. `env` through the script gives the caller's environment plus SPKSTACK_CHECKS_LOCK.
+--- origin/main's script (main) and this one (new) side by side: exit code, output, error output. The 3 DIFF rows differ only in the line number of the same refusal
+
+same  stdin script (3, 'CHECKS\n', '')
+same  process substitution (3, 'CHECKS\n', '')
+same  /dev/stdin (3, 'CHECKS\n', '')
+same  piped stdin (0, 'a\nb\n', '')
+same  perl -w -Mstrict -C0 (3, 'CHECKS\n', '')
+DIFF  perl -T
+  main (255, '', 'Insecure $ENV{PATH} while running with -T switch at SCRIPT line 25.\n')
+  new  (255, '', 'Insecure $ENV{PATH} while running with -T switch at SCRIPT line 27.\n')
+same  PERL5OPT=-w (3, 'CHECKS\n', '')
+DIFF  PERL5OPT=-T
+  main (255, '', 'Insecure $ENV{PATH} while running with -T switch at SCRIPT line 25.\n')
+  new  (255, '', 'Insecure $ENV{PATH} while running with -T switch at SCRIPT line 27.\n')
+DIFF  PERL_UNICODE
+  main (255, '', "syswrite() isn't allowed on :utf8 handles at SCRIPT line 101.\n")
+  new  (255, '', "syswrite() isn't allowed on :utf8 handles at SCRIPT line 156.\n")
+same  perl -x style do (3, 'CHECKS\n', '')
+same  source through -e (3, 'CHECKS\n', '')
+same  stdin closed (3, 'CHECKS\n', '')
+same  stdout closed (3, '', 'sh: line 0: echo: write error: Bad file descriptor\n')
+same  stderr closed (3, 'CHECKS\n', '')
+same  all closed (3, 'ran\n', '')
+same  stdin+stderr closed (3, 'CHECKS\n', '')
+same  no PATH env (3, 'CHECKS\n', '')
+same  args 900k (3, '900000\n', '')
+same  args 20000 (3, '20000\n', '')
+same  command named --run= (127, '', 'checks-lock: cannot run --run=0123456789abcdef: No such file or directory\n')
+same  command echo --run (0, '--run=0123456789abcdef\n', '')
+same  no command (125, '', 'checks-lock: usage: perl checks-lock.pl <command> [<argument>...]\n')
+same  INT ignored (3, 'CHECKS\n', '')
+same  CHLD ignored (3, 'CHECKS\n', '')
+same  cwd subfolder, relative script (3, 'CHECKS\n', '')
+same  script deleted during run (3, 'CHECKS\n', '')
+same  script emptied during run (3, 'CHECKS\n', '')
+same  process limit (3, 'CHECKS\n', '')
+same  open fd passed on (3, 'seven\n', '')
+same  fds and env of command (0, '0 1 2 3 4 1\n', '')
+same  background output (3, 'CHECKS\n', '')
+main 150 signals at start: wrong exit 0 command finished anyway 0
+new 150 signals at start: wrong exit 0 command finished anyway 0
+helpers left: 0
+differences 3

@@ -247,6 +247,47 @@ def nested_call_without_the_variable_runs_at_once(fixture):
     assert not stuck, f"waited on its own outer run: {', '.join(stuck)}"
 
 
+SCRIPT_WAYS = {
+    "script on stdin": 'script=$1; shift; perl - "$@" < "$script"',
+    "script from a pipe on stdin": 'script=$1; shift; cat "$script" | perl - "$@"',
+    "script from a pipe in /dev/fd": 'script=$1; shift; cat "$script" | perl /dev/fd/3 "$@" 3<&0 </dev/null',
+}
+
+
+def script_that_can_be_read_only_once_runs_the_command(fixture):
+    nested = f'unset {OUTER_RUN_VARIABLE}; perl "$1" sh -c "echo nested; exit 4"; echo "nested exit $?"; exit 3'
+    wrong = []
+    for way, start in SCRIPT_WAYS.items():
+        code, out, err = finish_or_stop(
+            fixture.start(fixture.linked[0], "sh", "-c", nested, "sh", SCRIPT, wrapper=["sh", "-c", start, "sh", str(SCRIPT)]),
+            10,
+        )
+        print(f"    {way}: exit {code}, {(err + out).splitlines()}")
+        if (code, out, err) != (3, "nested\nnested exit 4\n", ""):
+            wrong.append(way)
+    assert not wrong, f"did not run the command under the lock: {', '.join(wrong)}"
+
+
+def children_of(pid):
+    return list(map(int, subprocess.run(["pgrep", "-P", str(pid)], capture_output=True, text=True).stdout.split()))
+
+
+def no_helper_outlives_the_run(fixture):
+    for name in ("KILL", "TERM"):
+        pids_file = fixture.root / f"command.{name}"
+        holder = fixture.start(fixture.linked[0], "sh", "-c", 'echo $$ > "$1"; exec sleep 60', "sh", pids_file)
+        read_pids(pids_file, 1)
+        children = children_of(holder.pid)
+        holder.send_signal(getattr(signal, f"SIG{name}"))
+        holder.communicate(timeout=20)
+        deadline = time.time() + 5
+        while time.time() < deadline and any(map(alive, children)):
+            time.sleep(0.05)
+        survivors = [pid for pid in children if alive(pid)]
+        print(f"    {name}: {len(children)} child processes, {len(survivors)} survivors")
+        assert len(children) >= 2 and not survivors
+
+
 def unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents(fixture):
     lock = fixture.main / ".git" / "spkstack-checks.lock"
     skipped = []
@@ -339,8 +380,7 @@ def kill_script(run):
 
 
 def kill_script_and_children(run):
-    children = subprocess.run(["pgrep", "-P", str(run.pid)], capture_output=True, text=True).stdout.split()
-    for pid in [run.pid, *map(int, children)]:
+    for pid in [run.pid, *children_of(run.pid)]:
         os.kill(pid, signal.SIGKILL)
     run.wait(timeout=20)
 
@@ -446,6 +486,8 @@ TESTS = [
     main_checkout_shares_the_lock,
     nested_call_runs_at_once,
     nested_call_without_the_variable_runs_at_once,
+    script_that_can_be_read_only_once_runs_the_command,
+    no_helper_outlives_the_run,
     unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents,
     detached_call_without_the_variable_says_why_it_waits,
     leftover_of_an_ended_run_takes_its_turn,

@@ -7,7 +7,7 @@ exit_code_is_passed_through
     {'exit 7': 7, 'killed by SIGSEGV': 139, 'no such command': 127, 'exit 0 afterwards': 0}
   ok
 signal_stops_the_command
-    INT: exit 130, survivors [], next run 0 in 0.1 s
+    INT: exit 130, survivors [], next run 0 in 0.0 s
     TERM: exit 143, survivors [], next run 0 in 0.0 s
     HUP: exit 129, survivors [], next run 0 in 0.0 s
   ok
@@ -17,10 +17,10 @@ command_that_ignores_term_is_killed
 signal_stops_a_waiter
   FAILED AssertionError 
 two_worktrees_take_turns
-    worktree 1 | worktree-1 start 21:16:23
-    worktree 1 | worktree-1 end 21:16:26
-    worktree 2 | worktree-2 start 21:16:23
-    worktree 2 | worktree-2 end 21:16:26
+    worktree 1 | worktree-1 start 21:37:48
+    worktree 1 | worktree-1 end 21:37:51
+    worktree 2 | worktree-2 start 21:37:48
+    worktree 2 | worktree-2 end 21:37:51
   FAILED AssertionError 
 killed_holder_is_taken_over
   FAILED AssertionError 
@@ -35,6 +35,15 @@ nested_call_without_the_variable_runs_at_once
     from another worktree: exit 5, inner
     through a run of another repo: exit 5, inner
   ok
+script_that_can_be_read_only_once_runs_the_command
+    script on stdin: exit 3, ['nested', 'nested exit 4']
+    script from a pipe on stdin: exit 3, ['nested', 'nested exit 4']
+    script from a pipe in /dev/fd: exit 3, ['nested', 'nested exit 4']
+  ok
+no_helper_outlives_the_run
+    KILL: 3 child processes, 0 survivors
+    TERM: 3 child processes, 0 survivors
+  ok
 unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents
     first process: ran while the lock was held: True
     another parent: ran while the lock was held: True
@@ -42,7 +51,7 @@ unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents
 detached_call_without_the_variable_says_why_it_waits
   FAILED AssertionError 
 leftover_of_an_ended_run_takes_its_turn
-    let_finish: leftover1 start, other start, leftover1 end, other end, leftover2 start, leftover2 end
+    let_finish: leftover1 start, other start, leftover1 end, leftover2 start, other end, leftover2 end
   FAILED AssertionError 
 daemon_left_behind_does_not_hold
     daemon alive: True, next run exit 0 in 0.0 s
@@ -50,14 +59,14 @@ daemon_left_behind_does_not_hold
 refuses_where_it_cannot_lock
     outside git | fatal: not a git repository (or any of the parent directories): .git
     outside git | checks-lock: not run: call it from inside a git checkout
-    read-only | checks-lock: not run: cannot open /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock cxuovwss/refuses_where_it_cannot_lock/main checkout/.git/spkstack-checks.lock: Permission denied
+    read-only | checks-lock: not run: cannot open /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock 8dnysxlv/refuses_where_it_cannot_lock/main checkout/.git/spkstack-checks.lock: Permission denied
   ok
 waiters_never_overlap
     200 rounds, holder or its process group killed with -9 at a random moment, 4 waiters each
-    956 critical sections entered, 1688 overlaps
+    978 critical sections entered, 1825 overlaps
   FAILED AssertionError 
 race_check_sees_overlaps_without_a_lock
     same race without the script: 15 entered, 30 overlaps
   ok
-9 passed, 8 failed, on Darwin 27.2.0
+11 passed, 8 failed, on Darwin 27.2.0
 exit 1
