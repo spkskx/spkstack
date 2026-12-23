@@ -19,7 +19,7 @@ Arguments (may be empty): $ARGUMENTS
 - Build only the tickets in the approved queue, plus tickets the user says yes to filing mid-run (step 4.7).
 - Push only through the contract's Push steps, when the push gate passes. Never force-push. No branches, issues, or pull requests.
 - Never set `hold: false`, and never set an epic `done` or `dropped`. A ticket is `dropped` only when the user names it (step 4.7).
-- Do not edit tickets or epics, except: the user's answers to questions (step 5), adjustments and `hold` from chat (step 4.7), the Review section, `status`, and Log lines the Push steps write, the ticket a yes to rare findings files (step 4.5), dropping what the user names (step 4.7, Drop), and the run report (step 6).
+- Do not edit tickets or epics, except: the user's answers to questions (step 5), adjustments and `hold` from chat (step 4.7), the Review section, `status`, and Log lines the Push steps write, the ticket a yes to rare findings files (step 4.5), dropping what the user names (step 4.7, Drop), lesson lines and their marks (step 6), and the run report (step 6).
 - One writing subagent at a time, build or fix. Each works in its ticket's own worktree.
 - After preflight, never change the main checkout's working tree: no checkout, pull, or file edit there. The user may be running the app in it. Only `git fetch origin`, `git worktree`, and commands that only read run from it. The one exception, with the user's yes in step 3, is the fast-forward in step 4.5. Never stash, reset, or merge there in any other way, and never install anything.
 - The main session never edits code itself. Code changes come only from build and fix subagents.
@@ -74,7 +74,7 @@ Then say what approval covers:
 - Questions are asked here while the run goes on. Answers are written into the ticket and pushed as a `work:` commit.
 - At most 3 tickets are built and not yet pushed at once.
 - While the run goes on, a change typed in chat for a ticket becomes an adjustment, `hold W<id>` / `unhold W<id>` sets its `hold`, and anything new makes the run ask whether to file it as a ticket. Asking why something is being built stops new builds until you say what to keep and what to drop.
-- With an epic, the run report is appended to its Log and pushed.
+- With an epic, the run report is appended to its Log and pushed. Lessons noticed on the way are written into ticket Logs and pushed too, and you are asked once at the end what to do with them.
 - The main checkout at `<path>` is kept current: after each push it is fast-forwarded to `origin/<base>`, so the pushed work can be tried right away. A dev server running there will reload. It happens only while that checkout is on `<base>`, with no uncommitted changes and no commits of its own; otherwise it is left alone and you are told why. Nothing is installed: you are told when a manifest or lockfile changed. A plain "yes" includes this. Answer "yes, but leave my checkout alone" to approve the queue without it: nothing there is touched after preflight.
 
 Say the last one in full, the two answers included, even when the rest is shortened. Ask once and wait. If the user drops tickets, remove them (and any that wait only on them become blocked), show the queue again, and ask again. If nothing runs, waits, asks, or is adopted, and the base is green, skip to step 6.
@@ -137,7 +137,7 @@ Start the questions of every ticket in Asks (step 5) right away: write them to t
      5. The question is settled when they say what to drop, or to keep everything or go on. Do **Drop** for the tickets they name. The rest go on where they were, and builds start again. Keeping everything changes no file. If they want the run to end here, go to step 6 with the rest as not built.
    - **Drop** what the user names, also when they name it without a question first. A ticket already pushed cannot be dropped: say so, taking it out is new scope.
      1. A subagent still working on it: stop it, or where the harness cannot, let it finish. Review, fix, and push nothing of it.
-     2. In a fresh worktree `<root>/tracking` detached at `origin/<base>`, in one commit `work: drop W<id>, W<id>`: each ticket gets `status: dropped`, an empty Questions section, and a Log line with the user's words. Its epic gets what was dropped moved from MVP scope to Out of scope with the reason, ` (dropped)` at the end of its line in Tickets, unticked, and a Log line, both quoting the user. Push with `git push origin HEAD:<base>` (rebase and retry up to 3 times), and remove the worktree. If the push fails, say so, remove no ticket worktree, and build none of the dropped tickets.
+     2. In a fresh worktree `<root>/tracking` detached at `origin/<base>`, in one commit `work: drop W<id>, W<id>`: each ticket gets `status: dropped`, an empty Questions section, and a Log line with the user's words, after any lesson lines only its worktree's copy has. Its epic gets what was dropped moved from MVP scope to Out of scope with the reason, ` (dropped)` at the end of its line in Tickets, unticked, and a Log line, both quoting the user. Push with `git push origin HEAD:<base>` (rebase and retry up to 3 times), and remove the worktree. If the push fails, say so, remove no ticket worktree, and build none of the dropped tickets.
      3. Its worktree, after that push: when `git status --porcelain` prints nothing there, note its head sha and `git worktree remove <path>`, without `--force`. If it holds commits and the user was not told they would be lost, tell them and wait for a yes first. With uncommitted changes, keep it and name its path and those files.
      4. Take it out of the queue, with any question about it. A ticket in `work/` that depends on it and was not dropped is now blocked.
      5. Tell the user before any other build, review, or fix starts: what was dropped, which worktree was removed (with the head sha) or kept, and for each blocked ticket a one-line question: drop it too, or build it without that dependency? On the second, take the id out of its `depends_on` in a `work:` commit from `<root>/tracking`. The other tickets do not wait for this.
@@ -180,6 +180,11 @@ Grill the user on a `needs-info` ticket right away, in the main session, while t
 
 ## 6. Report
 
+**Lessons first**, before writing the report. The contract's Lessons section has the line, the marks, and the command that finds the open ones.
+
+1. Write down what the main session noticed and no subagent did: a correction the user or the reviews made twice, a review finding a check could catch, a step of a spkstack skill that misled the run. It goes in the Log of the ticket it came from: in its worktree's copy when it has one, committed `work: W<id> lesson`, else on `origin/<base>`. One about the whole run goes in the epic's Log, or with no epic in the last pushed ticket's. For those on `origin/<base>`: a fresh worktree `<root>/tracking` detached at `origin/<base>`, commit `work: run lessons`, push as below. Only if the user approved a queue in step 3. Usually there is nothing to write.
+2. `git fetch origin`, run the contract's command, and keep the lines in this run's files: every ticket it took in at step 2 or added since, `done` and `dropped` ones included, and the epic. These are the lessons to list and ask about.
+
 Start with the status line, saying `Done` or `Not done`. Right under it, list what only the user can do, one line each with how to do it: answer a question, clear a `hold` in the ticket's worktree copy, decide on a stuck ticket. Leave the list out when there is nothing. Then, briefly:
 
 - Pushed: each ticket with its commit range and round count, the ticket its rare findings were filed as, and each workflow's CI result with the sha it ran on, read again just before the report as Push step 7 says. `cancelled` is not a result.
@@ -187,8 +192,23 @@ Start with the status line, saying `Done` or `Not done`. Right under it, list wh
 - Dropped: each ticket, with the head sha of the commits removed with its worktree (git deletes them in time), or the path of a worktree kept for its uncommitted changes and the files that hold them. Tickets still blocked by a drop.
 - Base branch: green, or what is left.
 - Skipped, needs-info, blocked, not built (and why), unclear.
-- Lessons the builds noted for `/spkstack:develop-skill` (examples not copied, repeated corrections).
+- Lessons: each open one as `W<id>, project: <text>` or `W<id>, spkstack: <text>`. One that is only in the worktree of a ticket not pushed is named as such, and not asked about: the run that pushes the ticket does. None: leave this out.
 - Main checkout, read again just before the report: current with `origin/<base>`, or how many commits behind and why (not approved, or the reason it was left alone), and any commits of its own. Every manifest or lockfile this run changed, with its install command.
 - Next: when the checkout is behind, how to bring it up to date: `git fetch origin && git merge --ff-only --no-overwrite-ignore origin/<base>` there, after what blocks it is settled (commit or put away the changes, move the file git named, switch to `<base>`). Not `git pull`: it can silently replace an ignored file and does not take that flag. With commits of its own, that command fails: say so, and leave how to join them to the user. When it is current, no such line. With tickets left, run `/spkstack:implement-todo` again once the list at the top is settled: it adopts parked tickets. If every ticket of an epic is `done` or `dropped`, say the epic can be marked `done`; do not mark it.
 
 With an epic, and only if the user approved a queue in step 3, append the same report to its Log as a block headed `- <date> implement-todo:`, in a fresh worktree `<root>/tracking` detached at `origin/<base>`: commit `work: W<epic> run report`, push with `git push origin HEAD:<base>` (rebase and retry up to 3 times), and remove the worktree. Then update the main checkout as in step 4.5. If the push fails, tell the user and show the error. This push can cancel a run that was still going: if the report gave one as still going, wait once after the push as in 4.8, read it again, and tell the user the newer sha and its result, or that it is still going.
+
+**Ask about the lessons**, once, as the last thing in the report message, after the push above so nothing is left to do while you wait. With no open lesson, ask nothing. It is an offer: it does not go in the status line and does not make the run `Not done`. Name only the kinds there are:
+
+```
+Turn these into fixes? Project lessons go to /spkstack:develop-skill, spkstack lessons to /spkstack:retro. Each shows you a table before it writes anything.
+"yes" runs both, or name one. "no" marks them dropped in a pushed work: commit, and they are not offered again. "later" leaves them open.
+```
+
+If the user asked for the main checkout to be left alone, add that develop-skill works in it and brings it up to date first.
+
+- **Yes**, to all or some: first mark the ones they said no to. A yes to one kind or to some lines is a no to the rest, unless they say later. Then run `/spkstack:develop-skill` when a project lesson got a yes, and after it `/spkstack:retro` when a spkstack one did, with the Skill tool and the epic's id if there is one. They mark the lines they used or dropped.
+- **No**: mark each one `dropped: user said no`, as the contract's Lessons section says.
+- **Later**, or no answer: change nothing and do not ask again in this session. A later run that takes in the ticket offers them again, and `/spkstack:develop-skill` and `/spkstack:retro` find them whenever they are run.
+
+Never run either skill without a yes.

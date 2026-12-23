@@ -17,7 +17,7 @@ First request (may be empty): $ARGUMENTS
 
 - Run one spkstack skill at a time, and only through the Skill tool, so its own steps and approvals hold. Never skip or merge a skill's approval, and never answer one for the user.
 - Do not change code outside a skill's run, except a change the user asks for that is not worth a ticket (a typo, a question about code). Say so when you do.
-- Keep the session notes (step 4) in the conversation only. They are written to the repo only by `develop-skill` and `retro`, after the user approves.
+- Keep the session notes (step 4) in the conversation only. They are written to the repo only by `develop-skill` and `retro`, after the user approves. A lesson an `implement-todo` run writes into a ticket's Log is that run's, not a note: take it off the list.
 - Write concisely. No em dashes. No emoji.
 
 ## 1. Read the repo
@@ -69,6 +69,8 @@ Each line says what happened and where the fix probably belongs: the project (`d
 ## 5. Wrap up
 
 When a skill run ends with work pushed, or the user says they are done for now, show the notes in a few lines and offer, once, `/spkstack:develop-skill` for the project lessons and `/spkstack:retro` for the spkstack lessons. Run each only on a yes. With no notes, offer nothing.
+
+A run of `implement-todo` or `implement-idea` that noted lessons ends its report with this same question (`implement-todo` step 6). That is the offer: never ask a second time about those lessons, whatever the answer was. Put the notes its list does not have under the list, before the question, so there is one question for both. A skill the user then says yes to reads this session, notes included, so offer nothing more for its kind.
 
 ## 6. Off
 

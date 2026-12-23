@@ -9,14 +9,14 @@ compatibility: Requires git. Run from the main checkout of the project repo, in 
 
 Turn what a session taught into lasting changes to how this project is worked on. A procedure that was done by hand, or a skill that was followed with corrections, becomes a new or updated skill installed where the project's agent tools read it. A correction that a check or a code change could enforce becomes a ticket instead, because that sits higher in the pyramid in `../../docs/constraints.md` (relative to this skill's base directory). How the user likes spkmode to route work here becomes a line in the project's `### Workflow`. Lessons about spkmode or the spkstack skills themselves belong to `/spkstack:retro`, not here.
 
-Read `../../docs/constraints.md` before step 2, and `../../docs/ticket-contract.md` (same base) before writing a ticket. A subagent that drafts skills or reads the repo runs on the retro row of the `### Models` table, as `../../docs/models.md` describes.
+Read `../../docs/constraints.md` before step 2, and `../../docs/ticket-contract.md` (same base) before step 2. A subagent that drafts skills or reads the repo runs on the retro row of the `### Models` table, as `../../docs/models.md` describes.
 
 Epic argument (may be empty): $ARGUMENTS
 
 ## Hard limits
 
 - Write nothing before the user approves the table in step 3.
-- Write only: skill folders in the tools' skill locations (step 1), new ticket files under `work/`, and the `### Workflow` subsection of the `## spkstack` section in `CLAUDE.md`.
+- Write only: skill folders in the tools' skill locations (step 1), new ticket files under `work/`, the marks on lesson lines in the Logs in `work/` (the contract's Lessons section, nothing else in those files), and the `### Workflow` subsection of the `## spkstack` section in `CLAUDE.md`.
 - A skill outside the repo (a user-level folder like `~/.claude/skills/`) is installed only when the user picks that row's location in step 3.
 - Never put a secret, token, password, or personal data into a skill.
 - Every row cites evidence: a quoted line from this session, a ticket's Log or Review line, or a commit.
@@ -35,7 +35,7 @@ Epic argument (may be empty): $ARGUMENTS
 
 ## 2. Gather
 
-Read this session, and, when given or recent, the epic's tickets (Logs, Reviews, Adjustments) and the lessons implement-todo's report named.
+Read this session, and, when given or recent, the epic's tickets (Logs, Reviews, Adjustments). Then list the open lessons with the command in the contract's Lessons section: every `project` line in the repo is a candidate, whichever ticket or session it came from, and its line is the evidence.
 
 For each candidate, decide what it is:
 
@@ -44,7 +44,7 @@ For each candidate, decide what it is:
 - **Ticket**: a correction a lint rule, a type, a test, a verification step, or a code change would enforce. File it in the project's `work/`, at the level `constraints.md` gives.
 - **Workflow**: how the user wants spkmode to route work in this project (for example "bugs go straight to implement-idea"), only when they said it or overrode spkmode's pick twice.
 
-Keep a candidate only if it would have saved a step, a question, or a correction. Merge duplicates. Drop one-offs. Drop a candidate an existing skill or open ticket already covers, and name it.
+Keep a candidate only if it would have saved a step, a question, or a correction. Merge duplicates. Drop one-offs. Drop a candidate an existing skill or open ticket already covers, and name it. Keep a list of the open lesson lines that got no row, each with why. One that is about spkstack is not dropped: its kind is swapped, for `/spkstack:retro`.
 
 ## 3. Approve the table
 
@@ -54,7 +54,7 @@ Keep a candidate only if it would have saved a step, a question, or a correction
 | 2 | deploy skill missed the cache purge | W14 Log | skill update | `.claude/skills/deploy/SKILL.md` step 4: purge the CDN cache | `.claude/skills/` |
 | 3 | agents keep adding bare catch in api | W12, W14 Review | ticket | lint rule, fix existing | `work/` |
 
-For a new skill, show its name, one-line description, and the steps in outline. Ask once. The user can drop, reword, or move rows, or pick other locations. Show the table again after edits and ask again. If no rows are left, go to step 5.
+For a new skill, show its name, one-line description, and the steps in outline. Under the table, list the lesson lines that got no row and what happens to each: `dropped: <why>`, or swapped to `spkstack`. Approval covers those marks too. Ask once. The user can drop, reword, or move rows, or pick other locations. Show the table again after edits and ask again. A row the user drops marks its lesson `dropped: user said no`. With no rows, but lesson lines to mark: when the user dropped the last row, that is the answer, so write the marks (step 4.5); otherwise ask about the marks alone. With neither, go to step 5.
 
 ## 4. Write and install
 
@@ -62,8 +62,9 @@ For a new skill, show its name, one-line description, and the steps in outline. 
 2. Copy each skill to every location its row names. For a user-level location, write outside the repo only now, after the approval.
 3. **Tickets**: write each in the contract's ticket format with the next ids, `status: ready`, a Log line `- <date> develop-skill: filed`.
 4. **Workflow**: add or edit lines under `### Workflow` in the `## spkstack` section, creating the subsection if missing. One line per rule, in the user's words.
-5. Check each new skill loads: its frontmatter parses, and in Claude Code it shows in the skill list after a restart. Say so if you cannot check it here.
-6. Commit the repo changes: `skill: <names>` for skills and `### Workflow`, `work: develop-skill tickets` for tickets. `git fetch origin`, rebase if it moved, run the repo's checks if anything outside `work/` changed, and `git push origin <base>`. If the push is rejected twice, stop and report the local commits.
+5. **Lessons**: mark every `project` line from step 2, as the contract's Lessons section says: `used: skill <name>`, `used: W<id>`, or `used: workflow` for an approved row, `dropped: <why>` for the rest. No line that was looked at stays open, except one swapped to `spkstack`.
+6. Check each new skill loads: its frontmatter parses, and in Claude Code it shows in the skill list after a restart. Say so if you cannot check it here.
+7. Commit the repo changes: `skill: <names>` for skills and `### Workflow`, `work: develop-skill tickets` for tickets and marks (`work: mark lessons` when there are only marks). `git fetch origin`, rebase if it moved, run the repo's checks if anything outside `work/` changed, and `git push origin <base>`. If the push is rejected twice, stop and report the local commits.
 
 ## 5. Report
 
@@ -72,5 +73,6 @@ Tell the user, briefly:
 - Each skill added or updated, with where it is installed, and the command or phrase that triggers it.
 - Each ticket filed, with `W<id>` and level.
 - Workflow lines added.
+- Lesson lines marked: how many used, and each dropped one with why.
 - Anything to do by hand: a chat app to add a skill to, a tool to restart.
-- Lessons about spkmode or spkstack itself, if any: `/spkstack:retro` files them.
+- Lessons about spkmode or spkstack itself, if any, the swapped lines included: `/spkstack:retro` files them.

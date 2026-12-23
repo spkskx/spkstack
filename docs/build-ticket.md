@@ -23,7 +23,7 @@ Read `ticket-contract.md` and `constraints.md`, in this folder, before starting.
 
 1. Read the ticket and its epic: the spec, the decisions, and the Tickets list, so the build stays out of sibling tickets' scope.
 2. Learn the repo's conventions instead of assuming a stack: `README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `AGENTS.md`, `docs/`, CI config, manifests and lockfiles, and the scripts named lint, typecheck, test, build, or check. Prefer the commands the repo and CI already run. Read `work/verify.md` and the files in `work/verify/` for the features this ticket touches.
-3. Find the code to imitate: the ticket's `Copy:` hint, or the closest existing example of the same kind of change. If that example carries a suppression, a workaround, or a pattern a check would reject, do not copy that part. Note it in the Log as a lesson for `/spkstack:develop-skill`.
+3. Find the code to imitate: the ticket's `Copy:` hint, or the closest existing example of the same kind of change. If that example carries a suppression, a workaround, or a pattern a check would reject, do not copy that part. Note it in the Log as a `lesson (project)` line, in the form the contract's Lessons section gives.
 4. If the acceptance criteria are ambiguous, the Evidence section is empty or cannot be captured as written, or the ticket needs facts only the user has: write the questions in Questions, each with `Recommended:` when it is a decision, set `status: needs-info`, commit `work: W<id> needs-info`, and end with `needs-info W<id>`. Look up anything the repo or the epic already answers instead of asking.
 5. Write the Plan section: approach, files to touch, the example copied, out of scope, how each Evidence item will be captured, and risks. For a `bug` ticket the plan starts by reproducing the bug.
 
@@ -36,5 +36,7 @@ Read `ticket-contract.md` and `constraints.md`, in this folder, before starting.
 5. Check the comments. With everything committed, list every comment the ticket's commits add or change, as `no-comments.md` says in "List a ticket's comments". Judge each one against the keep list, moved and copied ones too, and delete the ones that do not qualify. If you deleted any, run the checks again, commit, and list again, until every comment left is a keep.
 6. If a check stays red, evidence cannot be captured, or `TODO`s remain: set `status: parked` with a Log line naming the reason and the command that shows it, commit, and end with `parked W<id>: <reason>`.
 7. Otherwise add a Log line (`built`, with the checks run, and the comments listed, deleted, and kept), commit, and end with `built W<id>`.
+
+With 6 and 7, write each other lesson the build showed as its own Log line, as the contract's Lessons section says: something that cost time and that a change to the project or to a spkstack skill or doc would prevent. Usually there is none.
 
 The very last line of output is the result line.

@@ -9,16 +9,16 @@ compatibility: Requires git. Run in the session the work happened in, from the p
 
 Make spkmode and the spkstack skills better from a real session. Each lesson becomes a ticket in the spkstack repo's `work/`, built later with `/spkstack:implement-todo` there. Lessons about the project itself (its code, checks, and its own skills) belong to `/spkstack:develop-skill`, not here. No GitHub issues or pull requests.
 
-Read `../../docs/constraints.md` (relative to this skill's base directory) before step 2: it says where each kind of lesson belongs. Tickets follow `../../docs/ticket-contract.md` (same base). Read it before step 4. A subagent that reads the session's tickets or the spkstack repo runs on the retro row of the `### Models` table, as `../../docs/models.md` describes.
+Read `../../docs/constraints.md` (relative to this skill's base directory) before step 2: it says where each kind of lesson belongs. Tickets follow `../../docs/ticket-contract.md` (same base). Read it before step 2. A subagent that reads the session's tickets or the spkstack repo runs on the retro row of the `### Models` table, as `../../docs/models.md` describes.
 
 Epic argument (may be empty): $ARGUMENTS
 
 ## Hard limits
 
-- Edit nothing but new ticket files under the spkstack repo's `work/`. Fixes are tickets, not side effects.
+- Edit nothing but new ticket files under the spkstack repo's `work/`, and the marks on `spkstack` lesson lines in the project's `work/` (the contract's Lessons section, nothing else in those files). Fixes are tickets, not side effects.
 - File nothing before the user approves the table in step 3. Do not create an epic for a retro.
 - Every lesson cites evidence: a quoted line from this session, a ticket's Log or Review line, or a commit.
-- Push only `work:` commits, to the spkstack repo's base branch. No branches, issues, or pull requests. Never force-push.
+- Push only `work:` commits: the tickets to the spkstack repo's base branch, the marks to the project's. No branches, issues, or pull requests. Never force-push.
 - Write concisely. No em dashes. No emoji.
 
 ## 1. Find the repos
@@ -33,6 +33,7 @@ Read, when they exist:
 - **spkmode's routing**: each time spkmode picked a skill, whether the user went along, overrode it, or had to ask for one it did not offer. Work it did itself that a skill covers, or a skill it ran where a plain answer would do. Notes spkmode kept for retro.
 - **The skills' runs**: questions a skill should have answered itself, approvals asked twice, steps skipped or done twice, a wrong default, a result line or report that misled, a subagent on a model or effort that did not fit the work.
 - **The epic and its tickets**: Log lines (run reports, parked reasons, needs-info questions), Review tables (repeated `not met` rows, `(could be a check)` findings), and Adjustments, where the cause is in a skill or a doc rather than the project's code.
+- **Open lessons**: the `spkstack` lines the command in the contract's Lessons section finds in the project repo, whichever ticket or session they came from. Each is a candidate, and its line is the evidence.
 
 For each candidate decide:
 
@@ -44,6 +45,8 @@ Keep a candidate only if a change would have prevented it. Merge duplicates. Dro
 
 Check spkstack's `work/` for tickets that are not `done` or `dropped`. Drop a lesson one already covers, and mention it. A `done` ticket that covered it means the fix did not hold: keep the lesson and name the old ticket.
 
+Keep a list of the open lesson lines that got no row, each with why. One that is about the project is not dropped: its kind is swapped, for `/spkstack:develop-skill`.
+
 ## 3. Approve the table
 
 | Row | Lesson | Evidence | Where | Level | Change | Ticket title | Type, priority, size |
@@ -51,7 +54,7 @@ Check spkstack's `work/` for tickets that are not `done` or `dropped`. Drop a le
 | 1 | spkmode sent a one-line bug to plan-implementation | this session | spkmode | prose | routing: small fixes go to implement-idea | spkmode: route small fixes to implement-idea | feature, p2, s |
 | 2 | implement-todo asked approval twice for one ticket | this session | implement-todo | codebase | step 3 skips the table for a single ticket already approved | implement-todo: one approval for one ticket | feature, p2, s |
 
-Ask once. The user can drop, merge, or reword rows, or change the level. Show the table again after edits and ask again. If no rows are left, go to step 5.
+Under the table, list the lesson lines that got no row and what happens to each: `dropped: <why>`, or swapped to `project`. Approval covers those marks too. Ask once. The user can drop, merge, or reword rows, or change the level. Show the table again after edits and ask again. A row the user drops marks its lesson `dropped: user said no`. With no rows, but lesson lines to mark: when the user dropped the last row, that is the answer, so write the marks (step 4.4); otherwise ask about the marks alone. With neither, go to step 5.
 
 ## 4. File
 
@@ -63,6 +66,7 @@ Ask once. The user can drop, merge, or reword rows, or change the level. Show th
    - Hints: the evidence from this session, quoted briefly.
    - Log: `- <date> retro: filed from <project repo> W<epic>` (or the session).
 3. Commit `work: retro lessons from <project>`, `git fetch origin`, rebase if it moved, and `git push origin <base>`. If the push is rejected twice, stop and report the local commit.
+4. Mark every `spkstack` lesson line from step 2 in the project repo, once the tickets are pushed and their ids are final: `used: spkstack W<id>` for a filed row, `dropped: <why>` for the rest. Do it from a fresh worktree of the project, as the contract's Lessons section says: the state of the project's own checkout does not matter, and it is not touched. When the project is the spkstack repo itself, this is a second commit to the same base branch, made the same way, with `used: W<id>`.
 
 ## 5. Report
 
@@ -70,5 +74,6 @@ Tell the user, briefly:
 
 - The tickets filed, each with `W<id>`, what it changes, and its level.
 - Lessons dropped because an open ticket covers them, with that ticket.
-- Lessons about the project, for `/spkstack:develop-skill`.
+- Lesson lines marked in the project: how many used, and each dropped one with why. The project's checkout is behind by that commit: say how to bring it up to date, as `../implement-todo/SKILL.md` step 6 does.
+- Lessons about the project, for `/spkstack:develop-skill`, the swapped lines included.
 - Next: `/spkstack:implement-todo` in the spkstack checkout, then reinstall the plugin.

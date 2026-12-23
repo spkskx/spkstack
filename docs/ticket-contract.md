@@ -87,7 +87,7 @@ Sections:
 - **Questions**: a numbered list, each a short question followed by `Recommended: <answer>` when it is a decision. Only while `status: needs-info`. Answers move into the acceptance criteria, and this section is emptied.
 - **Adjustments**: change requests from the user, one checkbox each: `- [ ] <date>: <the user's words>`. Ticked by the skill that made the change: `- [x] <date>: <words> (done in <sha>)` or `(not made: <reason>)`. An unticked adjustment blocks the push.
 - **Review**: the latest `/spkstack:review` table for this ticket, written by the skill that ran it, with the commit it reviewed.
-- **Log**: one line per event, newest last: `- <YYYY-MM-DD> <skill>: <what happened> (<sha>)`.
+- **Log**: one line per event, newest last: `- <YYYY-MM-DD> <skill>: <what happened> (<sha>)`. A lesson is a line of its own (see Lessons).
 
 Never invent facts, prices, URLs, or names. Mark gaps `TODO` and set `status: needs-info` with the question in Questions.
 
@@ -161,7 +161,7 @@ A ticket can be built unless any of these is true:
 
 - The base branch is the repo's default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, usually `origin/main`). There are no feature branches. Never create, push, or delete a remote branch.
 - Builds and fixes commit in a linked worktree detached at `origin/<base>` (see Worktrees), and push with `git push origin HEAD:<base>`. Never force-push.
-- Attended planning skills (`plan-implementation`, `develop-skill`, `retro`, `setup`) commit in the main checkout on the base branch, only when it is clean and not behind `origin/<base>`, and push with `git push origin <base>`.
+- Attended planning skills (`plan-implementation`, `develop-skill`, `retro`, `setup`) commit in the main checkout on the base branch, only when it is clean and not behind `origin/<base>`, and push with `git push origin <base>`. `retro` marks lessons from a worktree instead (see Lessons).
 - Commit messages: `W12: <what changed>` for a ticket's code, `work: <what changed>` for a commit that touches only `work/`.
 - Before every push: `git fetch origin`, then rebase onto `origin/<base>`. If the rebase conflicts outside `work/` and the conflict cannot be resolved with confidence, `git rebase --abort` and park the ticket. If the rebase brought in new commits, run the repo's checks again before pushing code.
 - A rejected push (something else was pushed first): fetch, rebase, check, and push again, up to 3 times. Then park.
@@ -199,7 +199,7 @@ Up to and including the review after fix round 1, the mark changes nothing: ever
 
 Any skill that pushes a ticket runs these, in the ticket's worktree:
 
-1. `git fetch origin`, then `git rebase origin/<base>`. A conflict outside `work/`: if it cannot be resolved with confidence, `git rebase --abort`, park, stop. Resolved, it needs a new review before the push. A conflict only in `work/`: keep the worktree's copy of this ticket's file, and both sides of anything else (two tickets ticking the same epic), then carry on with the review result it has.
+1. `git fetch origin`, then `git rebase origin/<base>`. A conflict outside `work/`: if it cannot be resolved with confidence, `git rebase --abort`, park, stop. Resolved, it needs a new review before the push. A conflict only in `work/`: keep the worktree's copy of this ticket's file, with any lesson mark `origin/<base>` has (see Lessons), and both sides of anything else (two tickets ticking the same epic), then carry on with the review result it has.
 2. Version rule: set the version one step above `origin/<base>`'s, if it is not already above, in a `W<id>: bump version` commit.
 3. If the rebase brought new commits, or step 2 changed a file: run the checks through `checks-lock.pl` (see One full check run at a time). Red: park, stop.
 4. Check the push gate. Any line fails: park, stop.
@@ -278,6 +278,40 @@ An adjustment is a change the user asks for on a ticket that is not `done`: a li
 - The fix (`fix-ticket.md`) treats an unticked adjustment as work. It makes the change when it fits the ticket, and ticks the line with the commit, or with why it was not made.
 - An adjustment that changes the ticket's scope is not made. The fix ticks it with that reason and the result is `not fixed`, so the user decides.
 - A change to a `done` ticket is a new ticket.
+
+## Lessons
+
+A lesson is something that cost time or a correction, and that a change to the project or to spkstack would prevent next time. The build, the fix, and the main session of `/spkstack:implement-todo` write it when they notice it, as its own line in a Log, never inside another line:
+
+```
+- <YYYY-MM-DD> <skill>: lesson (project): <text>
+- <YYYY-MM-DD> <skill>: lesson (spkstack): <text>
+```
+
+`project` is about this repo: its code, checks, docs, or own skills. `spkstack` is about a spkstack skill or doc. `<skill>` is the writer: `build-ticket`, `fix-ticket`, or `implement-todo`. The text says what happened and where, on one line, so it makes sense without the ticket.
+
+**Marks.** A line is open until a mark is added inside its brackets. The rest of the line stays as it is:
+
+```
+- 2026-12-23 build-ticket: lesson (project, used: skill release-notes): <text>
+- 2026-12-23 build-ticket: lesson (project, used: W31): <text>
+- 2026-12-23 fix-ticket: lesson (spkstack, used: spkstack W40): <text>
+- 2026-12-23 implement-todo: lesson (project, dropped: one-off): <text>
+```
+
+`used` names what it became, `dropped` says why in a few words. A lesson filed under the wrong kind is not marked: `project` and `spkstack` are swapped, and it stays open.
+
+**Find the open ones**, after `git fetch origin`:
+
+```
+git grep -nE '^- [0-9]{4}-[0-9]{2}-[0-9]{2} [a-z-]+: lesson \((project|spkstack)\): ' origin/<base> -- ':(top,glob)work/*.md'
+```
+
+A marked line does not match. Neither does an older free-form one ("lesson for `/spkstack:develop-skill`: ..."): those do not count, are never offered, and are not rewritten. Anything that quotes a lesson elsewhere in `work/*.md`, such as a run report, writes it in another shape, so it is not counted twice.
+
+**Who marks.** `/spkstack:implement-todo` offers the open lessons of its run at the end, and marks the ones the user says no to. `/spkstack:develop-skill` marks the `project` ones it used or dropped, and `/spkstack:retro` the `spkstack` ones. Only lines on `origin/<base>` are offered or marked: a lesson in the worktree of a ticket that is not pushed waits for the run that pushes it.
+
+**How to mark.** `develop-skill` marks in the main checkout, in the push it makes anyway. The other two use a fresh worktree `../<repo>-worktrees/lessons` detached at `origin/<base>`, so it does not matter whether the main checkout is dirty or behind: change the lines, commit `work: mark lessons`, `git push origin HEAD:<base>` (rebase and retry up to 3 times), remove the worktree. If the push fails, say so: the lines stay open.
 
 ## Worktrees
 

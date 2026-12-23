@@ -35,4 +35,4 @@ Read `../implement-todo/SKILL.md` and follow it from step 1 with the new epic's 
 
 ## 5. Report
 
-implement-todo's step 6 is the report: the status line first, what only the user can do, then the epic (`W<id>` and its file) and the rest. Add one line if the run noted lessons: `/spkstack:develop-skill` to turn them into skills or checks for this project.
+implement-todo's step 6 is the report: the status line first, what only the user can do, then the epic (`W<id>` and its file) and the rest. It ends with that step's one question about the run's lessons, if there are any. Do not add another.
