@@ -99,9 +99,9 @@ Never invent facts, prices, URLs, or names. Mark gaps `TODO` and set `status: ne
 | `needs-info` | Waiting on the user. The questions are in its Questions section |
 | `parked` | Built but not pushed: the push gate failed. Its commits wait in its worktree (see Worktrees), and the Log says why. This status exists only in the worktree's copy of the file |
 | `done` | Its commits are on `origin/<base>` |
-| `dropped` | Will not be built |
+| `dropped` | Will not be built, because the user said so. Its Log says why, and so does its epic |
 
-An epic is `open`, `done`, or `dropped`. Skills never set an epic `done` or `dropped`: they say in their report when every ticket is `done`, and the user decides.
+An epic is `open`, `done`, or `dropped`. Skills never set an epic `done` or `dropped`: they say in their report when every ticket is `done` or `dropped`, and the user decides.
 
 ## Epic file
 
@@ -135,7 +135,7 @@ status: open
 ## Log
 ```
 
-The Tickets list holds the children in the order they should land. The skill that pushes a ticket ticks its line in the same push. When the spec changes, edit the epic and add a Log line saying what changed. A run report (`implement-todo`) is appended to the epic's Log as a short block headed with the skill and the date.
+The Tickets list holds the children in the order they should land. The skill that pushes a ticket ticks its line in the same push. A dropped ticket's line stays, unticked, with ` (dropped)` at the end. When the spec changes, edit the epic and add a Log line saying what changed. A run report (`implement-todo`) is appended to the epic's Log as a short block headed with the skill and the date.
 
 ## Sizing rule
 
@@ -288,6 +288,7 @@ Builds and fixes run in a linked git worktree, so the main checkout is not touch
 - Subagents do not keep `cd` between commands. The caller's prompt gives the path and says to prefix every command with `cd <path> &&`.
 - A skill knows it is in a linked worktree when `git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`. Inside one it never checks out a branch.
 - The worktree is removed after its push (Push steps 8), or when the run made no commits worth keeping. A parked worktree is kept until `implement-todo` pushes it or the user drops the ticket.
+- A dropped ticket's worktree is removed, its unpushed commits with it, when `git status --porcelain` prints nothing there and the user was told about those commits. With uncommitted changes it is kept and named in the report. No later run adopts it.
 - **The one exception**: with the user's yes at the queue approval, the main session of `/spkstack:implement-todo` fast-forwards the main checkout to `origin/<base>` after its pushes (its step 4.5). Only when, checked right before each update, that checkout is on the base branch, clean, and only behind `origin/<base>`. Only with `git fetch origin` and `git merge --ff-only --no-overwrite-ignore origin/<base>`: without the last flag git silently replaces a git-ignored file, such as a `.env`, that the pushed work also adds. Anything else leaves it as it is, and the user is told why. Never a stash, reset, branch switch, or any other merge, and never by a subagent.
 - Without that yes, or when an update was not possible, the main checkout falls behind `origin/<base>` as work is pushed. Skills say so in their report, with how to bring it up to date.
 

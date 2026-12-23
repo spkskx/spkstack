@@ -18,8 +18,8 @@ Arguments (may be empty): $ARGUMENTS
 - Do nothing outward-facing (pushes) before the user approves the queue in step 3.
 - Build only the tickets in the approved queue, plus tickets the user says yes to filing mid-run (step 4.7).
 - Push only through the contract's Push steps, when the push gate passes. Never force-push. No branches, issues, or pull requests.
-- Never set `hold: false`, and never set an epic `done`.
-- Do not edit tickets or epics, except: the user's answers to questions (step 5), adjustments and `hold` from chat (step 4.7), the Review section, `status`, and Log lines the Push steps write, the ticket a yes to rare findings files (step 4.5), and the run report (step 6).
+- Never set `hold: false`, and never set an epic `done` or `dropped`. A ticket is `dropped` only when the user names it (step 4.7).
+- Do not edit tickets or epics, except: the user's answers to questions (step 5), adjustments and `hold` from chat (step 4.7), the Review section, `status`, and Log lines the Push steps write, the ticket a yes to rare findings files (step 4.5), dropping what the user names (step 4.7, Drop), and the run report (step 6).
 - One writing subagent at a time, build or fix. Each works in its ticket's own worktree.
 - After preflight, never change the main checkout's working tree: no checkout, pull, or file edit there. The user may be running the app in it. Only `git fetch origin`, `git worktree`, and commands that only read run from it. The one exception, with the user's yes in step 3, is the fast-forward in step 4.5. Never stash, reset, or merge there in any other way, and never install anything.
 - The main session never edits code itself. Code changes come only from build and fix subagents.
@@ -33,7 +33,7 @@ From the main checkout: git checkout, `origin` exists, clean tree, the base bran
 
 Also read:
 
-- The worktree root: `../<repo>-worktrees/`, relative to the main checkout's root. `git worktree list --porcelain` shows worktrees left by earlier runs: those holding commits not on `origin/<base>` are parked tickets.
+- The worktree root: `../<repo>-worktrees/`, relative to the main checkout's root. `git worktree list --porcelain` shows worktrees left by earlier runs: those holding commits not on `origin/<base>` are parked tickets, except a ticket that is `dropped` on `origin/<base>`: its worktree was kept for its uncommitted changes. Never adopt it. Name it in the report.
 - Whether the repo has CI on GitHub (`gh run list --branch <base> --limit 1` succeeds and returns a run), and whether `<base>` is red, as the contract's Push step 7 defines it: each workflow's newest run that is not `cancelled`. A cancelled run is neither red nor green.
 - The version rule: whether the repo bumps a version on every change, from its `CLAUDE.md`, `CONTRIBUTING.md`, or `README.md`.
 - The `### Models` table in the repo's `CLAUDE.md`, if there is one.
@@ -45,7 +45,7 @@ Also read:
    - Ticket ids: use them in the order given. None may be an epic.
    - Nothing: every ticket under `work/` that is not `done` or `dropped`, open epics first in their Tickets order, then tickets with no epic by priority and id. Add every parked ticket.
 2. Sort each ticket into one group:
-   - **Done**: `done` or `dropped`.
+   - **Done**: `done` or `dropped` on `origin/<base>`, with or without a worktree.
    - **Adopt**: parked in a worktree. It joins the open set as is. Its latest Review is its result when only `work/` changed since, with the user's yes if it has the `Rare findings:` line. Step 4 then decides: a review when its head has none, a fix, the rare findings question, or a push. Its fix round count is the highest `fix round <n>` in its Log, else 0.
    - **Runs**: eligible under the contract's Eligibility section.
    - **Asks**: `needs-info`. Grilled in step 5, then it joins Runs.
@@ -73,7 +73,7 @@ Then say what approval covers:
 - A red base branch is fixed in `../<repo>-worktrees/base` before any build, and again if CI goes red after a push.
 - Questions are asked here while the run goes on. Answers are written into the ticket and pushed as a `work:` commit.
 - At most 3 tickets are built and not yet pushed at once.
-- While the run goes on, a change typed in chat for a ticket becomes an adjustment, `hold W<id>` / `unhold W<id>` sets its `hold`, and anything new makes the run ask whether to file it as a ticket.
+- While the run goes on, a change typed in chat for a ticket becomes an adjustment, `hold W<id>` / `unhold W<id>` sets its `hold`, and anything new makes the run ask whether to file it as a ticket. Asking why something is being built stops new builds until you say what to keep and what to drop.
 - With an epic, the run report is appended to its Log and pushed.
 - The main checkout at `<path>` is kept current: after each push it is fast-forwarded to `origin/<base>`, so the pushed work can be tried right away. A dev server running there will reload. It happens only while that checkout is on `<base>`, with no uncommitted changes and no commits of its own; otherwise it is left alone and you are told why. Nothing is installed: you are told when a manifest or lockfile changed. A plain "yes" includes this. Answer "yes, but leave my checkout alone" to approve the queue without it: nothing there is touched after preflight.
 
@@ -81,14 +81,14 @@ Say the last one in full, the two answers included, even when the rest is shorte
 
 ## 4. The loop
 
-Keep this state in the main session: Runs, Waits, tickets with questions out, tickets whose rare findings the user was asked about, with the answer, and the open set: tickets built and not yet pushed, each with its worktree, head commit, review result for that head, fix round count, and whether it is stuck. Also the base branch's CI state, and whether the user's yes covers updating the main checkout.
+Keep this state in the main session: Runs, Waits, tickets with questions out, tickets whose rare findings the user was asked about, with the answer, whether a goal question is out (step 4.7), with the tickets it lists as not serving the goal (steps 4.3 to 4.5 skip those until it is settled), and the open set: tickets built and not yet pushed, each with its worktree, head commit, review result for that head, fix round count, and whether it is stuck. Also the base branch's CI state, and whether the user's yes covers updating the main checkout.
 
 Start the questions of every ticket in Asks (step 5) right away: write them to the user before the first build starts. Start subagents in the background where the harness allows, so the loop goes on while they work. Otherwise run each to completion between loop turns. Every subagent prompt says: work in `<path>`, prefix every shell command with `cd <path> &&`, use absolute paths under it, never touch the main checkout at `<main checkout path>`, and the user's approval in this run is the approval the run requires.
 
 1. **Fix or build.** Only when no writing subagent is running.
    - If CI on `<base>` is red: fix the base (step 4.4) and do nothing else until it is green.
    - Else, if a ticket in the open set needs a fix (step 4.4) and is not stuck: start that fix.
-   - Else, if the open set holds fewer than 3 tickets and Runs is not empty: build the next ticket.
+   - Else, if no goal question is out, the open set holds fewer than 3 tickets, and Runs is not empty: build the next ticket.
      1. `git fetch origin` from the main checkout. If that fails, stop building, say why, and keep going with the open set.
      2. Check it is still eligible on `origin/<base>`. If not, record `skipped: <reason>` and take the next.
      3. `git worktree add --detach <root>/<id> origin/<base>`. If the path exists, record `skipped: worktree <path> exists` and take the next.
@@ -119,12 +119,28 @@ Start the questions of every ticket in Asks (step 5) right away: write them to t
      3. All true: `git merge --ff-only --no-overwrite-ignore origin/<base>`, with every flag: a plain fast-forward silently replaces a git-ignored file the push also adds, and `git status` does not show it. Git then refuses when an untracked or ignored file is in the way: that is a reason too, with the file it names, not something to clear away.
      4. Anything not true, or git refused: change nothing and say why in the event line ("main checkout not updated: uncommitted changes in `src/app.ts`"). Say it again only when the reason changes. The next push checks again.
      5. Either way, look for manifests and lockfiles (`package.json`, `pnpm-lock.yaml`, `go.mod`, `uv.lock`, and the like) in `git diff --name-only <old>...origin/<base>` (three dots: only what came from `<base>`, not the user's own commits). Name each new one in the event line with the install command the repo itself uses (its `CLAUDE.md`, `README.md`, or CI, else the one that goes with the lockfile): to run now when the checkout moved, after the update when it did not. Do not run it.
-6. **End.** The run is over when no subagent is running, no questions are out (the rare findings one included), no chat question is waiting, no build can start (Runs is empty, building has stopped, or the open set holds 3), and every ticket left in the open set is stuck or on hold.
+6. **End.** The run is over when no subagent is running, no questions are out (the rare findings one and a goal question included), no chat question is waiting, no build can start (Runs is empty, building has stopped, or the open set holds 3), and every ticket left in the open set is stuck or on hold.
 7. **Chat.** Read each message as it arrives, without stopping the loop. Sort it, and ask in one line when it is unclear:
    - An answer to questions that are out: step 5. An answer about rare findings: step 4.4.
    - `hold W<id>` or `unhold W<id>`: for a ticket in the open set, set `hold` in its worktree copy and commit `work: W<id> hold` (or `unhold`). For one not yet built, set it on the base branch in a `work:` commit pushed from a fresh worktree `<root>/tracking`. A ticket already pushed cannot be held: say so.
    - A change for a ticket in the open set: append it to the ticket's Adjustments in its worktree, as `- [ ] <date>: ` and the user's words unchanged, and commit `work: W<id> adjustment`. The ticket now needs a fix. For a ticket already pushed, treat it as new scope.
    - New scope: ask whether to file it as a ticket, without blocking the loop. On a yes, write it in the contract's ticket format with the next id, push it as a `work:` commit from `<root>/tracking`, and add it to the end of Runs if it is eligible.
+   - **The user questions the goal**, the amount of work, or its use ("why are we building this", "this takes too long"). A question only about time or progress ("how long will this take?") is not one. A message that also asks for a change gets both.
+     1. A goal question is now out: start no new build. Subagents already running go on. If the user says stop, in this message or later, do **Stop** below as well.
+     2. Answer right away. Read the epic and the remaining tickets, and `git status --porcelain` and the commits not on `origin/<base>` in each one's worktree. Then give:
+        - The goal, in the user's own words: from this chat, or the epic's Problem. With neither, the tickets' Goal lines, and say so.
+        - A table of every ticket in the queue not yet pushed, the running, waiting, and blocked ones included: what state it is in, and `serves` or `does not`, with the reason in a few words. A ticket that a serving one depends on serves too.
+        - Which to drop, or that you would drop none. For each, the tickets that depend on it, and what is lost with its worktree: its unpushed commits, and what a running build makes until then. A worktree with uncommitted changes is kept.
+        - One question: which to drop, and which to keep. Suggest no new tickets here, a smaller version of one included.
+     3. Until the user answers, a built ticket that serves goes on as usual: review, fix, push. One that does not waits where it is, with no new review, fix, or push: once pushed it cannot be dropped. A red `<base>` is still fixed.
+     4. When only this question holds up the run, say so once and wait for the user. Never drop, or start building again, without their answer.
+     5. The question is settled when they say what to drop, or to keep everything or go on. Do **Drop** for the tickets they name. The rest go on where they were, and builds start again. Keeping everything changes no file. If they want the run to end here, go to step 6 with the rest as not built.
+   - **Drop** what the user names, also when they name it without a question first. A ticket already pushed cannot be dropped: say so, taking it out is new scope.
+     1. A subagent still working on it: stop it, or where the harness cannot, let it finish. Review, fix, and push nothing of it.
+     2. In a fresh worktree `<root>/tracking` detached at `origin/<base>`, in one commit `work: drop W<id>, W<id>`: each ticket gets `status: dropped`, an empty Questions section, and a Log line with the user's words. Its epic gets what was dropped moved from MVP scope to Out of scope with the reason, ` (dropped)` at the end of its line in Tickets, unticked, and a Log line, both quoting the user. Push with `git push origin HEAD:<base>` (rebase and retry up to 3 times), and remove the worktree. If the push fails, say so, remove no ticket worktree, and build none of the dropped tickets.
+     3. Its worktree, after that push: when `git status --porcelain` prints nothing there, note its head sha and `git worktree remove <path>`, without `--force`. If it holds commits and the user was not told they would be lost, tell them and wait for a yes first. With uncommitted changes, keep it and name its path and those files.
+     4. Take it out of the queue, with any question about it. A ticket in `work/` that depends on it and was not dropped is now blocked: ask in one line whether to drop it too or build it without that dependency. On the second, take the id out of its `depends_on` in a `work:` commit from `<root>/tracking`. The other tickets do not wait for this.
+   - **Stop**: stop every running subagent. Start and push nothing until the user says what goes on. Every worktree stays as it is. For a stopped ticket they keep, abort any rebase in progress, commit what is uncommitted as `W<id>: work so far, stopped`, and add it to the open set as `parked: stopped`, so a fix finishes it. With no commits at all, remove the worktree and put the ticket at the front of Runs.
    - "Leave my checkout alone", or "keep my checkout current": it holds from the next push on.
 8. **Wait** about 2 minutes, with whatever wait the harness offers, then go back to 4.1.
 
@@ -165,10 +181,11 @@ Start with the status line, saying `Done` or `Not done`. Right under it, list wh
 
 - Pushed: each ticket with its commit range and round count, the ticket its rare findings were filed as, and each workflow's CI result with the sha it ran on, read again just before the report as Push step 7 says. `cancelled` is not a result.
 - Still open: each ticket with its worktree path, round count, and what is left (the `not fixed` reason, `hold`, the rare findings question), so a later run can adopt it.
+- Dropped: each ticket, with the head sha of the commits removed with its worktree (git deletes them in time), or the path of a worktree kept for its uncommitted changes and the files that hold them. Tickets still blocked by a drop.
 - Base branch: green, or what is left.
 - Skipped, needs-info, blocked, not built (and why), unclear.
 - Lessons the builds noted for `/spkstack:develop-skill` (examples not copied, repeated corrections).
 - Main checkout, read again just before the report: current with `origin/<base>`, or how many commits behind and why (not approved, or the reason it was left alone), and any commits of its own. Every manifest or lockfile this run changed, with its install command.
-- Next: when the checkout is behind, how to bring it up to date: `git fetch origin && git merge --ff-only --no-overwrite-ignore origin/<base>` there, after what blocks it is settled (commit or put away the changes, move the file git named, switch to `<base>`). Not `git pull`: it can silently replace an ignored file and does not take that flag. With commits of its own, that command fails: say so, and leave how to join them to the user. When it is current, no such line. With tickets left, run `/spkstack:implement-todo` again once the list at the top is settled: it adopts parked tickets. If every ticket of an epic is `done`, say the epic can be marked `done`; do not mark it.
+- Next: when the checkout is behind, how to bring it up to date: `git fetch origin && git merge --ff-only --no-overwrite-ignore origin/<base>` there, after what blocks it is settled (commit or put away the changes, move the file git named, switch to `<base>`). Not `git pull`: it can silently replace an ignored file and does not take that flag. With commits of its own, that command fails: say so, and leave how to join them to the user. When it is current, no such line. With tickets left, run `/spkstack:implement-todo` again once the list at the top is settled: it adopts parked tickets. If every ticket of an epic is `done` or `dropped`, say the epic can be marked `done`; do not mark it.
 
 With an epic, and only if the user approved a queue in step 3, append the same report to its Log as a block headed `- <date> implement-todo:`, in a fresh worktree `<root>/tracking` detached at `origin/<base>`: commit `work: W<epic> run report`, push with `git push origin HEAD:<base>` (rebase and retry up to 3 times), and remove the worktree. Then update the main checkout as in step 4.5. If the push fails, tell the user and show the error. This push can cancel a run that was still going: if the report gave one as still going, wait once after the push as in 4.8, read it again, and tell the user the newer sha and its result, or that it is still going.

@@ -43,6 +43,7 @@ For each message, pick one, say the pick in one line with the reason, and run it
 | What they did by hand turned into a skill, or the project's workflow improved | `develop-skill` |
 | spkmode or a spkstack skill improved | `retro` |
 | To know how the work is going ("how's it", "are we done?") | answer it yourself, starting with the status line |
+| To question the goal or the amount of work ("why are we building this?") while a run is going | that run's step 4.7 in `implement-todo`, not an answer of your own. With no run going, answer it yourself |
 | An answer, an explanation, a look at code | answer it yourself |
 
 - A small fix or change still gets a ticket, so it lands with evidence and a review: `implement-idea` with the fix as the idea. Its grilling is short when the fix is clear.
