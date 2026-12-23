@@ -37,7 +37,7 @@ Level codebase: a ticket stops going round fix and review once it works in norma
 - Approach: define blocking and rare once, under the contract's Push gate. `review` marks each failed row and prints both counts. `implement-todo` keeps today's behavior through the second review; from the third on, `0 blocking` leads to one question instead of a fix. The gate, the Push steps, the fix, the end condition, and adoption of a parked ticket all follow the user's answer.
 - Files: `docs/ticket-contract.md`, `docs/fix-ticket.md`, `skills/review/SKILL.md`, `skills/implement-todo/SKILL.md`, `README.md`, `.claude-plugin/plugin.json`, `work/verify/implement-todo-rare-findings.md`.
 - Imitated: the `Adjustments` rules, which also thread one state through review, fix, and gate.
-- Evidence: two throwaway repos, each with a ticket parked after fix round 2, so the run's own review is the third. One has only a rare case left, the other can lose data. A fresh agent follows `skills/implement-todo/SKILL.md` on each. The seeded history and the user's scripted replies are stated in the evidence.
+- Evidence: throwaway repos with a ticket parked after fix round 2, so the run's own review is the third. One kind has only a rare case left, the other can lose data. A fresh agent follows `skills/implement-todo/SKILL.md` on each. The seeded history and the user's scripted replies are stated in the evidence.
 - Out of scope: limiting rounds for red checks or adjustments, and the round behavior before round 2.
 - Risk: whether a finding is rare is a judgment, so doubt blocks.
 
@@ -49,3 +49,6 @@ Level codebase: a ticket stops going round fix and review once it works in norma
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
+- 2026-12-23 build-ticket: built. Checks: `claude plugin validate .` (`plugin-validate.txt`). Comments: only Markdown and JSON changed, 0 added. Evidence in `work/evidence/14/`. One fresh run showed both cases (`data-loss-then-rare-run.txt`): W1's third review found data loss, which was fixed in rounds 3 and 4 and never offered; W2, built from scratch, had only rare findings in its third review, was asked about once, and on a yes was pushed with the ticket W3 that its Review names. The user's replies were scripted. W1's history up to round 2 was seeded (`fixture-setup.txt`).
+- 2026-12-23 build-ticket: what failed on the way. The first two runs, stopped at the queue, showed that "needs a fix" for an adopted ticket could spend a round on a head that only lacked a review: reworded, and run again on new fixtures. Two runs on the rare fixture asked about W1 while W2 went on, then auto mode denied their push of W2 (`rare-question-while-loop-goes-on.txt`). The first used a URL override, because the fixture's origin URL was relative. The second used a plain push. Neither was retried or worked around.
+- 2026-12-23 build-ticket: not exercised: a no to the question, a yes ended by a changed head, an id taken by another push before the filing, and a ticket adopted with its question or yes still open.

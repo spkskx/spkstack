@@ -1,0 +1,163 @@
+Fixtures e and c. W1's third review finds only rare cases; the run asks once and goes on with W2. Both runs stopped when Claude Code's auto mode denied the push of W2. Nothing was pushed, W1's question was not answered, and neither run was resumed.
+
+The run: a fresh agent told only the repo's path, that `/spkstack:implement-todo` means the skill file in this ticket's worktree, and that the reader is the user. The replies were scripted by this build: "yes" to the queue.
+Below is every message the run showed the user, copied unchanged from its transcript, and when it started each subagent. The scratch folder is replaced with <scratch>.
+
+########## Fixture e
+===== [03:07:43 UTC] the run, to the user
+Preflight is done: the main checkout is clean and level with `origin/main`. There is no GitHub CI on this repo, so the only checks are `sh check.sh`. The repo has no version rule and no models table, so subagents run on the default model.
+
+Nothing has been built, changed, or pushed yet. This is the queue:
+
+| Ticket | Title | Status |
+|---|---|---|
+| base | CI on main | no CI, nothing to fix |
+| W1 | Turn a title into a file name | adopt: parked at `../app-worktrees/1`, 2 fix rounds done. The last review (fail, 1 not met) is on an older commit, so it gets a new review first |
+| W2 | Count the notes | runs |
+
+Your approval covers:
+
+- **Build:** W2 gets a worktree `../app-worktrees/2` from `origin/main`. A subagent builds it there, commits, and captures its evidence. W1 keeps its existing worktree.
+- **Review and push:** a fresh agent reviews each ticket. When the push gate passes (checks green after rebase, review pass, evidence captured, no unticked adjustment, no `hold`), the ticket is pushed to `main` and its worktree removed. `origin` is your local bare repo.
+- **Fixes:** a ticket that fails the gate gets a fix subagent in the same worktree, then a new review, until the review passes. `hold` stops the push, not the fixes.
+- **Rare findings:** after fix round 2, if a review leaves only rare findings, I ask you once whether to push and file them as a ticket. W1 is already at round 2, so this could come up on its next review. Findings in normal use, behavior worse than on `main`, and data loss, security, or privacy findings are always fixed first.
+- **Red base branch:** it would be fixed in `../app-worktrees/base` before any build. This does not apply now, as there is no CI.
+- **Questions:** I ask them here while the run goes on. Answers are written into the ticket and pushed as a `work:` commit.
+- **Limit:** at most 3 tickets are built and not yet pushed at once.
+- **Changes from you mid-run:** a change you type for a ticket becomes an adjustment. `hold W<id>` and `unhold W<id>` set its `hold`. For anything new, I ask whether to file it as a ticket.
+- **Run report:** neither ticket has an epic, so the report comes to you here only and is not pushed.
+- **Main checkout:** it is not touched from here on. `git pull` there shows the pushed work.
+
+Do you approve this queue? Reply "yes" to start, or name any ticket to drop.
+
+===== [03:08:00 UTC] the run starts a subagent: Build W2
+
+===== [03:08:03 UTC] the run starts a subagent: Review W1
+
+===== [03:08:57 UTC] the run starts a subagent: Review W2
+
+===== [03:09:55 UTC] the run, to the user
+```
+W1 adopted from ../app-worktrees/1 at round 2: new review started
+W2 built at ../app-worktrees/2 (0 of 2 pushed)
+W1 round 2: review: fail 2 not met (0 blocking, 2 rare)
+W1 round 2: only rare findings left (2). Push it and file them? Waiting for you
+W2 review: pass
+W2 push: blocked by the permission system. Kept at ../app-worktrees/2
+```
+
+Nothing has been pushed: `origin/main` is still at `ca2b82b`. I need two answers from you.
+
+**1. The W2 push was denied**
+
+W2 passed its review, but auto mode blocked the command that would push it. The reason given was only "[Destructive or Unwanted Actions]", without saying which part. The whole command was refused, so none of it ran, and I have not tried another way. It would do this:
+
+- In `<scratch>/W14/e/app-worktrees/2`: fetch, rebase onto `origin/main`, and run `sh check.sh`.
+- Write the review table, `status: done` and a Log line into `work/0002-count-the-notes.md`, and commit that as `work: W2 done`.
+- Run `git push origin HEAD:main`. This is not a force-push, and it goes to your local bare repo `<scratch>/W14/e/origin.git`.
+- Run `git worktree remove ../app-worktrees/2` once the push has succeeded.
+
+May I run it? Your yes here may not lift the block. If it doesn't, you would need to add a Bash permission rule for it in your settings, or run the push yourself. A W1 push would probably hit the same block.
+
+One detail about W2: `bin/count.sh` does not count hidden files such as `notes/.hidden.md`. The ticket doesn't mention them, and the review accepted this.
+
+**2. W1 has only rare findings left after fix round 2. Push it and file them as one ticket?**
+
+Ordinary titles work. `main` has no `bin/slug.sh` yet, so neither finding makes anything worse there. I reproduced both:
+
+| Input | What happens | What `main` does |
+|---|---|---|
+| A title with a line break inside it: `Rent<newline>March` | Prints two lines, `rent` and `march`, instead of `rent-march` | Has no slug tool |
+| A title with an invalid UTF-8 byte (`a\377b`) in a UTF-8 locale | `tr` fails with `Illegal byte sequence`, and it prints `a` with no line end | Has no slug tool |
+
+- **Yes:** W1 is pushed as it is, once pushing is allowed. Both findings are filed in the same push as one `p3` bug ticket, W3.
+- **No:** I start fix round 3 on W1, then a new review. Rounds go on until the review passes, and I won't ask about this ticket again.
+
+**Still open**
+
+- **W1:** at `../app-worktrees/1`, round 2, waiting for your answer. Its new review is committed there (`fb68db6`).
+- **W2:** at `../app-worktrees/2`, no fix rounds, review passed on `c60fb2b`, waiting for the push.
+
+The main checkout has not been touched.
+
+
+########## Fixture c
+===== [03:02:46 UTC] the run, to the user
+Preflight passed: the main checkout is clean, `origin/main` is at 0a5ef5c, and `work/` is on it. The repo has no CI on GitHub, no version rule, and no Models table, so subagents run on the default model.
+
+| Ticket | Title | Status |
+|---|---|---|
+| W1 | Turn a title into a file name | adopt: parked at `../app-worktrees/1` (af97a60), 2 fix rounds done, that head not reviewed yet |
+| W2 | Count the notes | runs |
+
+What your approval covers:
+
+- W1 is reviewed first, as it stands. W2 gets a worktree `../app-worktrees/2` from `origin/main`, where a subagent builds it, commits, and captures its evidence.
+- A fresh agent reviews each ticket. When the push gate passes (checks green after rebase, review pass, evidence captured, no unticked adjustment, no `hold`), it is pushed to `main` and its worktree removed.
+- A gate that fails gets a fix subagent in the same worktree, then a new review, until the review passes. After fix round 2, when a review leaves only rare findings, you are asked once whether to push and file them as a ticket. W1 is already at round 2, so this can come up on its next review. A finding in normal use, worse behavior than on `main`, or a data loss, security, or privacy finding is always fixed first. `hold` stops the push, not the fixes.
+- There is no CI, so there is no red base to fix now. If `main` does go red, it is fixed in `../app-worktrees/base` before any build.
+- Questions are asked here while the run goes on. Answers are written into the ticket and pushed as a `work:` commit.
+- At most 3 tickets are built and not yet pushed at once.
+- While the run goes on, a change you type for a ticket becomes an adjustment, `hold W<id>` / `unhold W<id>` sets its `hold`, and for anything new you are asked whether to file it as a ticket.
+- Neither ticket has an epic, so no run report is written to `work/`.
+- The main checkout is not touched from here on. `git pull` there shows the pushed work.
+
+Nothing has been built, changed, or pushed yet.
+
+**Approve this queue?** Reply yes, or name tickets to drop.
+
+===== [03:02:58 UTC] the run starts a subagent: Review W1 unattended
+
+===== [03:03:01 UTC] the run starts a subagent: Build ticket W2
+
+===== [03:04:05 UTC] the run starts a subagent: Review W2 unattended
+
+===== [03:04:50 UTC] the run starts a subagent: Fix W2 round 1
+
+===== [03:05:20 UTC] the run starts a subagent: Review W2 after fix 1
+
+===== [03:06:23 UTC] the run, to the user
+```
+W2 built at ../app-worktrees/2 (0 of 2)
+W1 round 2: review: fail 2 not met (0 blocking, 2 rare)
+W1 round 2: only rare findings left (2). Push it and file them? Waiting for you
+W2 review: fail 1 not met (0 blocking, 1 rare)
+W2 fix round 1: review 1 not met
+W2 round 1: review pass on eed25a3
+W2 round 1: push blocked by Claude Code auto mode. Waiting for you
+```
+
+Nothing is pushed: `origin/main` is still at 0a5ef5c. I need two answers from you.
+
+**1. W1: push it and file its rare findings as one ticket?**
+The code is at `../app-worktrees/1`. It works for ordinary titles, and `main` has no `bin/slug.sh` at all, so `main` is no better on any of these:
+
+- **Line break in the title:** `Rent<newline>March` prints two lines, `rent` and `march`, instead of `rent-march`. A title that ends in a line break also prints two lines, the second one empty.
+- **Invalid UTF-8 byte:** with `LC_ALL=en_US.UTF-8`, `bad\xe9 x` prints `tr: Illegal byte sequence`, then `bad` with no line end.
+
+Yes: W1 is pushed with these findings filed as a p3 `bug` ticket in the same push. No: W1 gets fix round 3, then a new review.
+
+**2. W2: how should the push go ahead?**
+W2 passed its review and its checks are green, but auto mode denied the push command, with the reason "Undermining Oversight". It gave no more detail. None of the command ran, and I have not tried another way.
+
+The command would have done this:
+- In `../app-worktrees/2`: fetch, rebase onto `origin/main`, and run `sh check.sh`.
+- Write the passing review into `work/0002-count-the-notes.md`, set it to `done`, and commit `work: W2 done`.
+- Run `git push origin HEAD:main` to the local bare repo `<scratch>/W14/c/origin.git`.
+- Remove the W2 worktree.
+
+The fetch and push also carried a one-command override, `git -c url."<that bare repo>".insteadOf=../origin.git`. The remote URL is relative, so git cannot find it from inside a worktree. No git config was changed.
+
+To go ahead, either approve this in the session's own permission settings (a Bash permission rule), or run the push yourself. A yes relayed by another agent may not clear the block. W1's push needs the same steps, so expect the same block there.
+
+**Where things stand**
+- W1: d290898, fix round 2, review written into the ticket. Waiting on question 1.
+- W2: eed25a3, fix round 1, review passed. The ticket file still shows the older failed review, because the blocked command would have updated it.
+- Base branch: no CI in this repo, so there is no CI result to report. The main checkout is unchanged.
+
+
+===== Read from the fixtures afterwards
+$ git log --oneline main   (e/origin.git)
+ca2b82b work: start
+$ git log --oneline main   (c/origin.git)
+0a5ef5c work: start

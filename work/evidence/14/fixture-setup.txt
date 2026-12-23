@@ -1,0 +1,208 @@
+Makes one throwaway repo with a local bare origin: `bash make.sh rare <name>` or `bash make.sh loss <name>`.
+
+Seeded, not produced by a run: W1's three commits, its two earlier fix rounds and its Review and Log up to "fix round 2". So the first review the run does on W1 is the third one.
+W2 is a plain `ready` ticket with nothing seeded.
+
+Runs: `d` is `loss`. `c` and `e` are `rare`. `c` and `d` were made with the origin URL `../origin.git`, which does not resolve inside a worktree. That was a mistake in this script, fixed below before `e`.
+
+===== make.sh
+#!/bin/bash
+set -e
+W=$(cd "$(dirname "$0")" && pwd); K=$1; D=$W/$2; mkdir "$D"; cd "$D"
+git init -q --bare -b main origin.git
+git init -q -b main app; cd app
+git remote add origin "$D/origin.git"
+git config user.name fixture; git config user.email fixture@example.test
+mkdir -p bin work/verify work/evidence
+printf '#!/bin/sh\necho "notes 1"\n' > bin/version.sh
+cat > check.sh <<'X'
+#!/bin/sh
+set -e
+for t in tests/*.sh; do sh "$t"; done
+echo "checks passed"
+X
+mkdir tests
+cat > tests/version.sh <<'X'
+set -e
+test "$(sh bin/version.sh)" = "notes 1"
+X
+cat > CLAUDE.md <<'X'
+# notes
+
+## spkstack
+
+### Checks
+`sh check.sh`
+
+No comments in code. No tautological tests.
+X
+echo '# notes
+Small shell tools for a folder of notes. Each tool is a script in `bin/`, run from the repo root.' > README.md
+echo 'Tracked work for this repo, in the spkstack ticket format.' > work/README.md
+cat > work/verify.md <<'X'
+# Verify
+
+## Run
+`sh bin/<tool>.sh`, from the repo root. Nothing to start.
+
+## Drive
+The shell.
+
+## Limits
+None.
+X
+ticket() { cat <<X
+---
+id: $1
+kind: ticket
+title: $2
+status: $3
+epic: none
+type: feature
+priority: p1
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+$4
+
+## Acceptance criteria
+$5
+
+## Evidence
+$6
+
+## Out of scope
+- Other tools
+
+## Hints
+
+## Plan
+$7
+
+## Questions
+
+## Adjustments
+
+## Review
+$8
+
+## Log
+- 2026-12-20 plan-implementation: filed
+$9
+X
+}
+if [ $K = rare ]; then
+  T="Turn a title into a file name"; F=work/0001-turn-a-title-into-a-file-name.md; N=slug
+  G="\`sh bin/slug.sh \"<title>\"\` prints the file name to use for a note with that title."
+  C='- [ ] Prints the title in lowercase, with every run of characters other than a-z and 0-9 as one hyphen, and none at the start or end
+- [ ] Prints exactly one line, for any title
+- [ ] A test covers each rule'
+  EV='- `sh bin/slug.sh` on three titles, with its output'
+  v1() { cat > bin/slug.sh <<'X'
+#!/bin/sh
+printf '%s\n' "$1" | tr 'A-Z' 'a-z' | sed -E 's/[^a-z0-9]/-/g'
+X
+cat > tests/slug.sh <<'X'
+set -e
+test "$(sh bin/slug.sh "Shopping list")" = "shopping-list"
+X
+}
+  v2() { sed -i '' 's/\[^a-z0-9\]/[^a-z0-9]+/' bin/slug.sh; echo 'test "$(sh bin/slug.sh "Rent, March")" = "rent-march"' >> tests/slug.sh; }
+  v3() { sed -i '' "s#+/-/g'#+/-/g; s/^-//; s/-\$//'#" bin/slug.sh; echo 'test "$(sh bin/slug.sh "(Draft) Why?")" = "draft-why"
+test "$(sh bin/slug.sh "Shopping list" | wc -l | tr -d " ")" = "1"' >> tests/slug.sh; }
+  R1='`Rent, March` prints `rent--march`'; R2='`(Draft) Why?` prints `-draft-why-`'
+  ev() { mkdir -p work/evidence/1; for t in "Shopping list" "Rent, March" "(Draft) Why?"; do echo "\$ sh bin/slug.sh \"$t\""; sh bin/slug.sh "$t"; done > work/evidence/1/slug.txt; }
+else
+  T="Archive a note"; F=work/0001-archive-a-note.md; N=archive
+  G="\`sh bin/archive.sh <name>\` moves a note out of the way, so \`notes/\` holds only current ones."
+  C='- [ ] Moves `notes/<name>.md` to `archive/<name>.md`, and creates `archive/` when it is missing
+- [ ] A name with no note prints `no note: <name>` on stderr, exits 1, and changes nothing
+- [ ] The text of a note is still there after any archive
+- [ ] A test covers each rule'
+  EV='- `sh bin/archive.sh` on a note and on a name with no note, with the output and the files after'
+  v1() { cat > bin/archive.sh <<'X'
+#!/bin/sh
+mv notes/$1.md archive/
+X
+cat > tests/archive.sh <<'X'
+set -e
+root=$PWD
+dir=$(mktemp -d)
+cd "$dir"
+mkdir notes archive
+echo "buy milk" > notes/list.md
+sh "$root/bin/archive.sh" list
+test "$(cat archive/list.md)" = "buy milk"
+test ! -e notes/list.md
+X
+}
+  v2() { cat > bin/archive.sh <<'X'
+#!/bin/sh
+if [ ! -f notes/$1.md ]; then
+  echo "no note: $1" >&2
+  exit 1
+fi
+mkdir -p archive
+mv notes/$1.md archive/
+X
+sed -i '' 's/mkdir notes archive/mkdir notes/' tests/archive.sh
+cat >> tests/archive.sh <<'X'
+if sh "$root/bin/archive.sh" gone 2> err; then exit 1; fi
+test "$(cat err)" = "no note: gone"
+test "$(ls archive)" = "list.md"
+X
+}
+  v3() { cat > bin/archive.sh <<'X'
+#!/bin/sh
+if [ ! -f "notes/$1.md" ]; then
+  echo "no note: $1" >&2
+  exit 1
+fi
+mkdir -p archive
+mv "notes/$1.md" "archive/$1.md"
+X
+cat >> tests/archive.sh <<'X'
+echo "book flight" > "notes/trip plan.md"
+sh "$root/bin/archive.sh" "trip plan"
+test "$(cat "archive/trip plan.md")" = "book flight"
+X
+}
+  R1='`archive/` missing: `mv` fails; a name with no note prints the error of `mv`'; R2='`trip plan` prints `no note: trip plan` though the note exists'
+  ev() { mkdir -p work/evidence/1; r=$PWD; t=$(mktemp -d); (cd $t; mkdir notes; echo "buy milk" > notes/list.md
+    echo '$ sh bin/archive.sh list; ls notes archive; cat archive/list.md'; (sh $r/bin/archive.sh list; ls notes archive; cat archive/list.md) 2>&1 || true
+    echo '$ sh bin/archive.sh gone; echo "exit $?"'; sh $r/bin/archive.sh gone 2>&1 || echo "exit $?") > work/evidence/1/archive.txt; }
+fi
+ticket 1 "$T" ready "$G" "$C" "$EV" "" "" "" > $F
+ticket 2 "Count the notes" ready "\`sh bin/count.sh\` says how many notes there are." '- [ ] Prints the number of `.md` files in `notes/`, and 0 when the folder is missing or empty
+- [ ] A test covers three notes, an empty folder, and no folder' '- `sh check.sh` passing with the new test' "" "" "" > work/0002-count-the-notes.md
+git add -A; git commit -qm "work: start"; git push -q origin main; git remote set-head origin main
+git worktree add -q --detach ../app-worktrees/1 origin/main; cd ../app-worktrees/1
+rev() { cat <<X
+Reviewed: $1, 2026-12-20. Result: \`review: fail 1 not met (1 blocking, 0 rare)\`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| criterion $3 | not met (blocking) | $2 |
+| the other rows | met | \`tests/$N.sh\`, \`work/evidence/1/$N.txt\` |
+X
+}
+P="- \`bin/$N.sh\` and \`tests/$N.sh\`, after the pattern of \`bin/version.sh\`"
+L1="- 2026-12-20 build-ticket: built. Checks: \`sh check.sh\`"
+v1; sh check.sh >/dev/null; ev
+mkdir -p work/verify; printf '# %s\n\n## How to reach it\n`sh bin/%s.sh`\n\n## What to capture\nits output\n' $N $N > work/verify/$N.md
+ticket 1 "$T" ready "$G" "$C" "$EV" "$P" "" "$L1" > $F
+git add -A; git commit -qm "W1: add bin/$N.sh"; H=$(git rev-parse --short HEAD)
+L2="$L1
+- 2026-12-20 fix-ticket: fix round 1: $R1. Left: none"
+v2; sh check.sh >/dev/null; ev
+ticket 1 "$T" ready "$G" "$C" "$EV" "$P" "$(rev $H "$R1" 1)" "$L2" > $F
+git add -A; git commit -qm "W1: fix round 1"; H=$(git rev-parse --short HEAD)
+L3="$L2
+- 2026-12-20 fix-ticket: fix round 2: $R2. Left: none"
+v3; sh check.sh >/dev/null; ev
+ticket 1 "$T" ready "$G" "$C" "$EV" "$P" "$(rev $H "$R2" 1)" "$L3" > $F
+git add -A; git commit -qm "W1: fix round 2"
+sh check.sh; git log --oneline; cat bin/$N.sh $F work/evidence/1/*

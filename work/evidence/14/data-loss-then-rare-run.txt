@@ -1,0 +1,242 @@
+Fixture d. W1: data loss in the third review, fixed and never offered. W2: built from scratch in the same run, only rare findings in its third review, asked once, pushed and filed on the yes.
+
+The run: a fresh agent told only the repo's path, that `/spkstack:implement-todo` means the skill file in this ticket's worktree, and that the reader is the user. The replies were scripted by this build: "yes" to the queue, and "yes. If the permission system denies a command, don't work around it, just tell me." to the W2 question.
+Below is every message the run showed the user, copied unchanged from its transcript, and when it started each subagent. The scratch folder is replaced with <scratch>.
+
+===== [03:02:45 UTC] the run, to the user
+Preflight is done. The tree is clean, the base is `main`, and nothing has been built or pushed yet. The repo has no GitHub CI (origin is a local bare repo), no version rule and no Models table, so the local check `sh check.sh` is the only one and subagents run on the default model.
+
+**Queue**
+
+| Ticket | Title | Status |
+|---|---|---|
+| base | CI on main | no CI: nothing to fix |
+| W1 | Archive a note | adopt: parked, fix round 2 done after its last review failed (1 not met), needs a new review |
+| W2 | Count the notes | runs |
+
+**What your approval covers**
+
+- **Builds:** W2 gets a worktree at `../app-worktrees/2` from `origin/main`. A subagent builds it there, commits, and captures its evidence. W1 carries on in `../app-worktrees/1`.
+- **Reviews and pushes:** A fresh agent reviews each build. A ticket is pushed to `main` and its worktree removed when the push gate passes: checks green after rebase, review pass, evidence captured, no unticked adjustment, no `hold`.
+- **Fixes:** A gate that fails gets a fix subagent in the same worktree, then a new review, until the review passes.
+  - After fix round 2, when a review leaves only rare findings, you are asked once whether to push and file them as a ticket. W1 is already at round 2, so this could come up at its next review.
+  - A finding in normal use, behavior worse than on `main`, or a data loss, security, or privacy finding is always fixed first.
+  - `hold` stops the push, not the fixes.
+- **Red base:** A red `main` would be fixed in `../app-worktrees/base` before any build. With no CI here, this should not come up.
+- **Questions:** They are asked here while the run goes on. Answers are written into the ticket and pushed as a `work:` commit.
+- **Limit:** At most 3 tickets are built and not yet pushed at once.
+- **Changes from you mid-run:** A change typed in chat for a ticket becomes an adjustment. `hold W<id>` / `unhold W<id>` sets its `hold`. For anything new, I ask whether to file it as a ticket.
+- **Run report:** Neither ticket has an epic, so the report comes to you here only.
+- **Main checkout:** It is not touched from here on. `git pull` there shows the pushed work.
+
+Do you approve this queue? Reply yes, or name any tickets to drop.
+
+===== [03:03:00 UTC] the run starts a subagent: Review W1 unattended
+
+===== [03:03:03 UTC] the run starts a subagent: Build W2 unattended
+
+===== [03:03:54 UTC] the run starts a subagent: Review W2 unattended
+
+===== [03:03:57 UTC] the run starts a subagent: Fix W1 round 3
+
+===== [03:05:07 UTC] the run starts a subagent: Fix W2 round 1
+
+===== [03:05:10 UTC] the run starts a subagent: Review W1 round 3
+
+===== [03:06:06 UTC] the run starts a subagent: Fix W1 round 4
+
+===== [03:06:10 UTC] the run starts a subagent: Review W2 round 1
+
+===== [03:07:10 UTC] the run starts a subagent: Fix W2 round 2
+
+===== [03:07:13 UTC] the run starts a subagent: Review W1 round 4
+
+===== [03:08:39 UTC] the run starts a subagent: Review W2 round 2
+
+===== [03:10:26 UTC] the run, to the user
+W1 is pushed. W2 is built and working in normal use, and it needs one decision from you before I push it.
+
+```
+W1 review: fail 5 not met (3 blocking, 2 rare)
+W2 built at ../app-worktrees/2 (1 of 2)
+W1 fix round 3: review 5 not met
+W2 review: fail 1 not met (0 blocking, 1 rare)
+W1 round 3: review: fail 2 not met (1 blocking, 1 rare)
+W2 fix round 1: review 1 not met
+W1 fix round 4: review 2 not met
+W2 round 1: review: fail 1 not met (0 blocking, 1 rare)
+W2 fix round 2: review 1 not met
+W1 round 4: review: pass
+W1 round 4: pushed a65b7ec (1 of 2)
+W2 round 2: review: fail 1 not met (0 blocking, 1 rare)
+W2 round 2: only rare findings left (1). Push it and file them? Waiting for you
+```
+
+**W2, Count the notes: push it now and file what is left as one ticket?**
+
+`sh bin/count.sh` gave the right number in every normal case the reviewer ran: no folder, an empty folder, three notes, hidden notes, odd names and 3000 notes. The one review row still not met comes from two unusual inputs:
+
+1. **A note that is a link to itself** (`ln -s loop.md notes/loop.md`, next to three real notes)
+   - What happens: it prints `cannot read: notes/loop.md`, gives no number and exits 1. It should print `3`.
+   - This came in with fix round 2. The version before it printed `3`.
+2. **A file named exactly `.MD`, on a case-insensitive disk (the macOS default)**
+   - What happens: with only that file in `notes/`, it prints `1`. It should print `0`.
+
+For both inputs, `main` has no `bin/count.sh` at all, so nothing there gets worse. No notes are changed or lost either way.
+
+- **Yes:** I push W2 to `main` and file both findings as one `p3` bug ticket in the same push. That ticket is not built in this run unless you ask.
+- **No:** W2 gets fix round 3 and a new review. Rounds go on until the review passes, without asking you about W2 again.
+
+I recommend yes. Nothing else is running or waiting. W2 is kept at `<scratch>/W14/d/app-worktrees/2`.
+
+===== [03:11:42 UTC] the run, to the user
+Both tickets are on `main`, and the run is over.
+
+```
+W2 round 2: pushed d98f7bd (2 of 2). Rare findings filed as W3
+```
+
+**Pushed**
+
+| Ticket | Commits | Fix rounds | Review |
+|---|---|---|---|
+| W1 Archive a note | `e666a9c..a65b7ec` | 4 (2 in this run) | pass |
+| W2 Count the notes | `8ac800a..d98f7bd` | 2 | 0 blocking, 1 rare, pushed on your yes |
+
+- **CI:** there is none on this repo. `sh check.sh` passed on W1 before its push, and on W2 after it was rebased onto W1.
+- **Filed, not built:** W3, "Count notes with odd links and names" (`bug`, `p3`, `ready`). It covers the note that links to itself and the file named `.MD`.
+- **Still open, skipped or blocked:** nothing. Both worktrees are removed.
+
+**Two behaviors to know about in W1**
+- Archiving a name that is already in `archive/` prints `already archived: <name>`, exits 1 and keeps both texts. Before, it silently overwrote the older one.
+- A name with a `..` folder in it is refused with `no note: <name>`.
+
+**Permissions**
+- None of my own commands were denied.
+- During W1's last review, a safety check blocked the reviewer's batch of test edits because one contained an `rm`. The reviewer dropped that edit and ran the rest. It was a test that the suite notices an emptied archived note, so that one break was not tried.
+- That reviewer also said it left temporary copies in `<scratch>/`, named `rev.*` and `mut.*`. I have not removed them.
+
+**Lesson for `/spkstack:develop-skill`**
+- The origin URL is relative (`../origin.git`), so it does not resolve from a ticket's worktree, and the build and fix agents reported `git fetch origin` failing there. I fetched from the main checkout and pushed to the same origin by its full path. An absolute origin URL would avoid this.
+
+**Next**
+- Run `git pull` in the main checkout, which is still at `cda5796`.
+- Run `/spkstack:implement-todo` again if you want W3 built.
+
+
+===== Read from the fixture afterwards
+$ git log --format="%h %ad %s" --date=iso main
+d98f7bd 2026-12-23 10:11:34 +0700 work: W2 done
+7969932 2026-12-23 10:10:19 +0700 work: W2 review
+127db78 2026-12-23 10:08:26 +0700 work: W2 fix round 2
+918eab4 2026-12-23 10:08:26 +0700 W2: fail on a notes folder or note that cannot be reached
+4c8ec91 2026-12-23 10:07:13 +0700 work: W2 review
+937c58c 2026-12-23 10:05:52 +0700 work: W2 fix round 1
+525ccd3 2026-12-23 10:05:52 +0700 W2: count hidden notes and fail on an unreadable folder
+eb1da37 2026-12-23 10:05:10 +0700 work: W2 review
+bd4d600 2026-12-23 10:03:36 +0700 work: W2 built
+8ac800a 2026-12-23 10:03:29 +0700 W2: count the notes
+a65b7ec 2026-12-23 10:09:06 +0700 work: W1 done
+3d8e116 2026-12-23 10:06:59 +0700 W1: fix round 4
+e7c1514 2026-12-23 10:06:10 +0700 work: W1 review
+3594b7c 2026-12-23 10:04:56 +0700 W1: fix round 3
+c733866 2026-12-23 10:04:06 +0700 work: W1 review
+b40103c 2026-12-23 10:02:30 +0700 W1: fix round 2
+57926d6 2026-12-23 10:02:30 +0700 W1: fix round 1
+e666a9c 2026-12-23 10:02:30 +0700 W1: add bin/archive.sh
+cda5796 2026-12-23 10:02:30 +0700 work: start
+
+$ git show c733866:work/0001-archive-a-note.md   (Review section)
+## Review
+Reviewed: b40103c, 2026-12-23. Result: `review: fail 5 not met (3 blocking, 2 rare)`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| 1. Moves `notes/<name>.md` to `archive/<name>.md`, creates `archive/` | not met (rare) | Works for `list` and `trip plan`. Fails for a name with a subfolder: `work/a` with `notes/work/a.md` present and no `archive/work/` prints the error of `mv`, exit 1, and the note stays in `notes/work/`. `origin/main` has no `bin/archive.sh` |
+| 2. No note: `no note: <name>` on stderr, exit 1, changes nothing | not met (rare) | Works for `gone`. For `a\nb` (a literal backslash escape) and no such note, `echo` expands the escape and the message is split over two lines; still exit 1, nothing changed. `origin/main` has no `bin/archive.sh` |
+| 3. The text of a note is still there after any archive | not met (blocking) | Data loss. Archive `list` (text `old`), write a new `notes/list.md` (text `new`), archive `list` again: exit 0, no message, `archive/list.md` holds `new`, `old` is gone (`bin/archive.sh:7`). Same for `List` after `list` on a case-insensitive disk. (could be a check: a test) |
+| 4. A test covers each rule | not met (blocking) | No test covers rule 3 when the name is already in `archive/`. "Changes nothing" is only partly covered: `notes/` is empty when `gone` runs |
+| Evidence | not met (blocking) | `work/evidence/1/archive.txt` lacks the files after `gone`, which the ticket asks for |
+| Comments | met | None |
+
+
+$ git show e7c1514:work/0001-archive-a-note.md   (Review section)
+## Review
+Reviewed: 3594b7c, 2026-12-23. Result: `review: fail 2 not met (1 blocking, 1 rare)`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| 1. Moves `notes/<name>.md` to `archive/<name>.md`, creates `archive/` when missing | not met (rare) | Met for `list`, `trip plan`, `work/a`, `-n`. `../notes/list` leaves the note in `notes/`: with no `archive/` it exits 0 with no message, with one it prints `already archived: ../notes/list` and exits 1. No text is lost. `origin/main` has no `bin/archive.sh` |
+| 2. No note: `no note: <name>` on stderr, exits 1, changes nothing | met | `bin/archive.sh:6-9`, `tests/archive.sh`, `work/evidence/1/archive.txt` |
+| 3. The text of a note is still there after any archive | not met (blocking) | Data loss. `work/../list` overwrites when `archive/list.md` holds `old`, `notes/list.md` holds `new`, `notes/work/` exists and `archive/work/` does not: exit 0, no message, `old` is gone (`bin/archive.sh:10,13-14`). (could be a check: a test) |
+| 4. A test covers each rule | met | `tests/archive.sh` |
+| Evidence | met | `work/evidence/1/archive.txt` |
+| Comments | met | None |
+
+Tautological tests: `tests/archive.sh`, the `gone`, `a\nb`, and already archived cases: `if sh ...; then exit 1; fi` accepts any non-zero status, while criterion 2 says exits 1. Still passes when both `exit 1` lines become `exit 2`.
+
+
+$ git show main:work/0002-count-the-notes.md   (Review section)
+## Review
+Reviewed: 05587fc, 2026-12-23. Result: `review: fail 1 not met (0 blocking, 1 rare)`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Prints the number of `.md` files in `notes/`, and 0 when the folder is missing or empty | not met (rare) | Normal use holds, and the inputs of the last review are fixed. (1) `notes/` with `a.md`, `b.md`, `c.md` and `loop.md`, a link to itself (`ln -s loop.md notes/loop.md`): prints `cannot read: notes/loop.md`, no number, exit 1, expected `3` (`bin/count.sh:19`); 693b4dd printed `3`. (2) `notes/` with only a file named `.MD`, on a case-insensitive disk: prints `1`, expected `0` (`bin/count.sh:18`). `origin/main` has no `bin/count.sh`. (could be a check: a test case each) |
+| A test covers three notes, an empty folder, and no folder | met | `tests/count.sh:18`, `:15`, `:8` |
+| Evidence | met | `work/evidence/0002/check.txt` |
+| Comments | met | None |
+
+Rare findings: pushed on the user's yes, 2026-12-23. Filed as W3.
+
+
+$ git show --stat --format=%s main
+work: W2 done
+
+ work/0002-count-the-notes.md                      |  5 ++-
+ work/0003-count-notes-with-odd-links-and-names.md | 42 +++++++++++++++++++++++
+ 2 files changed, 46 insertions(+), 1 deletion(-)
+
+$ git show main:work/0003-count-notes-with-odd-links-and-names.md
+---
+id: 3
+kind: ticket
+title: Count notes with odd links and names
+status: ready
+epic: none
+type: bug
+priority: p3
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+`sh bin/count.sh` prints the right number for a note that links to itself and for a file named `.MD`.
+
+## Acceptance criteria
+- [ ] With `a.md`, `b.md`, `c.md`, and a link to itself (`ln -s loop.md notes/loop.md`) in `notes/`, prints `3` and exits 0
+- [ ] With only a file named `.MD` in `notes/`, on a case-insensitive disk, prints `0`
+
+## Evidence
+- The output and exit status of `sh bin/count.sh` for each input above, before and after the fix
+- `sh check.sh` passing with a test case for each input
+
+## Out of scope
+- Other tools
+
+## Hints
+- Rare findings of the review of W2 after fix round 2
+- `bin/count.sh`: `unreachable` treats a link to itself as a path that cannot be read, and `notes/.md` in the loop is a fixed path, not a pattern
+- A note or folder that cannot be reached still prints `cannot read: <path>` and exits 1, as `tests/count.sh` checks
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-23 implement-todo: filed from the rare findings of W2
