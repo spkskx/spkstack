@@ -24,7 +24,7 @@ First request (may be empty): $ARGUMENTS
 
 1. `git rev-parse --show-toplevel`, `origin`, the base branch, `git fetch origin`. Not a git repo: say spkmode needs one, offer to create it with `plan-implementation`'s preflight, and wait.
 2. The `## spkstack` section of `CLAUDE.md`: its checks, its `### Models` table, and its `### Workflow` lines (the user's own routing rules for this project; they win over step 2).
-3. `work/` on `origin/<base>`: open epics, and counts of tickets `ready`, `needs-info`, and parked in worktrees (`git worktree list`). CI on `<base>`, if there is CI.
+3. `work/` on `origin/<base>`: open epics, and counts of tickets `ready`, `needs-info`, and parked in worktrees (`git worktree list`). The worktree of a ticket that is `dropped` there is not parked: it was kept for its uncommitted changes. CI on `<base>`, if there is CI.
 4. The installed spkstack skills: the folders in `../`, with their descriptions.
 
 Say in a few lines: spkmode is on, what is open (for example "W10 Habit tracker: 3 ready, 1 needs-info, 1 parked"), anything red, and what you would do next. If there is no `## spkstack` section, say `/spkstack:setup` comes first and ask whether to run it.
@@ -70,7 +70,7 @@ Each line says what happened and where the fix probably belongs: the project (`d
 
 When a skill run ends with work pushed, or the user says they are done for now, show the notes in a few lines and offer, once, `/spkstack:develop-skill` for the project lessons and `/spkstack:retro` for the spkstack lessons. Run each only on a yes. With no notes, offer nothing.
 
-A run of `implement-todo` or `implement-idea` that noted lessons ends its report with this same question (`implement-todo` step 6). That is the offer: never ask a second time about those lessons, whatever the answer was. Put the notes its list does not have under the list, before the question, so there is one question for both. A skill the user then says yes to reads this session, notes included, so offer nothing more for its kind.
+A run of `implement-todo` or `implement-idea` that noted lessons ends its report with this same question (`implement-todo` step 6). That is the offer: never ask a second time about those lessons, whatever the answer was. Show the notes its list does not have under the list in chat, before the question, so there is one question for both. They do not go into the run report that is pushed. A skill the user then says yes to reads this session, notes included, so offer nothing more for its kind.
 
 ## 6. Off
 

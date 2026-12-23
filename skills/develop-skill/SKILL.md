@@ -35,7 +35,7 @@ Epic argument (may be empty): $ARGUMENTS
 
 ## 2. Gather
 
-Read this session, and, when given or recent, the epic's tickets (Logs, Reviews, Adjustments). Then list the open lessons with the command in the contract's Lessons section: every `project` line in the repo is a candidate, whichever ticket or session it came from, and its line is the evidence.
+Read this session, and, when given or recent, the epic's tickets (Logs, Reviews, Adjustments). Then list the open lessons with the command in the contract's Lessons section: every `project` line in the repo is a candidate, whichever ticket or session it came from, and its line is the evidence. When this run comes from `implement-todo`'s lessons question and the user said later to some lines, take only the lines they said yes to: the others get no row and no mark, and stay open.
 
 For each candidate, decide what it is:
 

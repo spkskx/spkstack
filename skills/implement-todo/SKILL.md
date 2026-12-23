@@ -19,7 +19,7 @@ Arguments (may be empty): $ARGUMENTS
 - Build only the tickets in the approved queue, plus tickets the user says yes to filing mid-run (step 4.7).
 - Push only through the contract's Push steps, when the push gate passes. Never force-push. No branches, issues, or pull requests.
 - Never set `hold: false`, and never set an epic `done` or `dropped`. A ticket is `dropped` only when the user names it (step 4.7).
-- Do not edit tickets or epics, except: the user's answers to questions (step 5), adjustments and `hold` from chat (step 4.7), the Review section, `status`, and Log lines the Push steps write, the ticket a yes to rare findings files (step 4.5), the ticket for a flaky test and the mark on its Log line (step 4.2, covered by the approval in step 3), dropping what the user names (step 4.7, Drop), lesson lines and their marks (step 6), and the run report (step 6).
+- Do not edit tickets or epics, except: the user's answers to questions (step 5), adjustments and `hold` from chat (step 4.7), the Review section, `status`, and Log lines the Push steps write, the ticket a yes to rare findings files (step 4.5), the Log line for a no to them (step 4.4), the ticket for a flaky test and the mark on its Log line (step 4.2, covered by the approval in step 3), dropping what the user names (step 4.7, Drop), lesson lines and their marks (step 6), and the run report (step 6).
 - One writing subagent at a time, build or fix. Each works in its ticket's own worktree.
 - After preflight, never change the main checkout's working tree: no checkout, pull, or file edit there. The user may be running the app in it. Only `git fetch origin`, `git worktree`, and commands that only read run from it. The one exception, with the user's yes in step 3, is the fast-forward in step 4.5. Never stash, reset, or merge there in any other way, and never install anything.
 - The main session never edits code itself. Code changes come only from build and fix subagents.
@@ -46,7 +46,7 @@ Also read:
    - Nothing: every ticket under `work/` that is not `done` or `dropped`, open epics first in their Tickets order, then tickets with no epic by priority and id. Add every parked ticket.
 2. Sort each ticket into one group:
    - **Done**: `done` or `dropped` on `origin/<base>`, with or without a worktree.
-   - **Adopt**: parked in a worktree. It joins the open set as is. Its latest Review is its result when only `work/` changed since, with the user's yes if it has the `Rare findings:` line. Step 4 then decides: a review when its head has none, a fix, the rare findings question, or a push. Its fix round count is the highest `fix round <n>` in its Log, else 0.
+   - **Adopt**: parked in a worktree. It joins the open set as is. Its latest Review is its result when only `work/` changed since, with the user's yes if it has the `Rare findings:` line. A no to pushing with rare findings in its Log still holds. Step 4 then decides: a review when its head has none, a fix, the rare findings question, or a push. Its fix round count is the highest `fix round <n>` in its Log, else 0.
    - **Runs**: eligible under the contract's Eligibility section.
    - **Asks**: `needs-info`. Grilled in step 5, then it joins Runs.
    - **Waits**: `ready` or `needs-info`, and every unmet dependency is a ticket in this queue. It joins Runs once those are pushed.
@@ -82,7 +82,7 @@ Say the last one in full, the two answers included, even when the rest is shorte
 
 ## 4. The loop
 
-Keep this state in the main session: Runs, Waits, tickets with questions out, tickets whose rare findings the user was asked about, with the answer, whether a goal question is out (step 4.7), with the tickets it lists as not serving the goal (steps 4.3 to 4.5 skip those until it is settled), and the open set: tickets built and not yet pushed, each with its worktree, head commit, review result for that head, fix round count, and whether it is stuck. Also the base branch's CI state, and whether the user's yes covers updating the main checkout.
+Keep this state in the main session: Runs, Waits, tickets with questions out, tickets whose rare findings the user was asked about, with the answer (a no in an adopted ticket's Log included), whether a goal question is out (step 4.7), with the tickets it lists as not serving the goal (steps 4.3 to 4.5 skip those until it is settled), and the open set: tickets built and not yet pushed, each with its worktree, head commit, review result for that head, fix round count, and whether it is stuck. Also the base branch's CI state, and whether the user's yes covers updating the main checkout.
 
 Start the questions of every ticket in Asks (step 5) right away: write them to the user before the first build starts. Start subagents in the background where the harness allows, so the loop goes on while they work. Otherwise run each to completion between loop turns. Every subagent prompt says: work in `<path>`, prefix every shell command with `cd <path> &&`, use absolute paths under it, never touch the main checkout at `<main checkout path>`, and the user's approval in this run is the approval the run requires.
 
@@ -100,10 +100,10 @@ Start the questions of every ticket in Asks (step 5) right away: write them to t
    - `skipped: <reason>`: remove the worktree (`git worktree remove --force <path>`). If the reason is about the environment, stop building and keep going with the open set.
    - No result line: commits in the worktree beyond `origin/<base>` mean the open set, with `parked: no result line`. None: remove it and record `unclear`.
    - **Flaky tests.** Whatever the line, before removing the worktree or starting the next build, look for the Log lines of the contract's Flaky tests section with the command there. Do the same after every fix (step 4.4) and on an adopted ticket. A line the main session wrote itself during a push (step 4.5) is handled once that push is through or parked. For each line found:
-     1. `git fetch origin`, then search `origin/<base>` for an open ticket that names the test: `git grep -lF -e '<test name>' origin/<base> -- ':(top,glob)work/*.md'`, and the same with the file. Open is any status but `done` and `dropped`. A ticket that mentions the test only in a hint or a Log line, or a file only for another of its tests, does not count. One found: file nothing, and name it in the event line. Only a `done` one found: its fix may be newer than the failing run. Check with the `Base` sha in the line:
+     1. `git fetch origin`, then search `origin/<base>` for an open ticket that names the test: `git grep -lF -e '<test name>' origin/<base> -- ':(top,glob)work/*.md'`, and the same with the file. Open is any status but `done` and `dropped`. A ticket that mentions the test only in a hint or a Log line, or a file only for another of its tests, does not count. One found: file nothing, and name it in the event line. Only `done` ones found: the fix may be newer than the failing run. With more than one, compare with the ticket that became `done` last: give the command the files of all of them, and it takes that one's commit. Check with the `Base` sha in the line:
 
         ```
-        git merge-base --is-ancestor $(git log -1 --format=%H -G'^status: done' origin/<base> -- <its file>) <Base sha>
+        git merge-base --is-ancestor $(git log -1 --format=%H -G'^status: done' origin/<base> -- <its file, or all their files>) <Base sha>
         ```
 
         Exit 1: the run did not have the fix. File nothing, as with an open one. Exit 0: it did, and the test is flaky again.
@@ -113,9 +113,9 @@ Start the questions of every ticket in Asks (step 5) right away: write them to t
      5. Name a filed ticket in the status line of every message from then on, the report's included (`Filed W<new id>: flaky test <name>`). It does not join this run's queue unless the user asks.
 3. **Review.** For each ticket in the open set with no review result for its head, no fix running on it, and no review subagent running: start one on the reviewing row, that did not write the code: in `<path>`, run `/spkstack:review W<id> --unattended` with the Skill tool, and reply with the table and the last line. Review does not write, so it may run while a build or fix runs in another worktree. Record the result against the head it ran on, and write the table into the ticket's Review section with a `work: W<id> review` commit when no subagent is writing in that worktree. If the head moved while it ran, discard the result.
 4. **Fix.** A ticket needs a fix when its review failed (except on rare findings, below), it was parked by its build or a Push step (red checks, missing evidence, rebase conflict, rejected push), or it has an unticked adjustment. `hold` alone is not a fix: it waits for the user.
-   - **Rare findings.** Its review ended with `0 blocking`, its round count is 2 or more, and nothing else above holds: do not start a fix, stuck or not. Ask the user once whether to push it and file the rare findings as one ticket. Give each finding with its input, what happens, and what `<base>` does. The question holds up only this ticket: go on with the loop, and do not repeat it. The contract's Push gate, "Blocking and rare findings", says what is blocking and what the yes covers.
+   - **Rare findings.** Its review ended with `0 blocking`, its round count is 2 or more, its Log has no line with the user's no, and nothing else above holds: do not start a fix, stuck or not. Ask the user once whether to push it and file the rare findings as one ticket. Send the question as soon as the review ends (for an adopted ticket that already has that review, as soon as the queue is approved), not at the next event. Give each finding with its input, what happens, and what `<base>` does. The question holds up only this ticket: go on with the loop, and do not repeat it. The contract's Push gate, "Blocking and rare findings", says what is blocking and what the yes covers.
      - Yes: write the `Rare findings:` line in its Review, commit `work: W<id> review`, and push it (step 4.5).
-     - No: it needs a fix. Rounds go on until the review passes, without asking about this ticket again, unless the user brings it up.
+     - No: write the contract's Log line for it in its worktree and commit `work: W<id> rare findings: no`, before the fix starts. It needs a fix. Rounds go on until the review passes, without asking about this ticket again, in this run or a later one, unless the user brings it up.
      - Its head changes before the push, outside `work/` and the version: the question or the yes is void. Say so, and go by the new review.
    - Add one to the round count, report the round and the triggers, and start a subagent on the implementing row: read `<absolute path of ../../docs/fix-ticket.md>` and follow it for `W<id>` in `<path>`, fix round `<n>`, then reply with only its last line.
    - `fixed W<id>`: clear its review result. Review runs again on the new head.
@@ -149,12 +149,12 @@ Start the questions of every ticket in Asks (step 5) right away: write them to t
      4. When only this question holds up the run, say so once and wait for the user. Never drop, or start building again, without their answer.
      5. The question is settled when they say what to drop, or to keep everything or go on. Do **Drop** for the tickets they name. The rest go on where they were, and builds start again. Keeping everything changes no file. If they want the run to end here, go to step 6 with the rest as not built.
    - **Drop** what the user names, also when they name it without a question first. A ticket already pushed cannot be dropped: say so, taking it out is new scope.
-     1. A subagent still working on it: stop it, or where the harness cannot, let it finish. Review, fix, and push nothing of it.
+     1. A subagent still working on it: stop it. Where the harness cannot, tell the user and wait until it ends before going on: steps 2 and 3 look at its worktree. Review, fix, and push nothing of it.
      2. In a fresh worktree `<root>/tracking` detached at `origin/<base>`, in one commit `work: drop W<id>, W<id>`: each ticket gets `status: dropped`, an empty Questions section, and a Log line with the user's words, after any lesson lines only its worktree's copy has. Its epic gets what was dropped moved from MVP scope to Out of scope with the reason, ` (dropped)` at the end of its line in Tickets, unticked, and a Log line, both quoting the user. Push with `git push origin HEAD:<base>` (rebase and retry up to 3 times), and remove the worktree. If the push fails, say so, remove no ticket worktree, and build none of the dropped tickets.
      3. Its worktree, after that push: when `git status --porcelain` prints nothing there, note its head sha and `git worktree remove <path>`, without `--force`. If it holds commits and the user was not told they would be lost, tell them and wait for a yes first. With uncommitted changes, keep it and name its path and those files.
      4. Take it out of the queue, with any question about it. A ticket in `work/` that depends on it and was not dropped is now blocked.
      5. Tell the user before any other build, review, or fix starts: what was dropped, which worktree was removed (with the head sha) or kept, and for each blocked ticket a one-line question: drop it too, or build it without that dependency? On the second, take the id out of its `depends_on` in a `work:` commit from `<root>/tracking`. The other tickets do not wait for this.
-   - **Stop**: stop every running subagent. Start and push nothing until the user says what goes on. Every worktree stays as it is. For a stopped ticket they keep, abort any rebase in progress, commit what is uncommitted as `W<id>: work so far, stopped`, and add it to the open set as `parked: stopped`, so a fix finishes it. With no commits at all, remove the worktree and put the ticket at the front of Runs.
+   - **Stop**: stop every running subagent. Start and push nothing until the user says what goes on. Every worktree stays as it is. For a stopped ticket they keep, abort any rebase in progress, commit what is uncommitted as `W<id>: work so far, stopped`, and add it to the open set as `parked: stopped`, so a fix finishes it. With no commits at all, remove the worktree and put the ticket at the front of Runs. A ticket whose review was stopped, with nothing uncommitted and no fix stopped, is not `parked: stopped`: it stays in the open set with no review result, and its review is run again (step 4.3). When no goal question is out, end the message that says what was stopped with one question: what goes on.
    - "Leave my checkout alone", or "keep my checkout current": it holds from the next push on.
 8. **Wait** about 2 minutes, with whatever wait the harness offers, then go back to 4.1.
 
@@ -216,7 +216,7 @@ With an epic, and only if the user approved a queue in step 3, append the same r
 
 ```
 Turn these into fixes? Project lessons go to /spkstack:develop-skill, spkstack lessons to /spkstack:retro. Each shows you a table before it writes anything.
-"yes" runs both, or name one. "no" marks them dropped in a pushed work: commit, and they are not offered again. "later" leaves them open.
+"yes" runs both. Name one kind, or some of the lessons, to run only those: the rest are marked dropped, unless you say "later" for them. "no" marks them dropped in a pushed work: commit, and they are not offered again. "later" leaves them open.
 ```
 
 If the user asked for the main checkout to be left alone, add that develop-skill works in it and brings it up to date first.
@@ -224,5 +224,7 @@ If the user asked for the main checkout to be left alone, add that develop-skill
 - **Yes**, to all or some: first mark the ones they said no to. A yes to one kind or to some lines is a no to the rest, unless they say later. Then run `/spkstack:develop-skill` when a project lesson got a yes, and after it `/spkstack:retro` when a spkstack one did, with the Skill tool and the epic's id if there is one. They mark the lines they used or dropped.
 - **No**: mark each one `dropped: user said no`, as the contract's Lessons section says.
 - **Later**, or no answer: change nothing and do not ask again in this session. A later run that takes in the ticket offers them again, and `/spkstack:develop-skill` and `/spkstack:retro` find them whenever they are run.
+
+When the push of the marks fails, say so and remove the `lessons` worktree all the same: the lines stay open.
 
 Never run either skill without a yes.

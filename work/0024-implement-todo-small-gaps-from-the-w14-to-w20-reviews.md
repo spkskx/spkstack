@@ -55,6 +55,12 @@ All:
 - W20: "a stopped review should be run again, not become `parked: stopped`".
 
 ## Plan
+- Contract first: the Log line for a no to rare findings (Blocking and rare findings), a yes to some lessons and later to others (Who marks), and removing the `lessons` worktree after a failed push (How to mark). Then the skill steps the criteria name, each one or two sentences.
+- `skills/retro/SKILL.md` step 2 gets the same "yes to some, later to others" clause as develop-skill: the contract's rule covers both.
+- Copy: the flaky test line in the contract (a Log line with a fixed form, read by a later run).
+- Out of scope: the contract's One full check run at a time and the step 4.7 lines of develop-skill, which W23 changes.
+- Evidence: run A, a fresh agent adopts a ticket after fix round 2 with a rare-only review, asks, gets a no, and is stopped. Run B, another fresh agent on what A left, adopts the ticket with the no and goes to the lessons question. The `done` ticket command is run on a small repo with two `done` tickets. A table of gap, file, and line.
+- Risk: a rule that contradicts a line near it. Each edit is read against step 2, step 4's state, steps 4.4 to 4.7, `fix-ticket.md`, and `status-line.md`.
 
 ## Questions
 

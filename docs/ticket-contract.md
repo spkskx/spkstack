@@ -189,11 +189,12 @@ A gate that fails sets `status: parked` in the worktree copy with a Log line nam
 - **blocking**: the criterion is not met in normal use, or something behaves worse than on `origin/<base>`, for any input. Data loss, security, and privacy findings always block, however rare the input. So do the Comments and Adjustments rows, and a row with one blocking finding among rare ones. When it cannot be told which one a finding is, it blocks.
 - **rare**: the criterion is met in normal use, `origin/<base>` is no better, and only an unusual input or state, named in the row, breaks it. The Evidence row is rare only when all it lacks is a rare finding of another row.
 
-Up to and including the review after fix round 1, the mark changes nothing: every such row needs a fix. From the review after fix round 2 on, a review with `0 blocking` no longer needs one by itself: `/spkstack:implement-todo` asks the user whether to push and file the rare findings as a ticket.
+Up to and including the review after fix round 1, the mark changes nothing: every such row needs a fix. From the review after fix round 2 on, a review with `0 blocking` no longer needs one by itself: `/spkstack:implement-todo` asks the user whether to push and file the rare findings as a ticket, unless the Log has their no.
 
 - The yes covers the findings of that review, on the head it reviewed. A later commit that touches anything outside `work/`, except the version bump, ends it: the new head needs a new review, and a new yes if rare findings are left.
 - It is written under the table in the ticket's Review: `Rare findings: pushed on the user's yes, <date>.` The other lines of the gate still apply.
-- The rare findings become one ticket, in the same push (Push step 5): the ticket format above, `type: bug`, `priority: p3`, `status: ready`, `epic: none`, one acceptance criterion per finding with the input that shows it, Evidence with each input before and after the fix, and Hints naming the ticket it came from.
+- A no is a line in the ticket's Log, in its worktree: `- <YYYY-MM-DD> implement-todo: rare findings: the user said no to pushing with them, after fix round <n>`. It holds for every later review of the ticket, in a later run too: each one that does not pass needs a fix, and the user is not asked again unless they bring it up. If they then say yes, delete the line.
+- On a yes, the rare findings become one ticket, in the same push (Push step 5): the ticket format above, `type: bug`, `priority: p3`, `status: ready`, `epic: none`, one acceptance criterion per finding with the input that shows it, Evidence with each input before and after the fix, and Hints naming the ticket it came from.
 
 ## Push steps
 
@@ -338,9 +339,9 @@ git grep -nE '^- [0-9]{4}-[0-9]{2}-[0-9]{2} [a-z-]+: lesson \((project|spkstack)
 
 A marked line does not match. Neither does an older free-form one ("lesson for `/spkstack:develop-skill`: ..."): those do not count, are never offered, and are not rewritten. Anything that quotes a lesson elsewhere in `work/*.md`, such as a run report, writes it in another shape, so it is not counted twice.
 
-**Who marks.** `/spkstack:implement-todo` offers the open lessons of its run at the end, and marks the ones the user says no to. `/spkstack:develop-skill` marks the `project` ones it used or dropped, and `/spkstack:retro` the `spkstack` ones. Only lines on `origin/<base>` are offered or marked: a lesson in the worktree of a ticket that is not pushed waits for the run that pushes it.
+**Who marks.** `/spkstack:implement-todo` offers the open lessons of its run at the end, and marks the ones the user says no to. `/spkstack:develop-skill` marks the `project` ones it used or dropped, and `/spkstack:retro` the `spkstack` ones. When the user said yes to some lines and later to others, the skill that runs on that yes takes only the lines with a yes: the others get no row and no mark. Only lines on `origin/<base>` are offered or marked: a lesson in the worktree of a ticket that is not pushed waits for the run that pushes it.
 
-**How to mark.** `develop-skill` marks in the main checkout, in the push it makes anyway. The other two use a fresh worktree `../<repo>-worktrees/lessons` detached at `origin/<base>`, so it does not matter whether the main checkout is dirty or behind: change the lines, commit `work: mark lessons`, `git push origin HEAD:<base>` (rebase and retry up to 3 times), remove the worktree. If the push fails, say so: the lines stay open.
+**How to mark.** `develop-skill` marks in the main checkout, in the push it makes anyway. The other two use a fresh worktree `../<repo>-worktrees/lessons` detached at `origin/<base>`, so it does not matter whether the main checkout is dirty or behind: change the lines, commit `work: mark lessons`, `git push origin HEAD:<base>` (rebase and retry up to 3 times), remove the worktree, after a failed push too. If the push fails, say so: the lines stay open.
 
 ## Worktrees
 

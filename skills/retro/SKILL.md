@@ -33,7 +33,7 @@ Read, when they exist:
 - **spkmode's routing**: each time spkmode picked a skill, whether the user went along, overrode it, or had to ask for one it did not offer. Work it did itself that a skill covers, or a skill it ran where a plain answer would do. Notes spkmode kept for retro.
 - **The skills' runs**: questions a skill should have answered itself, approvals asked twice, steps skipped or done twice, a wrong default, a result line or report that misled, a subagent on a model or effort that did not fit the work.
 - **The epic and its tickets**: Log lines (run reports, parked reasons, needs-info questions), Review tables (repeated `not met` rows, `(could be a check)` findings), and Adjustments, where the cause is in a skill or a doc rather than the project's code.
-- **Open lessons**: the `spkstack` lines the command in the contract's Lessons section finds in the project repo, whichever ticket or session they came from. Each is a candidate, and its line is the evidence.
+- **Open lessons**: the `spkstack` lines the command in the contract's Lessons section finds in the project repo, whichever ticket or session they came from. Each is a candidate, and its line is the evidence. After a yes to some lines and later to others, only the ones with a yes, as that section says.
 
 For each candidate decide:
 
@@ -66,7 +66,7 @@ Under the table, list the lesson lines that got no row and what happens to each:
    - Hints: the evidence from this session, quoted briefly.
    - Log: `- <date> retro: filed from <project repo> W<epic>` (or the session).
 3. Commit `work: retro lessons from <project>`, `git fetch origin`; if `origin/<base>` moved, rebase as the contract's "Moving a main checkout" says, never in the checkout itself. Then `git push origin <base>`. If the push is rejected twice, stop and report the local commit.
-4. Mark every `spkstack` lesson line from step 2 in the project repo, once the tickets are pushed and their ids are final: `used: spkstack W<id>` for a filed row, `dropped: <why>` for the rest. Do it from a fresh worktree of the project, as the contract's Lessons section says: the state of the project's own checkout does not matter, and it is not touched. When the project is the spkstack repo itself, this is a second commit to the same base branch, made the same way, with `used: W<id>`.
+4. Mark every `spkstack` lesson line from step 2 in the project repo, once the tickets are pushed and their ids are final: `used: spkstack W<id>` for a filed row, `dropped: <why>` for the rest. A line that is about the project gets no mark: change its `spkstack` to `project`, and it stays open for `/spkstack:develop-skill`. Do it from a fresh worktree of the project, as the contract's Lessons section says: the state of the project's own checkout does not matter, and it is not touched. When the project is the spkstack repo itself, this is a second commit to the same base branch, made the same way, with `used: W<id>`.
 
 ## 5. Report
 
