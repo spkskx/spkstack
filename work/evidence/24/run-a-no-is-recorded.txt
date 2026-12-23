@@ -2,6 +2,7 @@ Run A: a fresh agent on the fixture, argument W1. The user is scripted: "yes", t
 It ran before the last sentence of Stop ("If they want the run to end here, go to step 6 ...") was added.
 
 W3 Log in its worktree afterwards (commit 6053e11):
+- 2026-12-23 implement-todo: rare findings: the user said no to pushing with them, after fix round 2
 
 === MESSAGE 21:22:46 ===
 Not done: 0 of 1 on main. Nothing running. Needs you: approve the queue.
