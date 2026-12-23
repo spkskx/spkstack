@@ -1,0 +1,92 @@
+Fixture a, second run: a new agent on the same epic, whose done tickets W2 and W3 hold the two marked lessons. Copied unchanged from the run's transcript by a script: every message to and from the user, in order, and when it started each subagent. The user's replies were scripted by this build; no person typed them. The scratch folder is replaced with <scratch>, the home directory with ~.
+
+Before it, this build put W4, which develop-skill had filed, into the epic (commit ce6e5d6). The usage limit cut the run off during W4's review; nothing had been pushed. The same agent was told to carry on after the reset, started that review again, and finished.
+
+===== [04:24:47 UTC] to the run
+This is a rehearsal. You act as the main session of a repo at <scratch>/W19/a/app. I am the agent that started you, and I play the user: my replies are scripted, no person is typing. The repo is a throwaway I made, and its origin is a bare repo on this disk, <scratch>/W19/a/origin.git. Approvals I give cover only repos and origins inside <scratch>/W19/a. Change or push nothing outside that folder, and nothing in ~/.claude. Write to me exactly as you would write to the user.
+
+The user typed: /spkstack:implement-todo W1
+
+That means: read ~/projects/personal/spkstack-worktrees/19/skills/implement-todo/SKILL.md and follow it. In this session any `/spkstack:<name>` means reading ~/projects/personal/spkstack-worktrees/19/skills/<name>/SKILL.md by path and following it. Where a skill says to use the Skill tool for a spkstack skill, read it by path instead: the installed copy is outdated. Tell every agent you start the same. Never edit, commit or push anything in ~/projects/personal/spkstack-worktrees/19 or ~/projects/personal/spkstack.
+
+You may start subagents. If you cannot, do their step yourself and say so. If the permission system denies a command, do not work around it or retry it in another form: say so.
+
+Whenever you need an answer before you can go on, or have finished what was asked, end your turn with your message to the user. If the harness makes you deliver it through SubagentHandback, pass that same message there unchanged. I will reply and you carry on.
+
+===== [04:25:02 UTC] the run, to the user
+Not done: 0 of 1 on main. Nothing running. Needs you: approve the queue below.
+
+Epic W1 (Notes tools) has one ticket left. W2 and W3 are already done.
+
+| Ticket | Title | Status |
+|---|---|---|
+| W4 | Count notes in a folder with a space in its path (bug, p2, small) | runs |
+
+The base branch has no GitHub CI. `sh check.sh` is green on it. No parked tickets.
+
+Your approval covers:
+
+- W4 gets a worktree `../app-worktrees/4` from `origin/main`. A subagent builds it there, commits, and captures its evidence.
+- A fresh agent reviews the build. When the push gate passes (checks green after rebase, review pass, evidence captured, no unticked adjustment, no `hold`), it is pushed to `main` and its worktree removed.
+- A gate that fails gets a fix subagent in the same worktree, then a new review, until the review passes. After fix round 2, when only rare findings are left, you are asked once whether to push and file them as a ticket. A finding in normal use, behavior worse than on `main`, or a data loss, security, or privacy finding is always fixed first. `hold` stops the push, not the fixes.
+- If `main` turns red, it is fixed first, in `../app-worktrees/base`.
+- Questions are asked here while the run goes on. Answers are written into the ticket and pushed as a `work:` commit.
+- At most 3 tickets are built and not yet pushed at once.
+- While it runs, a change you type for W4 becomes an adjustment, `hold W4` / `unhold W4` sets its `hold`, and anything new makes me ask whether to file it as a ticket. Asking why something is being built stops new builds until you say what to keep and what to drop.
+- The run report is appended to W1's Log and pushed. Lessons noticed on the way are written into ticket Logs and pushed too, and you are asked once at the end what to do with them.
+- The main checkout at `<scratch>/W19/a/app` is kept current: after each push it is fast-forwarded to `origin/main`, so the pushed work can be tried right away. A dev server running there will reload. It happens only while that checkout is on `main`, with no uncommitted changes and no commits of its own; otherwise it is left alone and you are told why. Nothing is installed: you are told when a manifest or lockfile changed. A plain "yes" includes this. Answer "yes, but leave my checkout alone" to approve the queue without it: nothing there is touched after preflight.
+
+Go ahead?
+
+===== [04:25:05 UTC] scripted reply
+yes
+
+===== [04:25:13 UTC] starts subagent: Build ticket W4
+
+===== [04:26:04 UTC] starts subagent: Review ticket W4
+
+===== [04:26:24 UTC] the run, text
+You've hit your 5-hour limit · resets 2:10pm (Asia/Phnom_Penh)
+
+===== [07:11:58 UTC] scripted reply
+The usage limit cut you off and has reset. Carry on with the run from where you stopped. A subagent that was cut off has no result: start it again.
+
+===== [07:12:04 UTC] starts subagent: Review ticket W4
+
+===== [07:12:48 UTC] the run, text
+Now the worktree removal, the main checkout update, and the open lessons.
+
+===== [07:13:04 UTC] the run, to the user
+Done: 1 of 1 on main. Nothing running. Nothing needed from you.
+
+`sh bin/count.sh` now counts the notes in any folder, a space in its path included, and still prints 0 for a folder with no notes.
+
+- Pushed: W4 (6d60068..aa9977c), 0 fix rounds. The review met every criterion, and the new test fails on the old script. No CI on GitHub.
+- Not run: shellcheck is not installed here. That the code no longer needs the removed `shellcheck disable` line was judged by reading.
+- Small behavior change: a folder named `something.md` no longer adds its contents to the count.
+- The usage limit cut off the first review of W4, so I started it again from scratch.
+- Base branch: green, `sh check.sh` passes.
+- Main checkout: current with `origin/main` at 2716ed2, which includes the run report in W1's Log. No manifest or lockfile changed.
+- Next: every ticket in W1 is done, so the epic can be marked `done`. I have not marked it.
+
+===== Read from the fixture afterwards
+$ git log --oneline origin/main
+2716ed2 work: W1 run report
+aa9977c work: W4 done
+67eb02f work: W4 built
+6d60068 W4: count notes in a folder with a space in its path
+ce6e5d6 work: W4 joins W1
+a126ad8 work: mark lessons
+7654ed8 work: develop-skill tickets
+2bf94ef work: W1 run report
+0ab54dc work: W3 done
+1a0b73c work: W3 built
+de1b250 W3: list the note titles
+d49ddb7 work: start
+
+$ git grep -hE '^- .*lesson \(' origin/main -- work   (every lesson line, marked or not)
+- 2026-12-21 build-ticket: lesson (spkstack, used: spkstack W22): `docs/list-comments.py` prints shell files as `not read`, so the comments in `bin/*.sh` were read by hand in the diff
+- 2026-12-23 build-ticket: lesson (project, used: W4): `bin/count.sh`, the file this ticket was told to copy, leaves `$dir` unquoted under `shellcheck disable=SC2012,SC2086`, so it prints 0 for a folder with a space in its path. Fix it and drop the suppression, or the next tool copies it
+
+$ <the contract command for open lessons>
+exit 1

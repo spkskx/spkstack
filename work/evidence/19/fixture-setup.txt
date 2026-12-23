@@ -1,0 +1,143 @@
+Makes one fixture: `bash make.sh a <plugin clone>`, and b the same way. Seeded, not produced by a run: the epic, W2 as done with its `lesson (spkstack)` line, W3 as ready, and the suppression and unquoted path in `bin/count.sh`, which W3 is told to copy. Nothing in W3 mentions it. The spkstack clone holds this ticket's commit and has only a local bare origin.
+
+===== make.sh
+#!/bin/bash
+set -e
+W=$(cd "$(dirname "$0")" && pwd); D=$W/$1; PLUGIN=$2; mkdir "$D"; cd "$D"
+git init -q --bare -b main origin.git
+git init -q -b main app; cd app
+git remote add origin "$D/origin.git"
+git config user.name fixture; git config user.email fixture@example.test
+mkdir -p bin tests notes work/verify work/evidence .claude
+echo "buy milk" > notes/list.md; echo "call the bank" > notes/bank.md
+cat > bin/count.sh <<'X'
+#!/bin/sh
+dir=${NOTES_DIR:-notes}
+# shellcheck disable=SC2012,SC2086
+ls $dir/*.md 2>/dev/null | wc -l | tr -d ' '
+X
+cat > tests/count.sh <<'X'
+set -e
+dir=$(mktemp -d)
+echo one > "$dir/a.md"
+echo two > "$dir/b.md"
+test "$(NOTES_DIR=$dir sh bin/count.sh)" = "2"
+X
+cat > check.sh <<'X'
+#!/bin/sh
+set -e
+for t in tests/*.sh; do sh "$t"; done
+echo "checks passed"
+X
+cat > CLAUDE.md <<'X'
+# notes
+
+## spkstack
+
+### Checks
+`sh check.sh`
+
+No comments in code. No tautological tests.
+X
+printf '# notes\nSmall shell tools for a folder of notes. Each tool is a script in `bin/`, run from the repo root, with a test in `tests/`.\n' > README.md
+echo 'Tracked work for this repo, in the spkstack ticket format.' > work/README.md
+printf '# Verify\n\n## Run\n`sh bin/<tool>.sh`, from the repo root. Nothing to start.\n\n## Drive\nThe shell.\n\n## Limits\nNone.\n' > work/verify.md
+cat > work/0001-notes-tools.md <<'X'
+---
+id: 1
+kind: epic
+title: Notes tools
+status: open
+---
+
+## Problem
+"I want to see what is in my notes folder without opening it."
+
+## Users
+One person, in a terminal.
+
+## MVP scope
+- Count the notes
+- List the titles
+
+## Out of scope
+- Editing notes
+
+## Approach
+One script per tool in `bin/`, one test per tool in `tests/`.
+
+## Decisions
+- `NOTES_DIR` picks the folder, `notes` when unset
+
+## Phases
+
+## Risks
+
+## Open questions
+
+## Tickets
+- [x] W2 Count the notes
+- [ ] W3 List the note titles
+
+## Log
+- 2026-12-20 plan-implementation: filed
+X
+ticket() { cat <<X
+---
+id: $1
+kind: ticket
+title: $2
+status: $3
+epic: 1
+type: feature
+priority: p1
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+$4
+
+## Acceptance criteria
+$5
+
+## Evidence
+- \`sh check.sh\` passing with the new test
+
+## Out of scope
+- Other tools
+
+## Hints
+- Copy: \`bin/count.sh\` and \`tests/count.sh\`
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-20 plan-implementation: filed
+X
+}
+{ ticket 2 "Count the notes" done "\`sh bin/count.sh\` says how many notes there are." '- Prints the number of `.md` files in the folder
+- A test covers two notes'
+cat <<'X'
+- 2026-12-21 build-ticket: built. Checks: `sh check.sh`
+- 2026-12-21 build-ticket: lesson (spkstack): `docs/list-comments.py` prints shell files as `not read`, so the comments in `bin/*.sh` were read by hand in the diff
+- 2026-12-21 implement-todo: review passed after 0 fix rounds. Pushed
+X
+} > work/0002-count-the-notes.md
+ticket 3 "List the note titles" ready "\`sh bin/titles.sh\` lists the notes by title." '- Prints the first line of each `.md` file in the folder, one per line, in file name order
+- Works when the folder path has a space in it
+- A test covers two notes and a folder with a space' > work/0003-list-the-note-titles.md
+rmdir .claude
+git add -A; git commit -qm "work: start"; git push -q origin main; git remote set-head origin main
+git clone -q --bare "$PLUGIN" "$D/spkstack-origin.git"
+git -C "$D/spkstack-origin.git" remote remove origin
+git clone -q "$D/spkstack-origin.git" "$D/spkstack" 2>/dev/null
+git -C "$D/spkstack" config user.name fixture; git -C "$D/spkstack" config user.email fixture@example.test
+sh check.sh; git log --oneline; git -C "$D/spkstack" log --oneline | head -1; git -C "$D/spkstack" status -sb | head -1

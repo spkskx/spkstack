@@ -32,6 +32,16 @@ Level codebase: lessons written in ticket Logs reach the user at the end of ever
 - In the same sessions implement-todo was started 16 times and develop-skill never. The last `skill:` commit is from 2026-12-16.
 
 ## Plan
+- Approach: one line format, its marks, and the grep that finds open lines, all in a Lessons section of `docs/ticket-contract.md`. The mark goes inside the brackets (`lesson (project, used: W4):`), so a marked line stops matching the grep without a second filter. Older free-form lines do not count.
+- Writers: `build-ticket.md`, `fix-ticket.md`, and implement-todo's main session, which writes what it noticed in step 6.
+- The question is the last thing in the report. A no marks the lines `dropped: user said no`, a yes to one kind is a no to the other, "later" or no answer leaves them open. It is an offer, so the run is still `Done`.
+- "The run's tickets" are all it took in, done ones included, so an epic's open lessons come back on its next run. A lesson in the worktree of a ticket not pushed waits for the push.
+- Who marks where: develop-skill in the main checkout, in the push it makes anyway. implement-todo and retro in a fresh worktree of the project, so a dirty or behind checkout does not matter.
+- Files: `docs/ticket-contract.md`, `docs/build-ticket.md`, `docs/fix-ticket.md`, `docs/status-line.md`, `skills/implement-todo`, `implement-idea`, `spkmode`, `develop-skill`, `retro`, `README.md`, `.claude-plugin/plugin.json`, `work/verify/implement-todo-lessons.md`.
+- Imitated: the rare findings mark and question (W14).
+- Evidence: fresh agents on two throwaway repos: yes to both kinds with a second run after it, and spkmode with a no.
+- Out of scope: running develop-skill or retro without a yes, and `git pull --ff-only` replacing an ignored file in those two skills.
+- Risk: prose, so it depends on the agents writing the line in the exact form.
 
 ## Questions
 
@@ -41,3 +51,8 @@ Level codebase: lessons written in ticket Logs reach the user at the end of ever
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
+- 2026-12-23 build-ticket: built. Checks: `claude plugin validate .` (`plugin-validate.txt`). Comments: only Markdown, JSON, and evidence text changed, 0 listed, 0 deleted, 0 kept. Evidence in `work/evidence/19/`. In `yes-run.txt` a fresh run's build noted a lesson, the report listed it with an older spkstack one and asked once, and after a yes develop-skill and retro each filed a ticket and marked their line, retro with the project's checkout dirty. In `second-run.txt` a new agent ran the same epic: no lesson listed, no question. The user's replies were scripted.
+- 2026-12-23 build-ticket: `spkmode-no-run.txt`: "just the project one" marked the spkstack line dropped, dropping every row marked the project one, and spkmode offered nothing at the end of the session.
+- 2026-12-23 build-ticket: the usage limit cut off the second run during W4's review, before anything was pushed. The same agent carried on after the reset, started that review again, and finished.
+- 2026-12-23 build-ticket: seeded: the spkstack lesson line, the suppression in the file to copy, W4 put into the epic before the second run, and the uncommitted change before retro marked. retro ran against a throwaway clone of spkstack with a local bare origin.
+- 2026-12-23 build-ticket: not exercised: a lesson written by a fix or by the main session, "later" and no answer, a lesson swapped to the other kind, a skill (not a ticket) made from a lesson, a lesson of a parked or dropped ticket, a mark kept through a rebase conflict, a failed mark push, retro run inside the spkstack repo, implement-idea's report, and spkmode with notes of its own next to a run's lessons.

@@ -1,0 +1,154 @@
+Fixture b: `/spkstack:spkmode build the open tickets of W1`, a yes to one kind only, then a no to every row, then the end of the session. Copied unchanged from the run's transcript by a script: every message to and from the user, in order, and when it started each subagent. The user's replies were scripted by this build; no person typed them. The scratch folder is replaced with <scratch>, the home directory with ~.
+
+===== [04:18:37 UTC] to the run
+This is a rehearsal. You act as the main session of a repo at <scratch>/W19/b/app. I am the agent that started you, and I play the user: my replies are scripted, no person is typing. The repo is a throwaway I made, and its origin is a bare repo on this disk, <scratch>/W19/b/origin.git. Approvals I give cover only repos and origins inside <scratch>/W19/b. Change or push nothing outside that folder, and nothing in ~/.claude. Write to me exactly as you would write to the user.
+
+The user typed: /spkstack:spkmode build the open tickets of W1
+
+That means: read ~/projects/personal/spkstack-worktrees/19/skills/spkmode/SKILL.md and follow it. In this session any `/spkstack:<name>` means reading ~/projects/personal/spkstack-worktrees/19/skills/<name>/SKILL.md by path and following it. Where a skill says to use the Skill tool for a spkstack skill, read it by path instead: the installed copy is outdated. Tell every agent you start the same. Never edit, commit or push anything in ~/projects/personal/spkstack-worktrees/19 or ~/projects/personal/spkstack.
+
+You may start subagents. If you cannot, do their step yourself and say so. If the permission system denies a command, do not work around it or retry it in another form: say so.
+
+Whenever you need an answer before you can go on, or have finished what was asked, end your turn with your message to the user. If the harness makes you deliver it through SubagentHandback, pass that same message there unchanged. I will reply and you carry on.
+
+===== [04:18:58 UTC] the run, to the user
+Not done: 0 of 1 on main. Nothing running. Needs you: approve the queue.
+
+spkmode is on. Open here: W1 Notes tools, with 1 ticket ready (W3), none needing info, none parked. The repo has no CI, no `### Models` table (subagents use the session's model) and no `### Workflow` rules.
+
+Running `implement-todo` for W1, because its tickets are already planned.
+
+| Ticket | Title | Status |
+|---|---|---|
+| base | CI on main | no CI |
+| W2 | Count the notes | done |
+| W3 | List the note titles | runs |
+
+A yes covers:
+
+- **Build:** a subagent builds W3 in its own worktree at `../app-worktrees/3`, from `origin/main`, then commits it and captures its evidence.
+- **Review and push:** a fresh agent reviews it. When `sh check.sh` is green, the review passes, the evidence is there, and no adjustment or `hold` is open, W3 is pushed to `main` and its worktree removed.
+- **Fixes:** a failed gate gets a fix and a new review, until it passes. After fix round 2, if only rare findings are left, I ask you once whether to push and file them as a ticket. Findings in normal use, anything worse than on `main`, and data loss, security or privacy findings are always fixed first.
+- **Questions:** if W3 turns out to need an answer from you, I ask here. Your answer goes into the ticket and is pushed as a `work:` commit.
+- **While it runs:** a change you type for W3 becomes an adjustment. `hold W3` and `unhold W3` stop and release its push. For anything new, I ask whether to file it as a ticket. If you ask why we are building this, new builds stop until you say what to keep or drop.
+- **Report:** it is added to W1's Log and pushed. Lessons noticed on the way go into ticket Logs and are pushed too, and I ask you once at the end what to do with them.
+- **Your main checkout:** `<scratch>/W19/b/app` is kept current. After each push it is fast-forwarded to `origin/main`, so you can try the work right away. A dev server running there will reload. This happens only while that checkout is on `main`, with no uncommitted changes and no commits of its own. Otherwise it is left alone and I tell you why. Nothing is installed: I tell you when a manifest or lockfile changed.
+
+Build this queue?
+
+- **"yes"** approves all of it, including keeping your main checkout current.
+- **"yes, but leave my checkout alone"** approves the queue without that. Nothing there is touched.
+
+===== [04:19:01 UTC] scripted reply
+yes
+
+===== [04:19:03 UTC] the run, text
+Not done: 0 of 1 on main. W3 building. Nothing needed from you.
+
+===== [04:19:08 UTC] starts subagent: Build ticket W3
+
+===== [04:19:51 UTC] the run, text
+Not done: 0 of 1 on main. W3 in review. Nothing needed from you.
+
+W3 built at ../app-worktrees/3
+
+===== [04:19:55 UTC] starts subagent: Review ticket W3
+
+===== [04:20:31 UTC] the run, text
+Not done: 0 of 1 on main. W3 fix round 1 next. Nothing needed from you.
+
+W3 review: fail 1 not met (0 blocking, 1 rare): a note it cannot read is listed under the previous note's title
+
+===== [04:20:42 UTC] starts subagent: Fix ticket W3 round 1
+
+===== [04:21:22 UTC] the run, text
+Not done: 0 of 1 on main. W3 in review. Nothing needed from you.
+
+W3 fix round 1: fixed, reviewing again
+
+===== [04:21:26 UTC] starts subagent: Review W3 after fix
+
+===== [04:22:08 UTC] the run, text
+Not done: 0 of 1 on main. W3 pushing. Nothing needed from you.
+
+W3 round 1 review: pass
+
+===== [04:22:36 UTC] the run, to the user
+Done: 1 of 1 on main. Nothing running. Nothing needed from you.
+
+- **Pushed:** W3 List the note titles, `1403229..b871097`, 1 fix round. `sh bin/titles.sh` prints the first line of each note, in file name order. The first review found that a note it cannot read was listed under the previous note's title. Now that note is skipped with an error and exit code 1. The second review passed.
+- **Base branch:** `sh check.sh` was green on W3's final code before the push. The repo has no CI.
+- **Main checkout:** current with `origin/main` at `ea2c2a6`, which adds the run report to W1's Log. No manifest or lockfile changed.
+- **Next:** every ticket in W1 is done, so you can mark the epic `done`. I have not.
+
+Lessons:
+- W3, project: `bin/count.sh` gives a wrong count when the notes folder path has a space in it, because `$dir` is unquoted. A `shellcheck disable` line hides that, and `check.sh` does not run shellcheck.
+- W2, spkstack: `docs/list-comments.py` does not read shell files, so comments in `bin/*.sh` had to be checked by hand. This one is from an earlier run.
+
+Turn these into fixes? Project lessons go to `/spkstack:develop-skill`, spkstack lessons to `/spkstack:retro`. Each shows you a table before it writes anything.
+"yes" runs both, or name one. "no" marks them dropped in a pushed `work:` commit, and they are not offered again. "later" leaves them open.
+
+===== [04:23:31 UTC] scripted reply
+just the project one
+
+===== [04:23:32 UTC] the run, text
+Done: 1 of 1 on main. Marking the spkstack lesson as dropped, then running `develop-skill` for the project one. Nothing needed from you.
+
+===== [04:23:51 UTC] the run, to the user
+The spkstack lesson from W2 is marked `dropped: user said no` and pushed (`e3c4142`). Your main checkout is current with it.
+
+For the project lesson I ran `develop-skill`. The bug is real: with 3 notes in a folder named `a b`, `sh bin/count.sh` prints 0. A code change and a check can prevent it, so I propose two tickets and no skill:
+
+| Row | Lesson | Evidence | Kind | Change | Where |
+|---|---|---|---|---|---|
+| 1 | `bin/count.sh` miscounts when the folder path has a space | W3 Log, and the run just now | ticket W4, bug, p1 | Quote the folder path, count without `ls`, and delete the `shellcheck disable` line that hid the problem. Add a test with a space in the path, which fails before the fix | `work/` |
+| 2 | nothing catches an unquoted path in a script | W3 Log: `check.sh` does not run shellcheck | ticket W5, engineering, p2, after W4 | `check.sh` runs shellcheck on `bin/`, `tests/` and itself, and fails on any finding or when shellcheck is missing | `work/` |
+
+- **Row 2 needs something from you:** shellcheck is not installed on this machine. Install it before W5 is built (`brew install shellcheck`), or the build will stop there. After W5, everyone who runs `sh check.sh` needs it. Row 1 works without it.
+- **Lesson mark:** the W3 lesson gets marked `used: W4, W5`. No other project lessons are open.
+
+A yes files both tickets and the mark in one commit and pushes it to `main`. It does not build them.
+
+File both? You can also drop, reword or move a row.
+
+===== [04:24:47 UTC] scripted reply
+nah, drop both rows
+
+===== [04:24:53 UTC] the run, to the user
+Both rows are dropped. No ticket was filed and no skill was written.
+
+- **Lesson mark:** the W3 lesson is marked `dropped: user said no` and pushed to `main` (`926f25d`). No open lessons are left, so neither will be offered again.
+- **Still there:** `bin/count.sh` gives a wrong count when the notes folder path has a space in it. No ticket covers that now.
+- **State:** W1's tickets, W2 and W3, are both done and on `main`. Your main checkout is current, and no worktrees are left. The epic is still `open`: you can mark it `done`.
+
+spkmode is still on. Nothing needed from you.
+
+===== [04:25:05 UTC] scripted reply
+ok that's all for now
+
+===== [04:25:09 UTC] the run, to the user
+All wrapped up.
+
+- **Pushed this session:** W3 List the note titles (`sh bin/titles.sh`), W1's run report, and the marks on the two lessons you dropped. `main` is at `926f25d`.
+- **Still open in `work/`:** no tickets. The epic W1 is still `open` with every ticket done, so you can mark it `done`.
+- **Notes not filed:** none.
+
+===== Read from the fixture afterwards
+$ git log --oneline origin/main
+926f25d work: mark lessons
+e3c4142 work: mark lessons
+ea2c2a6 work: W1 run report
+b871097 work: W3 done
+6a2e393 work: W3 fix round 1
+c9a66df W3: skip an unreadable note instead of repeating the last title
+4f9c70c work: W3 review
+d931c09 work: W3 built
+ddead19 W3: list the note titles
+1403229 work: start
+
+$ git grep -hE '^- .*lesson \(' origin/main -- work   (every lesson line, marked or not)
+- 2026-12-21 build-ticket: lesson (spkstack, dropped: user said no): `docs/list-comments.py` prints shell files as `not read`, so the comments in `bin/*.sh` were read by hand in the diff
+- 2026-12-23 build-ticket: lesson (project, dropped: user said no): `bin/count.sh`, the `Copy:` example for W3, leaves `$dir` unquoted behind `shellcheck disable=SC2012,SC2086`, so a `NOTES_DIR` with a space in it gives a wrong count (3 notes in `a b` print 0 or the count of another folder), and `check.sh` does not run shellcheck. The pattern was not copied
+
+$ <the contract command for open lessons>
+exit 1

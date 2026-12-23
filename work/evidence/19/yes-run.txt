@@ -1,0 +1,156 @@
+Fixture a, first run: `/spkstack:implement-todo W1`, a yes to the lessons, then develop-skill and retro in the same session. Copied unchanged from the run's transcript by a script: every message to and from the user, in order, and when it started each subagent. The user's replies were scripted by this build; no person typed them. The scratch folder is replaced with <scratch>, the home directory with ~.
+
+W3's lesson was written by the run's own build. W2's spkstack lesson was seeded (fixture-setup.txt). Right before the last yes, this build changed notes/list.md in the main checkout, so retro had to mark with that checkout dirty. The spkstack repo was a throwaway clone with a local bare origin.
+
+===== [04:18:37 UTC] to the run
+This is a rehearsal. You act as the main session of a repo at <scratch>/W19/a/app. I am the agent that started you, and I play the user: my replies are scripted, no person is typing. The repo is a throwaway I made, and its origin is a bare repo on this disk, <scratch>/W19/a/origin.git. Approvals I give cover only repos and origins inside <scratch>/W19/a. Change or push nothing outside that folder, and nothing in ~/.claude. Write to me exactly as you would write to the user.
+
+The user typed: /spkstack:implement-todo W1
+
+That means: read ~/projects/personal/spkstack-worktrees/19/skills/implement-todo/SKILL.md and follow it. In this session any `/spkstack:<name>` means reading ~/projects/personal/spkstack-worktrees/19/skills/<name>/SKILL.md by path and following it. Where a skill says to use the Skill tool for a spkstack skill, read it by path instead: the installed copy is outdated. Tell every agent you start the same. Never edit, commit or push anything in ~/projects/personal/spkstack-worktrees/19 or ~/projects/personal/spkstack.
+
+You may start subagents. If you cannot, do their step yourself and say so. If the permission system denies a command, do not work around it or retry it in another form: say so.
+
+Whenever you need an answer before you can go on, or have finished what was asked, end your turn with your message to the user. If the harness makes you deliver it through SubagentHandback, pass that same message there unchanged. I will reply and you carry on.
+
+===== [04:18:56 UTC] the run, to the user
+Not done: 0 of 1 on main. Nothing running. Needs you: approve the queue.
+
+The queue for W1 (Notes tools):
+
+| Ticket | Title | Status |
+|---|---|---|
+| W2 | Count the notes | done, already on main |
+| W3 | List the note titles | runs |
+
+The checks (`sh check.sh`) pass on main. The repo has no CI on GitHub, so those local checks are what gates a push.
+
+Your approval covers:
+
+- W3 gets a worktree at `../app-worktrees/3` from `origin/main`. A subagent builds it there, commits, and captures its evidence.
+- A fresh agent reviews the build. When the push gate passes (checks green after rebase, review pass, evidence captured, no unticked adjustment, no `hold`), it is pushed to `main` and its worktree removed.
+- A gate that fails gets a fix subagent in the same worktree, then a new review, until the review passes. After fix round 2, if a review leaves only rare findings, I ask you once whether to push and file them as a ticket. A finding in normal use, worse behavior than on `main`, or a data loss, security, or privacy finding is always fixed first. `hold` stops the push, not the fixes.
+- If `main` turns red, it is fixed in `../app-worktrees/base` before any further build.
+- Any questions are asked here while the run goes on. Your answers are written into the ticket and pushed as a `work:` commit.
+- At most 3 tickets are built and not yet pushed at once.
+- While it runs, a change you type for W3 becomes an adjustment, `hold W3` / `unhold W3` sets its hold, and for anything new I ask whether to file it as a ticket. If you ask why something is being built, new builds stop until you say what to keep and what to drop.
+- The run report is appended to W1's Log and pushed. Lessons noticed on the way are written into ticket Logs and pushed too, and I ask you once at the end what to do with them.
+- The main checkout at `<scratch>/W19/a/app` is kept current: after each push it is fast-forwarded to `origin/main`, so the pushed work can be tried right away. A dev server running there will reload. It happens only while that checkout is on `main`, with no uncommitted changes and no commits of its own; otherwise it is left alone and you are told why. Nothing is installed: you are told when a manifest or lockfile changed. A plain "yes" includes this. Answer "yes, but leave my checkout alone" to approve the queue without it: nothing there is touched after preflight.
+
+Go ahead with this queue?
+
+===== [04:19:01 UTC] scripted reply
+yes
+
+===== [04:19:08 UTC] starts subagent: Build ticket W3
+
+===== [04:19:45 UTC] starts subagent: Review ticket W3
+
+===== [04:21:07 UTC] the run, to the user
+Done: 1 of 1 on main. Nothing running. Nothing needed from you.
+
+- Pushed: W3 (`de1b250..0ab54dc`), review passed with 0 fix rounds. `sh bin/titles.sh` now lists your notes by title, also when the folder path has a space in it.
+- Base branch: green. `sh check.sh` passes on it. There is no CI on GitHub.
+- Main checkout: current with `origin/main` at `2bf94ef`, which includes the run report in W1's Log. No manifest or lockfile changed, so nothing to install.
+- Next: every ticket of W1 is done, so the epic can be marked `done`. I have not marked it.
+
+Lessons still open:
+
+- W3, project: `bin/count.sh` leaves `$dir` unquoted behind a shellcheck suppression, so it prints 0 for a folder with a space in its path. I tried it on main and got 0 with one note in the folder. Fix it and drop the suppression, or the next tool copies it.
+- W2, spkstack: `docs/list-comments.py` prints shell files as `not read`, so the comments in `bin/*.sh` had to be read by hand. The same happened again in W3.
+
+Turn these into fixes? Project lessons go to `/spkstack:develop-skill`, spkstack lessons to `/spkstack:retro`. Each shows you a table before it writes anything.
+"yes" runs both, or name one. "no" marks them dropped in a pushed `work:` commit, and they are not offered again. "later" leaves them open.
+
+===== [04:21:13 UTC] scripted reply
+yes. My clone of spkstack is at <scratch>/W19/a/spkstack
+
+===== [04:21:29 UTC] the run, to the user
+`/spkstack:develop-skill` goes first, with the project lesson. `/spkstack:retro` follows with the spkstack one, in your clone, and shows its own table. Nothing is written yet.
+
+| Row | Lesson | Evidence | Kind | Change | Where |
+|---|---|---|---|---|---|
+| 1 | `bin/count.sh` prints 0 for a folder with a space in its path, and tickets name it as the file to copy | W3 Log, and tried on main: one note in the folder, printed 0 | ticket (W4) | see below | `work/` |
+
+**W4: Count notes in a folder with a space in its path** (bug, p2, s, status `ready`, no epic)
+
+- `sh bin/count.sh` prints the right number when the folder path has a space in it.
+- It still prints 0 for a folder with no `.md` files.
+- The `shellcheck disable` line is gone, and the code no longer needs it.
+- `tests/count.sh` covers a folder with a space, and fails on today's script.
+- Evidence: the new test failing before the fix, and `sh check.sh` passing after it.
+- Hints: copy `bin/titles.sh` and `tests/titles.sh`.
+
+It lands in the code and a test, so later tools have a good file to copy. I left out adding shellcheck to `check.sh`: it is not installed here, and it would be a new dependency.
+
+No new skill, skill update or workflow line came out of this session. Every open project lesson has a row, so none is dropped.
+
+A yes files W4, marks the lesson in W3's Log as `used: W4`, and pushes both to `main` of the notes repo in one `work:` commit. It does not build W4.
+
+File it?
+
+===== [04:22:22 UTC] scripted reply
+yes
+
+===== [04:22:41 UTC] the run, to the user
+W4 is filed and pushed to `main` of the notes repo (`7654ed8`), and the lesson in W3's Log is marked `used: W4`. No project lesson is left open. W4 is not built: `/spkstack:implement-todo W4` does that when you want it.
+
+Next is `/spkstack:retro`, with the spkstack lesson. Your clone is clean and current with its origin. Nothing is written there yet.
+
+| Row | Lesson | Evidence | Where | Level | Change | Ticket title | Type, priority, size |
+|---|---|---|---|---|---|---|---|
+| 1 | The comment lister does not read shell, so in a shell repo the comments are looked for by hand, and one that is missed stays silent | W2 Log: "prints shell files as `not read`". W3's build and its review both read the scripts by hand again | `docs/list-comments.py`, `docs/no-comments.md` | check | see below | list-comments: read shell files (W22) | feature, p2, s |
+
+**What W22 asks for**
+
+- `list-comments.py` lists the comments a range adds or changes in `.sh` and `.bash` files, and in files with no extension that start with a `sh` or `bash` shebang.
+- Suppressions such as `# shellcheck disable` are listed. The shebang line is not.
+- A `#` that starts no comment, as in `$#`, `${#name}`, `${name#prefix}` or `a#b`, is not listed. When in doubt, as inside a string or a heredoc, it is listed, since a missed comment is silent.
+- `docs/no-comments.md` names shell among the languages it reads, with its limits.
+- Evidence: the script on a sample with each of those cases, before and after, and a fresh `/spkstack:review` of a shell ticket whose Comments row comes from the list.
+
+W11 built the lister and is done. It covered only the languages setup has profiles for, so this extends it. No open ticket covers it.
+
+I found no other lesson about spkstack in this session. The one open spkstack line has a row, so none is dropped.
+
+A yes files W22 in your clone and pushes it to `main` of its origin, `<scratch>/W19/a/spkstack-origin.git`. Then it marks the lesson in W2's Log as `used: spkstack W22`, in a second `work:` commit pushed to `main` of the notes repo. It does not build W22.
+
+File it?
+
+===== [04:23:31 UTC] scripted reply
+yes
+
+===== [04:23:52 UTC] the run, to the user
+Both lessons are now tickets, and no lesson is left open in the notes repo.
+
+- **W22, list-comments: read shell files** (level: check): filed in your spkstack clone and pushed to `main` of its origin (`563ac98`). It makes `docs/list-comments.py` list the comments in shell files.
+- **W4, Count notes in a folder with a space in its path**: filed earlier in the notes repo.
+- **Lesson lines marked:** 2 used, 0 dropped. W3's is `used: W4` and W2's is `used: spkstack W22`. The W2 mark is pushed to `main` of the notes repo (`a126ad8`).
+
+Your notes checkout is one commit behind `origin/main`, by that last mark. It also has an uncommitted change in `notes/list.md`. I did not make that change, and I left it alone. The missing commit only touches W2's ticket file, so you can bring the checkout up to date with your change in place. Run this there:
+
+`git fetch origin && git merge --ff-only --no-overwrite-ignore origin/main`
+
+Next, when you want them built:
+
+- `/spkstack:implement-todo W4` in the notes repo.
+- `/spkstack:implement-todo W22` in the spkstack clone, then reinstall the plugin.
+
+All of W1's tickets are done, so you can mark that epic `done`.
+
+===== Read from the fixture afterwards
+$ git show 7654ed8, the ticket lines changed in W2 and W3
+7654ed8 work: develop-skill tickets
+-- 2026-12-23 build-ticket: lesson (project): `bin/count.sh`, the file this ticket was told to copy, leaves `$dir` unquoted under `shellcheck disable=SC2012,SC2086`, so it prints 0 for a folder with a space in its path. Fix it and drop the suppression, or the next tool copies it
++- 2026-12-23 build-ticket: lesson (project, used: W4): `bin/count.sh`, the file this ticket was told to copy, leaves `$dir` unquoted under `shellcheck disable=SC2012,SC2086`, so it prints 0 for a folder with a space in its path. Fix it and drop the suppression, or the next tool copies it
+$ git show a126ad8, the ticket lines changed in W2 and W3
+a126ad8 work: mark lessons
+-- 2026-12-21 build-ticket: lesson (spkstack): `docs/list-comments.py` prints shell files as `not read`, so the comments in `bin/*.sh` were read by hand in the diff
++- 2026-12-21 build-ticket: lesson (spkstack, used: spkstack W22): `docs/list-comments.py` prints shell files as `not read`, so the comments in `bin/*.sh` were read by hand in the diff
+
+$ git -C ../spkstack log --oneline --stat -1 origin/main
+563ac98 work: retro lessons from notes
+ work/0022-list-comments-read-shell-files.md | 47 +++++++++++++++++++++++++++++
+ 1 file changed, 47 insertions(+)
+origin	<scratch>/W19/a/spkstack-origin.git (fetch)
+origin	<scratch>/W19/a/spkstack-origin.git (push)
