@@ -48,3 +48,5 @@ Level codebase: a finished ticket cannot look unfinished, because its acceptance
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
+- 2026-12-23 build-ticket: built. The contract's template shows plain bullets, and its Acceptance criteria line names the Review table and keeps old checkbox criteria valid. No skill needed an edit: `after-grep.txt` shows no checkbox in four of the five named skills, and only the Adjustments line in `implement-todo`.
+- 2026-12-23 build-ticket: evidence in `work/evidence/21/`. Same idea and answers, fresh agents: the old contract gave 6 checkbox criteria (`before-written-ticket.md`), the new one 5 plain ones (`after-written-ticket.md`), and the review judged each of the 5 (`after-review-table.md`). Not tested: a repo whose older tickets have checkbox criteria. Checks: `claude plugin validate .` passes with 2 warnings that are not from this ticket (`plugin-validate.txt`). Comments: 0 listed, 0 deleted, 0 kept. The caller bumps the version at the push.

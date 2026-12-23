@@ -1,0 +1,9 @@
+Fixture: a throwaway git repo `greet` (greet.py, test_greet.py, README.md, CLAUDE.md), cloned twice, each clone with its own local bare origin.
+
+before: a fresh agent followed plan-implementation from an export of origin/main at 4c3eacd, and pushed its files to the local origin. Its ticket: before-written-ticket.md
+after: another fresh agent followed plan-implementation from this worktree at 0c82f77, same idea and same answers. Its ticket: after-written-ticket.md
+
+Idea: a `--shout` flag for the greet command that prints the greeting in upper case. The user's answers and approvals were in the prompt, with "make it one ticket". Neither prompt said what was being tested or mentioned how criteria are written.
+
+W21's builder then built the after ticket (W2) in a linked worktree of the fixture, commits 2b65a38 and 4823df5. A third fresh agent ran this worktree's skills/review/SKILL.md with `W2 --unattended`. Its output: after-review-table.md
+Both tickets and the review output are unedited.

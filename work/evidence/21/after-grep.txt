@@ -1,0 +1,20 @@
+After W21, at 0c82f77
+
+$ grep -rnF -- "- [ ]" docs skills
+docs/ticket-contract.md:83:- **Acceptance criteria**: things a reviewer can check without asking the author. "Works well" is not one. Plain `- ` bullets, no checkboxes: the Review table is where each one is judged. Older tickets with `- [ ]` or `- [x]` criteria stay valid, ticked or not, and are not rewritten.
+docs/ticket-contract.md:88:- **Adjustments**: change requests from the user, one checkbox each: `- [ ] <date>: <the user's words>`. Ticked by the skill that made the change: `- [x] <date>: <words> (done in <sha>)` or `(not made: <reason>)`. An unticked adjustment blocks the push.
+docs/ticket-contract.md:132:- [ ] W11 Scaffold project and CI
+docs/ticket-contract.md:133:- [ ] W12 <...>
+skills/implement-todo/SKILL.md:126:   - A change for a ticket in the open set: append it to the ticket's Adjustments in its worktree, as `- [ ] <date>: ` and the user's words unchanged, and commit `work: W<id> adjustment`. The ticket now needs a fix. For a ticket already pushed, treat it as new scope.
+
+$ grep -nE "\[ \]|\[x\]|checkbox" skills/<each skill the ticket names>/SKILL.md
+plan-implementation:
+  no match
+develop-skill:
+  no match
+retro:
+  no match
+implement-todo:
+126:   - A change for a ticket in the open set: append it to the ticket's Adjustments in its worktree, as `- [ ] <date>: ` and the user's words unchanged, and commit `work: W<id> adjustment`. The ticket now needs a fix. For a ticket already pushed, treat it as new scope.
+setup:
+  no match
