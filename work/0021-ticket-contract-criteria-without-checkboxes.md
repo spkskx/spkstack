@@ -46,6 +46,22 @@ Level codebase: a finished ticket cannot look unfinished, because its acceptance
 
 ## Review
 
+Ticket: W21 ticket-contract: criteria without checkboxes. Reviewed: 7802141 (3 commits)
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Ticket file uses plain `- ` criteria and says the Review table is where each is judged | met | `docs/ticket-contract.md:45`, `:83` |
+| Old `- [ ]` / `- [x]` criteria stay valid and are not rewritten | met | `docs/ticket-contract.md:83` |
+| The five named skills show no checkbox for criteria | met | grep of `docs/` and `skills/`: the only checkbox in them is `skills/implement-todo/SKILL.md:126`, for Adjustments |
+| Checkboxes stay for Adjustments and an epic's Tickets list | met | `docs/ticket-contract.md:88`, `:132-133` |
+| A fresh agent following plan-implementation writes plain criteria, and review judges each | met | `work/evidence/21/after-written-ticket.md`, 5 criteria; `after-review-table.md`, 5 matching rows |
+| Evidence | met | `work/evidence/21/`, before and after, checked against the fixture's commits |
+| Comments | met | none |
+
+Scope: in scope. Tautological tests: 0 tests added or changed.
+
+Result: all met (0 blocking, 0 rare), no tautological tests.
+
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
 - 2026-12-23 build-ticket: built. The contract's template shows plain bullets, and its Acceptance criteria line names the Review table and keeps old checkbox criteria valid. No skill needed an edit: `after-grep.txt` shows no checkbox in four of the five named skills, and only the Adjustments line in `implement-todo`.
