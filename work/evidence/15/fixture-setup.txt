@@ -1,0 +1,160 @@
+Makes the throwaway repos, each with a local bare origin: `bash make.sh <name>` for clean, dirty, and declined (one ready ticket), `bash two.sh two` for the second ticket with a question. No history or review was seeded.
+
+===== make.sh
+#!/bin/bash
+set -e
+W=$(cd "$(dirname "$0")" && pwd); D=$W/$1; mkdir "$D"; cd "$D"
+git init -q --bare -b main origin.git
+git init -q -b main app; cd app
+git remote add origin "$D/origin.git"
+git config user.name fixture; git config user.email fixture@example.test
+mkdir -p bin tests vendor/pad work/verify work/evidence
+cat > package.json <<'X'
+{
+  "name": "tally",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/*.test.js" }
+}
+X
+cat > vendor/pad/package.json <<'X'
+{ "name": "pad", "version": "1.0.0", "type": "module", "main": "index.js" }
+X
+echo 'export const pad = (value, width) => String(value).padStart(width);' > vendor/pad/index.js
+cat > bin/total.js <<'X'
+const numbers = process.argv.slice(2).map(Number);
+console.log(numbers.reduce((sum, n) => sum + n, 0));
+X
+cat > tests/total.test.js <<'X'
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+test("adds the numbers", () => {
+  assert.equal(execFileSync("node", ["bin/total.js", "2", "3"], { encoding: "utf8" }), "5\n");
+});
+X
+echo node_modules > .gitignore
+npm install --package-lock-only --offline --silent
+cat > README.md <<'X'
+# tally
+Small number tools. Each is a script in `bin/`, run with `node bin/<tool>.js` from the repo root.
+
+Set up with `npm ci`. Shared code from other teams is kept in `vendor/`, as packages.
+X
+cat > CLAUDE.md <<'X'
+# tally
+
+## spkstack
+
+### Checks
+`npm ci && npm test`
+
+No comments in code. No tautological tests.
+X
+echo 'Tracked work for this repo, in the spkstack ticket format.' > work/README.md
+cat > work/verify.md <<'X'
+# Verify
+
+## Run
+`npm ci`, then `node bin/<tool>.js`, from the repo root. Nothing to start.
+
+## Drive
+The shell.
+
+## Limits
+None.
+X
+cat > work/0001-print-numbers-in-a-column.md <<'X'
+---
+id: 1
+kind: ticket
+title: Print numbers in a column
+status: ready
+epic: none
+type: feature
+priority: p1
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+`node bin/column.js <numbers>` prints the numbers under each other, lined up on the right.
+
+## Acceptance criteria
+- [ ] Prints one number per line, each padded on the left to the width of the longest one
+- [ ] The padding comes from the package in `vendor/pad`, added as a dependency with `npm install ./vendor/pad`, and imported as `pad`
+- [ ] A test covers the padding
+
+## Evidence
+- `node bin/column.js 5 120 33`, with its output
+
+## Out of scope
+- Other tools
+
+## Hints
+- Copy: `bin/total.js`, `tests/total.test.js`
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-20 plan-implementation: filed
+X
+git add -A; git commit -qm "tally: total, and the first ticket"
+git push -qu origin main
+git remote set-head origin main
+
+===== two.sh
+#!/bin/bash
+set -e
+W=$(cd "$(dirname "$0")" && pwd); bash "$W/make.sh" "$1"; cd "$W/$1/app"
+cat > work/0002-print-the-largest-number.md <<'X'
+---
+id: 2
+kind: ticket
+title: Print the largest number
+status: needs-info
+epic: none
+type: feature
+priority: p2
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+`node bin/largest.js <numbers>` prints the largest number.
+
+## Acceptance criteria
+- [ ] Prints the largest of the numbers
+- [ ] A test covers it
+
+## Evidence
+- `node bin/largest.js 5 120 33`, with its output
+
+## Out of scope
+- Other tools
+
+## Hints
+- Copy: `bin/total.js`, `tests/total.test.js`
+
+## Plan
+
+## Questions
+1. What should it do with no numbers? Recommended: print `no numbers` on stderr and exit 1.
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-20 plan-implementation: filed
+X
+git add -A; git commit -qm "work: W2 needs-info"; git push -q origin main
