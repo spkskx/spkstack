@@ -2,7 +2,7 @@
 id: 23
 kind: ticket
 title: "checks-lock: close the gaps left by W17"
-status: ready
+status: done
 epic: none
 type: bug
 priority: p2
@@ -49,21 +49,21 @@ Simple version (2026-12-23, replaces the detection of nested calls):
 
 ## Review
 
-Reviewed: 3f394d3 (10 commits, after fix round 3), 2026-12-23. Result: `review: fail 2 not met (1 blocking, 1 rare)`
+Reviewed: 8d72c4a (14 commits, after fix round 4, the simple version), 2026-12-23. Result: `review: pass`
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
-| A call inside a run without the variable runs under the outer lock, or exits with a message naming cause and variable; a leftover waits its turn | not met (rare) | Normal use holds. Input that breaks it: the outer run waits for a call without the variable that is detached and reparented, or that cannot run `ps`. It prints cause and variable, then waits. `origin/main` waits too and names no cause |
-| `tests/checks-lock.py` has a test that fails on the old script | met | 21 passed on this script, 16 passed and 5 failed on `origin/main`'s |
+| A call without the variable does not wait in silence: it prints the cause, the variable, and what to do. No detection. A leftover waits its turn | met | `docs/checks-lock.pl`: one printed line is the only change. Shown with `env -u` and `env -i` |
+| `tests/checks-lock.py` has a test that fails on the old script | met | `nested_call_without_the_variable_says_why_it_waits`: 15 passed on this script, 14 passed and 1 failed on `origin/main`'s |
 | Contract: "text only feeds the waiting message" corrected | met | `docs/ticket-contract.md`, One full check run at a time |
-| Contract: `env -i` must pass the variable, or why not needed | met | same section |
+| Contract: a checks line that clears the environment must pass the variable on, and what happens when it does not | met | same section. The form it gives was run and works |
 | `setup` 7.1 and `develop-skill` 4.7 name `../../docs/checks-lock.pl` | met | both lines |
-| All other tests still pass | met | 21 of 21, 0 overlaps in 200 race rounds |
-| Added: a helper that does not answer delays the run, a stop signal, and the next run by up to 10 s, worse than `origin/main` | not met (blocking) | `docs/checks-lock.pl` waits up to 10 s for the display child with INT, TERM, and HUP blocked, and up to 10 s for `ps`. Input: `PERL5OPT` loading a module that reads stdin: 10.0 s where `origin/main` takes 0.0 s, TERM answered after 9.0 s instead of 0.0 s. A fake `ps` that hangs: a waiter starts after 10.5 s instead of 1.6 s, and the hung `ps` is left behind after a signal (could be a check) |
+| All other tests still pass | met | the other 14, 0 overlaps in 200 race rounds |
 | Evidence | met | matches the reviewer's runs |
+| Adjustments | met | ticked with 5a03129, the detection is gone |
 | Comments | met | none |
 
-Scope: in scope. Tautological tests: 7 added, none found. Notes, no row: the inputs of the blocking row are contrived, and every delay ends with the right exit code. The blocking rows of the earlier reviews are fixed. 200 rounds of mixed old and new scripts with random signals: 0 overlaps. Not exercised: Linux, a real container.
+Scope: in scope. Tautological tests: 1 added, none found. Notes, no row: the Hint about looking for the pid among parent processes is ruled out by criterion 1 now. A call that goes through a run of another repo and back waits on its own outer run, as before, and now prints the cause. Not exercised: Linux, a container, a real task runner that clears the environment.
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, follow-up of W17
@@ -84,3 +84,4 @@ Scope: in scope. Tautological tests: 7 added, none found. Notes, no row: the inp
 - 2026-12-23 implement-todo: the user chose the simple version after fix round 3: three fixes of the detection each brought a new rare fault. Criteria 1 and 4 changed to match
 - 2026-12-23 fix-ticket: fix round 4: made the Adjustment (5a03129): `docs/checks-lock.pl` is `origin/main`'s script plus one printed line, and the run id, display child, `ps` call, time limits, and their 7 tests are gone. This removes the code behind the last review's blocking row, and criterion 1 now allows the wait of its rare row. The line is printed for every waiting call, also one that no run started, because the script does not tell them apart. One new test, `nested_call_without_the_variable_says_why_it_waits`: the nested call runs once its outer run ends, and ends with an outer run that is stopped. Checks through `checks-lock.pl`: `claude plugin validate .` passes with warnings, `tests/checks-lock.py` 15 passed, 0 overlaps in 200 race rounds. On `origin/main`'s script the new test fails and the other 14 pass. By hand: the Hints' command and `env -i`, with and without the variable, on both scripts, stopped after 6 s. `work/evidence/23/` replaced. No new commits on `origin/main` to rebase onto. Left: nothing. Not exercised: Linux, a container, a real task runner or sandbox that clears the environment (`env -u` and `env -i` stand in for it).
 - 2026-12-23 fix-ticket: lesson (spkstack): in W23 the rule that anything worse than the base "for any input" blocks a push kept fix rounds going on contrived inputs once the design had added machinery (3 rounds, each fix brought a new rare fault), and nothing in `implement-todo` or `fix-ticket.md` told the run to offer the user a simpler design
+- 2026-12-23 implement-todo: review passed after 4 fix rounds. Pushed
