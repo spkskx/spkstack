@@ -2,7 +2,7 @@
 id: 17
 kind: ticket
 title: "ticket-contract: one full check run at a time"
-status: ready
+status: done
 epic: none
 type: feature
 priority: p1
@@ -76,3 +76,4 @@ Result: all met, no tautological tests.
 - 2026-12-23 build-ticket: not run on Linux. There was no Linux machine and no container runtime running. The script uses only Perl core modules and calls that exist on both systems, but that is not a test. Run `python3 tests/checks-lock.py` on Linux to settle it.
 - 2026-12-23 build-ticket: comments: `list-comments.py` lists 0 on this ticket, and `docs/checks-lock.pl`, which it does not read, has none. 0 deleted, 0 kept.
 - 2026-12-23 fix-ticket: fix round 1: rebased onto origin/main. Fixed the failed row: a process left behind by an ended run no longer skips the lock. The new test `leftover_of_an_ended_run_takes_its_turn` ends the run normally, with `kill -9` of the script, and with `kill -9` of the script and its children. It fails on the script before this round (`broken-variants.txt`); `nested_call_runs_at_once` still passes. The contract now says how to write a single quote in the checks line, and that a suspended script keeps the lock. Checks: `claude plugin validate .` passes, `tests/checks-lock.py` 14 passed on macOS. Evidence captured again. Comments: 0. Left: still not run on Linux. The caller bumps the version at the push.
+- 2026-12-23 implement-todo: review pass on b66b83c after fix round 1, rebased with no conflicts, checks green, version 0.27.12, pushed
