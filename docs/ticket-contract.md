@@ -359,11 +359,14 @@ Builds and fixes run in a linked git worktree, so the main checkout is not touch
 
 A main checkout holds git-ignored files that exist nowhere else, such as a local `.env`. A pull, a plain fast-forward, a rebase, and a reset all replace or delete one without a word when the new commits have something at its path, and `git status` does not show it. So every skill moves a main checkout to new commits in one of these two ways only, and only while it is on the base branch, clean, and with no merge or rebase in progress.
 
-**Only behind**: `git fetch origin`, then `git merge --ff-only --no-overwrite-ignore origin/<base>`. In a checkout with no commits yet, that flag does nothing: use `git checkout --no-overwrite-ignore -B <base> origin/<base>`.
+**Only behind, or no commits yet while `origin/<base>` has some**: `git fetch origin`, then look at `git rev-parse --verify HEAD`. The two states need different commands:
+
+- It prints a commit: `git merge --ff-only --no-overwrite-ignore origin/<base>`.
+- It fails, so the checkout has no commits: `git checkout --no-overwrite-ignore -B <base> origin/<base>`. Never the merge: there it ignores the flag and replaces the file.
 
 **With a commit of its own**, when `origin/<base>` moved before an attended skill's push:
 
-1. `git fetch origin`, and note `git rev-parse HEAD` as `<old>`. `git worktree add --detach ../<repo>-worktrees/rebase <old>`.
+1. `git fetch origin`, and note `git rev-parse HEAD` as `<old>`. `git worktree add --detach ../<repo>-worktrees/rebase <old>`. If that path exists, an interrupted run left it or another session uses it, and it may hold commits that are nowhere else: leave it as it is, name it to the user, and use `rebase-2` (or the next free number) here.
 2. In that worktree: `git rebase origin/<base>`, and note its `git rev-parse HEAD` as `<new>`. On a conflict that cannot be resolved with confidence: `git rebase --abort`, remove the worktree, stop, and report the local commit.
 3. In the main checkout, still clean, on `<base>`, and at `<old>`: `git checkout --no-overwrite-ignore -B <base> <new>`. It moves the branch to the rebased commits, or changes nothing.
 4. Remove the worktree, whether step 3 worked or not.

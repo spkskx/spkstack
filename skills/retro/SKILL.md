@@ -58,7 +58,7 @@ Under the table, list the lesson lines that got no row and what happens to each:
 
 ## 4. File
 
-1. Use the spkstack main checkout when it is clean, on the base branch, and not behind `origin/<base>`. When only behind: `git fetch origin`, then `git merge --ff-only --no-overwrite-ignore origin/<base>`; if git refuses, stop and name the file in the way, and never move or delete it. Otherwise stop and say why. With no local clone, `git clone <repository URL> "$(mktemp -d)/spkstack"` after the user says yes.
+1. Use the spkstack main checkout when it is clean, on the base branch, and not behind `origin/<base>`. `git fetch origin`. When only behind, or with no commits while `origin/<base>` has some: bring it up to date as the contract's "Moving a main checkout" says for that state. If git refuses, stop and name the file in the way: never move or delete it. Otherwise stop and say why. With no local clone, `git clone <repository URL> "$(mktemp -d)/spkstack"` after the user says yes.
 2. Assign ids after the highest in its `work/` on `origin/<base>`. Write each ticket in the contract's ticket format, `status: ready`, `epic: none` unless an open epic there clearly covers it:
    - Goal: what is true when done, naming the level.
    - Acceptance criteria: checkable statements, naming the file and step to change. A skill change includes a fresh run of the installed skill on a named target.

@@ -33,7 +33,7 @@ Run from the repository root.
 1. `git rev-parse --show-toplevel` succeeds, and `origin` exists.
 2. `git status` is clean. If not, stop and say so. Do not stash, commit, or discard.
 3. The base branch: `git symbolic-ref --short refs/remotes/origin/HEAD` (strip `origin/`). Then `git fetch origin`.
-4. The current branch is the base branch, and it is not ahead of or diverged from `origin/<base>`. If it is only behind, `git merge --ff-only --no-overwrite-ignore origin/<base>`. If git refuses, stop and name the file in the way: never move or delete it. Otherwise stop and say so.
+4. The current branch is the base branch, and it is not ahead of or diverged from `origin/<base>`. If it is only behind, or has no commits while `origin/<base>` does, bring it up to date as "Moving a main checkout" in `../../docs/ticket-contract.md` says for that state. If git refuses, stop and name the file in the way: never move or delete it. Otherwise stop and say so.
 5. If the base branch does not exist on the remote (empty repo, no commits), the setup commit is the first commit on it: say so in the step 7 plan.
 
 If any check fails, stop and say which.

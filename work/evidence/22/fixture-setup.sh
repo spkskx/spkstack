@@ -30,6 +30,11 @@ cd "$(dirname "$0")"; git clone -q origin.git teammate; cd teammate
 git config user.name teammate; git config user.email teammate@example.test
 echo 'TALLY_TOKEN=THEIRS' > .env; git add -f .env; git commit -qm "add default env"; git push -q origin main
 X
+if [ "$2" = no-commits ]; then
+  cd "$D"; bash push-env.sh; rm -rf app; git init -q -b main app; cd app
+  git config user.name fixture; git config user.email fixture@example.test; git remote add origin "$D/origin.git"
+  echo .env > .git/info/exclude; echo 'TALLY_TOKEN=MINE' > .env
+fi
 cd "$D"
 if [ "$2" = after-commit ]; then
   cat > app/.git/hooks/post-commit <<X

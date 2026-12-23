@@ -25,7 +25,7 @@ Epic argument (may be empty): $ARGUMENTS
 
 ## 1. Find the tools and skills
 
-1. The repo: `git rev-parse --show-toplevel`, clean, on the base branch, not ahead of `origin/<base>`. When only behind: `git fetch origin`, then `git merge --ff-only --no-overwrite-ignore origin/<base>`; if git refuses, stop and name the file in the way, and never move or delete it. Otherwise stop and say so.
+1. The repo: `git rev-parse --show-toplevel`, clean, on the base branch, not ahead of `origin/<base>`. `git fetch origin`. When only behind, or with no commits while `origin/<base>` has some: bring it up to date as the contract's "Moving a main checkout" says for that state. If git refuses, stop and name the file in the way: never move or delete it. Otherwise stop and say so.
 2. Which agent tools the project uses, from what is in the repo:
    - Claude Code: `CLAUDE.md` or `.claude/`. Project skills go in `.claude/skills/<name>/SKILL.md`.
    - Another tool with its own instructions file or skills folder (`AGENTS.md`, `.agents/`, `.codex/`, `.cursor/`, `.github/copilot-instructions.md`, and similar): look up that tool's current docs for where project skills or instructions go, and use that folder. If it takes the same `SKILL.md` format, write the same file there. If it only reads an instructions file, add a short pointer to the skill file in the repo instead of copying it.
