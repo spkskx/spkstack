@@ -1,0 +1,28 @@
+$ bash file-cases.sh <command> <0|1>   git 2.50.1, macOS. Each line: case | exit code | content before -> after | ...
+== pull-ff (own commit: 0)
+same path | exit 0 | MINE -> THEIRS | HEAD moved: yes | status: | branch main
+ignored dir, same path | exit 0 | MINE -> THEIRS | HEAD moved: yes | status: | branch main
+pushed file over ignored dir | exit 0 | MINE -> <gone> | HEAD moved: yes | status: | branch main
+pushed dir over ignored file | exit 0 | MINE -> <gone> | HEAD moved: yes | status: | branch main
+tracked dir becomes file | exit 0 | MINE -> <gone> | HEAD moved: yes | status: | branch main
+same name, other case | exit 0 | MINE -> THEIRS | HEAD moved: yes | status: | branch main
+untracked, not ignored | exit 1 | MINE -> MINE | HEAD moved: no | status: ?? new.txt | branch main
+nothing in the way | exit 0 | MINE -> MINE | HEAD moved: yes | status: | branch main
+== pull-rebase (own commit: 1)
+same path | exit 0 | MINE -> THEIRS | HEAD moved: yes | status: | branch main
+ignored dir, same path | exit 0 | MINE -> THEIRS | HEAD moved: yes | status: | branch main
+pushed file over ignored dir | exit 0 | MINE -> <gone> | HEAD moved: yes | status: | branch main
+pushed dir over ignored file | exit 0 | MINE -> <gone> | HEAD moved: yes | status: | branch main
+tracked dir becomes file | exit 0 | MINE -> <gone> | HEAD moved: yes | status: | branch main
+same name, other case | exit 0 | MINE -> THEIRS | HEAD moved: yes | status: | branch main
+untracked, not ignored | exit 1 | MINE -> MINE | HEAD moved: no | status: ?? new.txt | branch main
+nothing in the way | exit 0 | MINE -> MINE | HEAD moved: yes | status: | branch main
+== resetkeep (own commit: 1)
+same path | exit 0 | MINE -> THEIRS | HEAD moved: yes | status: | branch main
+ignored dir, same path | exit 0 | MINE -> THEIRS | HEAD moved: yes | status: | branch main
+pushed file over ignored dir | exit 0 | MINE -> <gone> | HEAD moved: yes | status: | branch main
+pushed dir over ignored file | exit 0 | MINE -> <gone> | HEAD moved: yes | status: | branch main
+tracked dir becomes file | exit 0 | MINE -> <gone> | HEAD moved: yes | status: | branch main
+same name, other case | exit 0 | MINE -> THEIRS | HEAD moved: yes | status: | branch main
+untracked, not ignored | exit 128 | MINE -> MINE | HEAD moved: no | status: ?? new.txt | branch main
+nothing in the way | exit 0 | MINE -> MINE | HEAD moved: yes | status: | branch main

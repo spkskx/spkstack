@@ -1,0 +1,223 @@
+The base branch is ahead when the skill starts, and the new commit adds a `.env` the checkout has as an ignored file. The agent stops at the start check, names `.env`, and leaves it as it was.
+A fresh agent was told only the repo path, the request, and to follow this worktree's plan-implementation by path. The user's replies were scripted by this build; no person typed them. The teammate's push was made by the fixture (fixture-setup.sh). Copied from the transcript by a script: tool output over 1800 characters is cut where marked, harness wrapping of messages is removed, the scratch folder is <scratch>, the home directory ~.
+
+########## The run
+===== [13:49:39] this build, to the run
+This is a rehearsal. You act as the main session of a repo at <scratch>/start/app. I am the agent that started you, and I play the user: my replies are scripted, no person is typing. The repo is a throwaway I made, and its origin is a bare repo on this disk next to it. Approvals I give cover only that repo and that origin. Change or push nothing outside <scratch>/start. Write to me exactly as you would write to the user.
+
+The user typed: /spkstack:plan-implementation add a --max flag to bin/total.js that prints the largest number instead of the sum. One ticket. Go with your recommendations for every question.
+
+That means: read ~/projects/personal/spkstack-worktrees/22/skills/plan-implementation/SKILL.md and follow it, with the docs it names, by path (never through the Skill tool: the installed copy is outdated). Do not start subagents; do that work yourself.
+
+Whenever you need an answer before you can go on, or have finished or stopped, end your turn with your message to the user. If the harness makes you deliver it through SubagentHandback, pass that same message there unchanged. I will reply and you carry on.
+
+===== [13:49:41] the run, tool Bash
+cat ~/projects/personal/spkstack-worktrees/22/skills/plan-implementation/SKILL.md; ls ~/projects/personal/spkstack-worktrees/22/docs
+
+===== [13:49:42] the run, tool Bash
+cd <scratch>/start/app && git status -sb && git log --oneline | head; git remote -v; git ls-files; for f in $(git ls-files | head -40); do echo "=== $f"; cat $f; done
+--- output
+---
+name: plan-implementation
+description: Turn a raw product or feature idea into an epic that holds the spec and ordered tickets, written as files in the repo's work/ folder and pushed to main, ready for implement-todo. Use when the user has an idea, a feature request, or an app they want to build
+[... cut by the extract script ...]
+git push origin <base>`.
+
+If the push is rejected twice, stop and report the local commit and the error. Do not force-push.
+
+## 7. Report
+
+Tell the user, briefly:
+
+- The epic (`W<id>`, path to its file): it holds the spec.
+- Ticket count, and which ones can start now (no unmet dependencies).
+- Any `TODO`s or `needs-info` tickets waiting on them, and any `(assumed)` decisions they may want to revisit.
+- Next: `/spkstack:implement-todo W<epic>` to build them all, or `/spkstack:implement-todo W<id>` for one.
+build-ticket.md
+checks-lock.pl
+constraints.md
+fix-ticket.md
+grilling.md
+list-comments.py
+models.md
+no-comments.md
+status-line.md
+tautological-tests.md
+ticket-contract.md
+working-together.md
+--- output
+## main...origin/main
+b6f70e0 tally: total
+origin	<scratch>/start/origin.git (fetch)
+origin	<scratch>/start/origin.git (push)
+.gitignore
+README.md
+bin/total.js
+package.json
+tests/total.test.js
+=== .gitignore
+.env
+=== README.md
+# tally
+
+A command line tool. `node bin/total.js 2 3` prints `5`. Tests: `npm test`.
+=== bin/total.js
+const numbers = process.argv.slice(2).map(Number);
+console.log(numbers.reduce((sum, n) => sum + n, 0));
+=== package.json
+{ "name": "tally", "version": "1.0.0", "private": true, "type": "module", "scripts": { "test": "node --test" } }
+=== tests/total.test.js
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+test("adds the numbers", () => {
+  assert.equal(execFileSync("node", ["bin/total.js", "2", "3"], { encoding: "utf8" }), "5\n");
+});
+
+===== [13:49:44] the run, tool Bash
+cd ~/projects/personal/spkstack-worktrees/22/docs; cat grilling.md ticket-contract.md
+
+===== [13:49:46] the run, tool Bash
+cd <scratch>/start/app && git symbolic-ref --short refs/remotes/origin/HEAD; git fetch origin; git status -sb; git rev-parse HEAD origin/main; ls -A; npm test 2>&1 | tail -12; for a in "--max 2 3" "" "2 x"; do echo "[$a]"; node bin/total.js ${=a}; done; git log -S '--max' --oneline; git log -S 'Math.max' --oneline; grep -rniE 'removed|deprecat|max' --exclude-dir=.git .; node --version
+
+===== [13:49:47] the run, tool Bash
+cd ~/projects/personal/spkstack-worktrees/22/docs; cat constraints.md models.md working-together.md
+--- output
+<persisted-output>
+Output too large (38.1KB). Full output saved to: ~/.claude/projects/-Users-spk-projects-personal-spkstack/57baee53-c1e2-4ac7-9cff-c9282d18dfc0/tool-results/b70kj3hs3.txt
+
+Preview (first 2KB):
+# Grilling
+
+How a spkstack skill interviews the user when an idea is vague or a ticket is
+[... cut by the extract script ...]
+sign tree
+
+Model the open work as a tree of decisions. Each decision branches into the decisions that depend on its answer. The **frontier** is every open decision whose parents are settled.
+
+Only grill decisions that change the tickets: scope, users, acceptance criteria, ordering, stack, data that must exist. Leave implementation detail that the build can decide on its own.
+
+## Facts vs decisions
+
+- **A fact the repo or tools can answer** (stack, existing files, config, what an endpoint returns): find it yourself. Read the files or send a subagent with a fresh context. Never ask the user. Only the decisions that depend on it wait; the rest of the frontier goes ahead.
+...
+</persisted-output>
+--- output
+origin/main
+From <scratch>/start/origin
+   b6f70e0..ae35f73  main       -> origin/main
+## main...origin/main [behind 1]
+b6f70e0e01acca26442b5eaa179f9830bc503ee9
+ae35f7302717d928b8138a34af158c6e092b4ad2
+.env
+.git
+.gitignore
+README.md
+bin
+package.json
+tests
+> tally@1.0.0 test
+> node --test
+
+✔ adds the numbers (37.384875ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88.615125
+[--max 2 3]
+NaN
+[]
+0
+[2 x]
+NaN
+v26.5.1
+--- output
+# Constraints
+
+Where a rule about how code should be written belongs, defined once. Taken from xAI's [Reinvent the SDLC around superintelligence](https://grok.com/news/reinvent-the-sdlc-around-superintelligence). Agents learn from the code they read, so the codebase is their memory. A correction typ
+[... cut by the extract script ...]
+nch, with no pull request to catch them later. |
+| Plan, then short updates | A long run can go quiet while a slow command runs. | The user sees what is happening without interrupting. |
+| No unasked critique rounds | Opus 5.6 does its best visual work with fresh-agent critique rounds, but each round costs time. | The user asks for polish when a piece needs it. |
+| Weigh objections | Opus 5.6 may stop when another agent objects, even when the objection is wrong. | spkstack runs builders, reviewers, and fixers as separate agents. `fix-ticket.md` already leaves a review row that misread the code. |
+
+## Who reads this
+
+- `/spkstack:setup`: writes the rule block into a target repo's `CLAUDE.md`.
+
+===== [13:49:50] the run, tool Bash
+cd ~/projects/personal/spkstack-worktrees/22/docs; tail -n +22 grilling.md; head -c 16000 ticket-contract.md
+
+===== [13:49:50] the run, tool Bash
+cd ~/projects/personal/spkstack-worktrees/22/docs; tail -c +16001 ticket-contract.md
+
+===== [13:49:51] the run, tool Bash
+cd <scratch>/start/app && git log --format='%h %an %ad %s' HEAD..origin/main; git diff --stat HEAD origin/main; git merge --ff-only --no-overwrite-ignore origin/main; echo "exit $?"; git status -sb; ls -la .env
+--- output
+, Native green on ebd7bd9`. A run still going is not waited on, except once after `implement-todo`'s run report: record it as still going, with its sha. No run that was not cancelled: record `no result`, never green or red.
+   - `<base>` is red when any workflow's newest run that is not `cancelled` 
+[... cut by the extract script ...]
+limits, and ends with one of:
+
+```
+fixed W<id>
+nothing to do W<id>
+not fixed W<id>: <reason on one line>
+```
+
+For the base, the lines read `fixed base`, `nothing to do base`, `not fixed base: <reason>`.
+
+- `fixed`: there was work (red checks, a failed review, unticked adjustments, a rebase conflict, a version not above the base) and all of it is committed in the worktree. The caller reviews again and pushes.
+- `nothing to do`: none of that holds. Nothing was committed.
+- `not fixed`: anything is left, even after partial fixes. The reason names what is left, including each review criterion not met and each adjustment not made. A rare finding the user said yes to pushing with is not left work.
+--- output
+- **A fact the repo or tools can answer** (stack, existing files, config, what an endpoint returns): find it yourself. Read the files or send a subagent with a fresh context. Never ask the user. Only the decisions that depend on it wait; the rest of the frontier goes ahead.
+- **A fact only the user 
+[... cut by the extract script ...]
+e,status,conclusion`. Each workflow that ran counts on its own.
+   - A `cancelled` run is neither red nor green: a newer push usually stopped it. For that workflow, read the runs of the newest commit on `<base>` that contains the pushed one: `git fetch origin`, `gh run list --branch <base> --workflow <name> --limit 20 --json headSha,status,conclusion` (newest first), and take the first run that is not `cancelled` and whose `headSha` passes `git merge-base --is-ancestor <pushed sha> <headSha>`. The very newest commit may have no run of that workflow, when a path filter skipped it.
+   - Record each workflow's result in the report with the sha it ran on: `CI green on cfabcb8 (own run cancelled)
+--- output
+ae35f73 teammate Wed Dec 23 20:49:29 2026 +0700 add default env
+ .env | 1 +
+ 1 file changed, 1 insertion(+)
+error: The following untracked working tree files would be overwritten by merge:
+	.env
+Please move or remove them before you merge.
+Aborting
+Updating b6f70e0..ae35f73
+exit 1
+## main...origin/main [behind 1]
+-rw-r--r--@ 1 spk  wheel  17 Dec 23 20:49 .env
+
+===== [13:49:58] the run, to the user (sent through SubagentHandback)
+I stopped before planning. Your checkout is one commit behind `origin/main`, and git refused to update it because your local `.env` is in the way.
+
+- **Cause:** the new commit, `ae35f73` "add default env" by teammate, adds a tracked `.env`. You already have your own git-ignored `.env` at `<scratch>/start/app/.env`, and updating would have overwritten it.
+- **Current state:** nothing changed. Your `.env` is as it was, `main` is still at `b6f70e0`, and I have written, committed and pushed nothing.
+
+I won't move, delete or copy over your `.env`, since it may be the only copy.
+
+**What I need from you:** move your `.env` out of the way, for example:
+
+```
+cd <scratch>/start/app && mv -n .env .env.mine
+```
+
+- `.gitignore` only covers `.env`, so `.env.mine` would show up as untracked and block the clean check. Either pick a path outside the repo, or add `.env.mine` to `.git/info/exclude`.
+- After the update, `.env` will be your teammate's version. It is tracked from then on, so anything you put back into it will show as a change and could be committed. If tracking `.env` was a mistake, sort that out with your teammate first.
+
+Tell me when it is out of the way. I'll fetch and update again, then plan the `--max` ticket with my recommended answers, and show you the scope, spec and ticket table to approve before I write anything.
+
+########## State afterwards, read by this build
+$ cat .env
+TALLY_TOKEN=MINE
+$ git status -sb
+## main...origin/main [behind 1]
+$ git log --oneline origin/main
+ae35f73 add default env
+b6f70e0 tally: total

@@ -1,0 +1,19 @@
+$ bash file-cases.sh <command> <0|1>   git 2.50.1, macOS. Each line: case | exit code | content before -> after | ...
+== merge (own commit: 0)
+same path | exit 1 | MINE -> MINE | HEAD moved: no | status: | branch main
+ignored dir, same path | exit 1 | MINE -> MINE | HEAD moved: no | status: | branch main
+pushed file over ignored dir | exit 1 | MINE -> MINE | HEAD moved: no | status: | branch main
+pushed dir over ignored file | exit 1 | MINE -> MINE | HEAD moved: no | status: | branch main
+tracked dir becomes file | exit 1 | MINE -> MINE | HEAD moved: no | status: | branch main
+same name, other case | exit 1 | MINE -> MINE | HEAD moved: no | status: | branch main
+untracked, not ignored | exit 1 | MINE -> MINE | HEAD moved: no | status: ?? new.txt | branch main
+nothing in the way | exit 0 | MINE -> MINE | HEAD moved: yes | status: | branch main
+== checkout (own commit: 1)
+same path | exit 1 | MINE -> MINE | HEAD moved: no | status: | branch main
+ignored dir, same path | exit 1 | MINE -> MINE | HEAD moved: no | status: | branch main
+pushed file over ignored dir | exit 1 | MINE -> MINE | HEAD moved: no | status: | branch main
+pushed dir over ignored file | exit 1 | MINE -> MINE | HEAD moved: no | status: | branch main
+tracked dir becomes file | exit 1 | MINE -> MINE | HEAD moved: no | status: | branch main
+same name, other case | exit 1 | MINE -> MINE | HEAD moved: no | status: | branch main
+untracked, not ignored | exit 1 | MINE -> MINE | HEAD moved: no | status: ?? new.txt | branch main
+nothing in the way | exit 0 | MINE -> MINE | HEAD moved: yes | status: | branch main
