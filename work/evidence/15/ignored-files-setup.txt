@@ -1,0 +1,46 @@
+Run as `bash ignored.sh git merge --ff-only origin/main` (before) and `bash ignored.sh git merge --ff-only --no-overwrite-ignore origin/main` (after), git 2.50.1 on macOS.
+
+#!/bin/bash
+D=$(mktemp -d "$(cd "$(dirname "$0")" && pwd)/run.XXXX"); cd "$D"
+g() { git -c user.name=fixture -c user.email=fixture@example.test "$@"; }
+try() {
+  name=$1; ignore=$2; mine=$3; theirs=$4; shift 4
+  rm -rf o.git a b; git init -q --bare -b main o.git; git init -q -b main a
+  (cd a; git remote add origin "$D/o.git"; echo "$ignore" > .gitignore; echo 1 > app; g add -A; g commit -qm base; git push -q origin main)
+  git clone -q o.git b
+  (cd b; rm -f .gitignore; mkdir -p "$(dirname "$theirs")"; echo pushed > "$theirs"; g add -f "$theirs"; g checkout -q -- .gitignore; g commit -qm "add $theirs"; git push -q origin main)
+  cd a; mkdir -p "$(dirname "$mine")"; echo mine > "$mine"
+  git fetch -q origin
+  echo "--- $name: ignored \`$mine\` here, \`$theirs\` pushed"
+  echo "\$ git status --porcelain --untracked-files=no"; git status --porcelain --untracked-files=no
+  echo "\$ $*"; "$@" 2>&1 | grep -v "^Updating"; echo "exit ${PIPESTATUS[0]}"
+  echo "\$ cat $mine"; cat "$mine" 2>&1; echo "HEAD: $(git log -1 --format=%s)"; echo
+  cd "$D"
+}
+cases() {
+  try "same file" ".env" .env .env "$@"
+  try "same file in an ignored directory" "data/" data/x data/x "$@"
+  try "another file in an ignored directory" "data/" data/mine data/other "$@"
+  try "file pushed where an ignored directory stands" "data" data/x data "$@"
+  try "directory pushed where an ignored file stands" "data" data data/x "$@"
+  try "same name in other letters" ".ENV" .ENV .env "$@"
+}
+tracked() {
+  name=$1; change=$2; mine=$3; shift 3
+  rm -rf o.git a b; git init -q --bare -b main o.git; git init -q -b main a
+  (cd a; git remote add origin "$D/o.git"; mkdir d; echo 1 > d/kept; echo 1 > conf; echo '*.local' > .gitignore; g add -A; g commit -qm base; git push -q origin main)
+  git clone -q o.git b
+  (cd b; eval "$change"; g add -A; g commit -qm pushed; git push -q origin main)
+  cd a; echo mine > "$mine"; [ "$mine" = conf ] && git update-index "$flag" conf
+  git fetch -q origin
+  echo "--- $name"
+  echo "\$ git status --porcelain --untracked-files=no"; git status --porcelain --untracked-files=no
+  echo "\$ $*"; "$@" 2>&1 | grep -v "^Updating"; echo "exit ${PIPESTATUS[0]}"
+  echo "\$ cat $mine"; cat "$mine" 2>&1; echo "HEAD: $(git log -1 --format=%s)"; echo
+  cd "$D"
+}
+cases "$@"
+tracked "tracked directory with an ignored file in it, replaced by a file in the push" "rm -r d; echo pushed > d" d/x.local "$@"
+tracked "tracked directory with an ignored file in it, deleted in the push" "rm -r d" d/x.local "$@"
+flag=--skip-worktree; tracked "local change hidden with skip-worktree, same file pushed" "echo pushed > conf" conf "$@"
+flag=--assume-unchanged; tracked "local change hidden with assume-unchanged, same file pushed" "echo pushed > conf" conf "$@"

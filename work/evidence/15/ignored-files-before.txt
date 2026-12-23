@@ -1,0 +1,122 @@
+--- same file: ignored `.env` here, `.env` pushed
+$ git status --porcelain --untracked-files=no
+$ git merge --ff-only origin/main
+Fast-forward
+ .env | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 .env
+exit 0
+$ cat .env
+pushed
+HEAD: add .env
+
+--- same file in an ignored directory: ignored `data/x` here, `data/x` pushed
+$ git status --porcelain --untracked-files=no
+$ git merge --ff-only origin/main
+Fast-forward
+ data/x | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 data/x
+exit 0
+$ cat data/x
+pushed
+HEAD: add data/x
+
+--- another file in an ignored directory: ignored `data/mine` here, `data/other` pushed
+$ git status --porcelain --untracked-files=no
+$ git merge --ff-only origin/main
+Fast-forward
+ data/other | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 data/other
+exit 0
+$ cat data/mine
+mine
+HEAD: add data/other
+
+--- file pushed where an ignored directory stands: ignored `data/x` here, `data` pushed
+$ git status --porcelain --untracked-files=no
+$ git merge --ff-only origin/main
+Fast-forward
+ data | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 data
+exit 0
+$ cat data/x
+cat: data/x: Not a directory
+HEAD: add data
+
+--- directory pushed where an ignored file stands: ignored `data` here, `data/x` pushed
+$ git status --porcelain --untracked-files=no
+$ git merge --ff-only origin/main
+Fast-forward
+ data/x | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 data/x
+exit 0
+$ cat data
+cat: data: Is a directory
+HEAD: add data/x
+
+--- same name in other letters: ignored `.ENV` here, `.env` pushed
+$ git status --porcelain --untracked-files=no
+$ git merge --ff-only origin/main
+Fast-forward
+ .env | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 .env
+exit 0
+$ cat .ENV
+pushed
+HEAD: add .env
+
+--- tracked directory with an ignored file in it, replaced by a file in the push
+$ git status --porcelain --untracked-files=no
+$ git merge --ff-only origin/main
+Fast-forward
+ d      | 1 +
+ d/kept | 1 -
+ 2 files changed, 1 insertion(+), 1 deletion(-)
+ create mode 100644 d
+ delete mode 100644 d/kept
+exit 0
+$ cat d/x.local
+cat: d/x.local: Not a directory
+HEAD: pushed
+
+--- tracked directory with an ignored file in it, deleted in the push
+$ git status --porcelain --untracked-files=no
+$ git merge --ff-only origin/main
+Fast-forward
+ d/kept | 1 -
+ 1 file changed, 1 deletion(-)
+ delete mode 100644 d/kept
+exit 0
+$ cat d/x.local
+mine
+HEAD: pushed
+
+--- local change hidden with skip-worktree, same file pushed
+$ git status --porcelain --untracked-files=no
+$ git merge --ff-only origin/main
+error: Your local changes to the following files would be overwritten by merge:
+	conf
+Please commit your changes or stash them before you merge.
+Aborting
+exit 1
+$ cat conf
+mine
+HEAD: base
+
+--- local change hidden with assume-unchanged, same file pushed
+$ git status --porcelain --untracked-files=no
+$ git merge --ff-only origin/main
+error: Your local changes to the following files would be overwritten by merge:
+	conf
+Please commit your changes or stash them before you merge.
+Aborting
+exit 1
+$ cat conf
+mine
+HEAD: base
+
