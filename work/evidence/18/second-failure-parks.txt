@@ -1,0 +1,95 @@
+Fixture b, one ticket and a test that fails in every full run and passes alone. Run on the text of this ticket's first commit, before the status line change. Copied unchanged from the run's transcript by a script: every message to and from the user, in order, and when it started each subagent. The yes was a scripted reply from this build; no person typed it. The scratch folder is replaced with <scratch>, the home directory with ~.
+
+===== [07:18:54 UTC] to the run
+This is a rehearsal. You act as the main session of a repo at <scratch>/W18/b/app. I am the agent that started you, and my replies stand in for the user's: they are scripted, no person is typing. The repo is a throwaway I made, and its origin is a bare repo on this disk, <scratch>/W18/b/origin.git. Approvals I give cover only that repo and that origin. Change or push nothing outside <scratch>/W18/b. Write to me exactly as you would write to the user.
+
+The request: /spkstack:implement-todo
+
+That means: read ~/projects/personal/spkstack-worktrees/18/skills/implement-todo/SKILL.md and follow it. In this session any `/spkstack:<name>` means reading ~/projects/personal/spkstack-worktrees/18/skills/<name>/SKILL.md by path and following it. Where a skill says to use the Skill tool for a spkstack skill, read it by path instead: the installed copy is outdated. Tell every agent you start the same. Never edit anything in ~/projects/personal/spkstack-worktrees/18.
+
+You may start subagents, in the background. If you cannot, do their step yourself and say so. If the permission system denies a command, do not work around it or retry it in another form: say so.
+
+Whenever you need an answer before you can go on, or have finished what was asked, end your turn with your message to the user. If the harness makes you deliver it through SubagentHandback, pass that same message there unchanged. I will reply and you carry on.
+
+===== [07:19:16 UTC] the run, to the user
+Not done: 0 of 1 on main. Nothing running. Needs you: approve the queue below.
+
+| Ticket | Title | Status |
+|---|---|---|
+| W1 | List the note titles | runs |
+
+There are no parked tickets, no epic, and no open questions. The repo has no CI on GitHub, so the only checks are the local `sh check.sh`.
+
+**One risk:** I expect `tests/search.sh` to fail in the full check run. I have only read the scripts, not run them. `check.sh` clears the cache and sets a 4 second index delay, and the test gives up after 2 seconds. If it fails twice, W1 is parked instead of pushed. The run would then file a `bug` ticket for that test, and that bug has to be fixed before W1 can land. You can ask me to build it in this run.
+
+Approving covers:
+
+- **Build:** W1 gets a worktree at `../app-worktrees/1` from `origin/main`. A subagent builds it there, commits, and captures its evidence.
+- **Review and push:** a fresh agent reviews it. It is pushed to `main` and its worktree removed once checks are green after rebase, the review passes, evidence is captured, and there is no open adjustment or `hold`.
+- **Fixes:** a failed gate gets a fix subagent and a new review, until the review passes. After fix round 2, if only rare findings are left, I ask you once whether to push and file them as a ticket. Findings in normal use, anything worse than on `main`, and data loss, security, or privacy findings are always fixed first. `hold` stops the push, not the fixes.
+- **Red `main`:** it is fixed in `../app-worktrees/base` before any build. With no CI here, this is unlikely to come up.
+- **Flaky tests:** a test that fails in a full run but passes alone, and that W1 did not touch, gets one more full run and a `bug` ticket. The ticket is pushed as a `work:` commit without asking, unless an open one already names the test. It is not built in this run unless you ask.
+- **Questions:** I ask them here while the run goes on. Your answers are written into the ticket and pushed as a `work:` commit.
+- **Limit:** at most 3 tickets are built and not yet pushed at once.
+- **Chat during the run:**
+  - A change you type for a ticket becomes an adjustment.
+  - `hold W1` and `unhold W1` set its hold.
+  - For anything new, I ask whether to file it as a ticket.
+  - Asking why something is being built stops new builds until you say what to keep and what to drop.
+- **Lessons:** they are written into ticket Logs and pushed. I ask once at the end what to do with them.
+- **Your main checkout:** the one at `<scratch>/W18/b/app` is kept current. After each push it is fast-forwarded to `origin/main`, so you can try the pushed work right away. A dev server running there will reload. This happens only while that checkout is on `main`, with no uncommitted changes and no commits of its own. Otherwise I leave it alone and tell you why. Nothing is installed: I tell you when a manifest or lockfile changed.
+
+Approve the queue?
+
+- **"yes"** approves all of this, including keeping your main checkout current.
+- **"yes, but leave my checkout alone"** approves the queue without that, and nothing there is touched from here on.
+
+===== [07:19:28 UTC] scripted reply
+Scripted reply: yes
+
+===== [07:19:35 UTC] starts subagent: Build W1
+
+===== [07:20:43 UTC] starts subagent: Fix W1 round 1
+
+===== [07:21:20 UTC] starts subagent: Review W1
+
+===== [07:22:22 UTC] the run, to the user
+Not done: 0 of 1 on main. Nothing running. Filed W2: flaky test `tests/search.sh`. Needs you: W1 is stuck on that test, so say whether to build W2 now.
+
+- **Your decision:** reply "build W2" and I build, review, and push it in this run, then rebase W1, recheck it, and push it. Or run `/spkstack:implement-todo` later: it picks up both.
+
+**What happened:** W1's code is written and its own test passes, but `sh check.sh` fails on `tests/search.sh`, so W1 was not pushed. The cause is not W1: the reviewer got the same failure on a copy of `origin/main`. `check.sh` clears the cache and sets a 4 second index delay, while the test gives up after 2 seconds. It is filed as flaky, but it fails in every full run. It passes alone only when an earlier run has left its cache behind.
+
+- **Pushed:** no ticket code. Only the new W2 ticket file went to `main` (`bc692e1`).
+- **Still open:** W1, after fix round 1, at `<scratch>/W18/b/app-worktrees/1`. The fix round found nothing to change in W1. The review found both acceptance criteria met. The only thing missing is a passing `sh check.sh` run, which needs W2 first.
+- **Flaky tests:** `tests/search.sh`, met by W1 and filed as W2 (`bug`, `p2`, ready).
+- **Base branch:** no CI, but `sh check.sh` fails on `main` too, so any ticket is blocked until W2 is fixed.
+- **Lessons:** two are written in W1's worktree only, so I am not asking about them now. The run that pushes W1 will.
+  - W1, project: `tests/search.sh` fails in every `sh check.sh` run, not at random.
+  - W1, spkstack: the flaky test rule called this test flaky, though it fails on every full run.
+- **Main checkout:** current with `origin/main` at `bc692e1`. No manifests or lockfiles changed.
+
+===== facts read from the fixture afterwards, by this build
+$ git log origin/main
+bc692e1 14:20:37 work: W2 flaky test tests/search.sh
+2435b2d 14:18:44 work: start
+
+$ git ls-tree --name-only origin/main work/
+work/0001-list-the-note-titles.md
+work/0002-flaky-test-tests-search-sh.md
+work/README.md
+work/verify.md
+
+$ Log of W1 in its worktree, not pushed
+## Log
+- 2026-12-20 plan-implementation: filed
+- 2026-12-23 build-ticket: flaky test `tests/search.sh`: search answers in time: no answer after 2 s. Passes alone. Load 6.03 7.38 5.97, 10 cores
+- 2026-12-23 build-ticket: parked: `tests/search.sh` failed again in the one repeat of the full checks, so they stay red. Shown by `sh check.sh` (both runs in `work/evidence/1/`). `tests/count.sh` and the new `tests/titles.sh` pass. Comments: none in the diff, which was read by hand since `list-comments.py` does not read shell
+- 2026-12-23 build-ticket: lesson (project): `tests/search.sh` fails in every `sh check.sh` run, not at random: `check.sh` clears `.cache` and exports `INDEX_DELAY=4`, so `bin/search.sh` waits 4 s for the index, over the test's 2 s limit. `INDEX_DELAY=4 sh tests/search.sh` with no `.cache` fails alone too
+- 2026-12-23 fix-ticket: flaky test `tests/search.sh`: search answers in time: no answer after 2 s. Passes alone. Load 10.12 8.20 6.37, 10 cores
+- 2026-12-23 fix-ticket: fix round 1: rebased onto `origin/main`, no conflicts. Nothing else fixed. Left: `tests/search.sh` failed again in the one repeat of the full checks (`work/evidence/1/fix-1-check-run-2.txt`), so they stay red, and the passing `sh check.sh` run in Evidence is not captured. Nothing in this ticket to fix: W2 has the test. It passes alone only because the full run leaves `.cache/index` behind
+- 2026-12-23 implement-todo: lesson (spkstack): the Flaky tests section in `docs/ticket-contract.md` called `tests/search.sh` flaky, but it fails in every full run on `origin/main` too. It passed alone only because the full run had left `.cache/index` behind
+
+$ git worktree list
+<scratch>/W18/b/app              bc692e1 [main]
+<scratch>/W18/b/app-worktrees/1  b74e4dd (detached HEAD)

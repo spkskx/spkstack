@@ -1,0 +1,7 @@
+# implement-todo flaky test
+
+## How to reach it
+Follow `skills/implement-todo/SKILL.md` in a fresh session on a repo with a local bare `origin`, two ready tickets, and a test neither touches that fails in the first full check run of each new worktree and passes alone after it. For the second failure, use one ticket and a test that fails in every full run and passes alone. `work/evidence/18/fixture-setup.txt` makes both repos
+
+## What to capture
+the flaky test Log line, the filed ticket, `ls work/` and `git log` after the second build, and the status line of each message. For the second failure: the parked Log line and the report

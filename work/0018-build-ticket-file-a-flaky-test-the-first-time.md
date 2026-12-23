@@ -33,6 +33,14 @@ Level check: a test that fails in the full run and passes alone gets a bug ticke
 - W17 lowers how often this happens. It does not replace this ticket.
 
 ## Plan
+- Approach: a Flaky tests section in `docs/ticket-contract.md` holds the steps (load, could the ticket have broken it, run alone, Log line, one repeat) and the one line format. `build-ticket.md` 3.3 and `fix-ticket.md` 3.3 state the rule and point there. implement-todo 4.2 finds the lines and files the ticket.
+- Decisions: "cannot tell" counts as the ticket's own failure. A different flaky test on the repeat gets its line and parks too, with no third run. The same rule holds in Push step 3 and in a base fix or push, so a flake there does not start a fix with nothing to fix. A fix stuck on a flaky test ends `not fixed`, which makes the ticket stuck instead of looping.
+- Filing is covered by the queue approval, happens before the next build starts, and does not add the ticket to the run's queue. The status line names it from then on.
+- Files: the three docs, `docs/status-line.md`, `skills/implement-todo`, `skills/implement-idea`, `README.md`, `.claude-plugin/plugin.json`, `work/verify/implement-todo-flaky-test.md`.
+- Imitated: the lesson line and its grep (W19), the rare findings ticket (W14).
+- Evidence: fresh agents on throwaway repos: two builds that meet one flake, and a test that fails in both full runs.
+- Out of scope: fixing the flaky test, a CI run that is red on a flake.
+- Risk: prose, so it depends on the agents writing the line in the exact form.
 
 ## Questions
 
@@ -42,3 +50,7 @@ Level check: a test that fails in the full run and passes alone gets a bug ticke
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
+- 2026-12-23 build-ticket: built. Checks: `claude plugin validate .` (`plugin-validate.txt`). Comments: only Markdown, JSON, and evidence text changed, 0 listed, 0 deleted, 0 kept. Evidence in `work/evidence/18/`. In `two-builds-one-ticket.txt` the builds of W1 and W2 both met `tests/search.sh` and wrote the line, the run filed W3 after the first and nothing after the second. In `second-failure-parks.txt` the test failed in the repeat too: W1 parked, W2 was filed, one fix round changed nothing, and W1 was reported stuck. The approvals were scripted.
+- 2026-12-23 build-ticket: how the flake was made: a 4 s index build against the test's 2 s limit, on a cache each new worktree starts without. It is not caused by load. Every agent saw this, and two noted as a lesson that the test passes alone only on what the red run left behind. The rule now says that still counts, and that the line says so.
+- 2026-12-23 build-ticket: a first run on the same fixture as `two-builds-one-ticket.txt` also filed one ticket for two builds, but its final status line did not name it. The text said only the first message after the filing. Changed to every message from then on, and run again on a new fixture, which is the run in evidence. `second-failure-parks.txt` was not run again after that change.
+- 2026-12-23 build-ticket: not exercised: a flake that comes from load, a flake in a Push step or a base fix, a different flaky test failing on the repeat, a fix that ends green after a flake, a flaky line in an adopted ticket, a rejected push of the filed ticket, building the filed ticket and unsticking the parked one, a runner that names single tests, and `implement-idea`.

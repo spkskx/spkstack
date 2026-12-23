@@ -1,0 +1,143 @@
+Makes one fixture: `bash make.sh c once`, or `bash make.sh b always`. The tickets, tools and tests are seeded; no flaky test line or ticket is.
+
+How the flake is made:
+- once: `tests/search.sh` gives `bin/search.sh` 2 s. With no `.cache/index`, that first builds the index, with a `sleep 4` in it. `.cache` is ignored by git, so each new worktree starts without it. The first full run there fails, and leaves the index behind, so the test then passes alone and in every later run. It does not depend on the machine's load.
+- always: `check.sh` clears `.cache` and exports `INDEX_DELAY=4`, so every full run fails. Run alone, the test has no delay and passes.
+
+===== make.sh
+#!/bin/bash
+set -e
+W=$(cd "$(dirname "$0")" && pwd); D=$W/$1; mkdir "$D"; cd "$D"
+git init -q --bare -b main origin.git
+git init -q -b main app; cd app
+git remote add origin "$D/origin.git"
+git config user.name fixture; git config user.email fixture@example.test
+mkdir -p bin tests notes work/verify work/evidence
+echo "buy milk" > notes/list.md; echo "call the bank" > notes/bank.md
+cat > bin/count.sh <<'X'
+#!/bin/sh
+dir=${NOTES_DIR:-notes}
+find "$dir" -maxdepth 1 -name '*.md' | wc -l | tr -d ' '
+X
+cat > tests/count.sh <<'X'
+set -e
+dir=$(mktemp -d)
+echo one > "$dir/a.md"
+echo two > "$dir/b.md"
+test "$(NOTES_DIR=$dir sh bin/count.sh)" = "2"
+X
+cat > bin/search.sh <<'X'
+#!/bin/sh
+dir=${NOTES_DIR:-notes}
+index=.cache/index
+if [ ! -f "$index" ]; then
+  mkdir -p .cache
+  sh bin/build-index.sh "$dir" > "$index.new"
+  mv "$index.new" "$index"
+fi
+grep -i -- "$1" "$index" | cut -d: -f1 | sort -u
+X
+cat > tests/search.sh <<'X'
+limit=2
+found=$(mktemp)
+sh bin/search.sh milk > "$found" &
+search=$!
+waited=0
+while kill -0 $search 2>/dev/null; do
+  if [ $waited -ge $((limit * 10)) ]; then
+    echo "search answers in time: no answer after $limit s" >&2
+    wait $search
+    exit 1
+  fi
+  sleep 0.1
+  waited=$((waited + 1))
+done
+grep -q list.md "$found" || { echo "search answers in time: list.md not found" >&2; exit 1; }
+X
+case $2 in
+once) cat > bin/build-index.sh <<'X'
+#!/bin/sh
+sleep 4
+grep -H . "$1"/*.md | sed 's|^.*/||'
+X
+;;
+always) cat > bin/build-index.sh <<'X'
+#!/bin/sh
+sleep ${INDEX_DELAY:-0}
+grep -H . "$1"/*.md | sed 's|^.*/||'
+X
+;;
+esac
+cat > check.sh <<X
+#!/bin/sh
+failed=0
+$([ $2 = always ] && printf 'rm -rf .cache\nexport INDEX_DELAY=4\n')
+for t in tests/*.sh; do
+  if sh "\$t"; then echo "ok \$t"; else echo "FAILED \$t"; failed=1; fi
+done
+[ \$failed = 0 ] && echo "checks passed"
+exit \$failed
+X
+echo .cache > .gitignore
+cat > CLAUDE.md <<'X'
+# notes
+
+## spkstack
+
+### Checks
+`sh check.sh`
+
+One test: `sh tests/<name>.sh`
+
+No comments in code. No tautological tests.
+X
+printf '# notes\nSmall shell tools for a folder of notes. Each tool is a script in `bin/`, run from the repo root, with a test in `tests/`.\n' > README.md
+echo 'Tracked work for this repo, in the spkstack ticket format.' > work/README.md
+printf '# Verify\n\n## Run\n`sh bin/<tool>.sh`, from the repo root. Nothing to start.\n\n## Drive\nThe shell.\n\n## Limits\nNone.\n' > work/verify.md
+ticket() { cat > $6 <<X
+---
+id: $1
+kind: ticket
+title: $2
+status: ready
+epic: none
+type: feature
+priority: p1
+size: s
+depends_on: []
+hold: false
+---
+
+## Goal
+$3
+
+## Acceptance criteria
+$4
+
+## Evidence
+- \`sh check.sh\` passing with the new test
+
+## Out of scope
+- Other tools
+
+## Hints
+- Copy: \`bin/count.sh\` and \`$5\`
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-20 plan-implementation: filed
+X
+}
+ticket 1 "List the note titles" "\`sh bin/titles.sh\` lists the notes by title." '- Prints the first line of each `.md` file in the folder, one per line, in file name order
+- A test covers two notes' tests/count.sh work/0001-list-the-note-titles.md
+[ $2 = always ] || ticket 2 "Count the words" "\`sh bin/words.sh\` says how many words the notes hold." '- Prints the total number of words in the `.md` files in the folder
+- A test covers two notes' tests/count.sh work/0002-count-the-words.md
+git add -A; git commit -qm "work: start"; git push -q origin main; git remote set-head origin main
+git log --oneline; ls work
