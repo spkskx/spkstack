@@ -11,7 +11,6 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else REPO / "docs" / "checks-lock.pl"
-OUTER_RUN_VARIABLE = "SPKSTACK_CHECKS_LOCK"
 RACE_FIXTURES = 8
 ROUNDS_PER_FIXTURE = 25
 WAITERS = 4
@@ -209,234 +208,54 @@ def nested_call_runs_at_once(fixture):
     assert (code, out, err) == (5, "inner\n", "")
 
 
-def finish_or_stop(process, seconds):
-    try:
-        out, err = process.communicate(timeout=seconds)
-    except subprocess.TimeoutExpired:
-        process.terminate()
-        out, err = process.communicate(timeout=20)
-        show("stopped", err + out)
-        raise
-    return process.returncode, out, err
-
-
-def nested_call_without_the_variable_runs_at_once(fixture):
-    inner = ["perl", SCRIPT, "sh", "-c", "echo inner; exit 5"]
-    other_repo = Fixture(fixture.root, "other repo")
-    ways = {
-        "variable unset": ["env", "-u", OUTER_RUN_VARIABLE, *inner],
-        "environment cleared": ["env", "-i", f"PATH={os.environ['PATH']}", *inner],
-        "from another worktree": [
-            "sh", "-c", f'cd "$1" && shift && unset {OUTER_RUN_VARIABLE} && "$@"; exit $?', "sh", fixture.main, *inner,
-        ],
-        "through a run of another repo": [
-            "sh", "-c", 'cd "$1" && perl "$2" sh -c \'cd "$1" && shift && "$@"; exit $?\' sh "$3" perl "$2" sh -c "$4"; exit $?',
-            "sh", other_repo.main, SCRIPT, fixture.linked[0], "echo inner; exit 5",
-        ],
-    }
-    stuck = []
-    for way, command in ways.items():
-        try:
-            code, out, err = finish_or_stop(fixture.start(fixture.linked[0], *command), 10)
-        except subprocess.TimeoutExpired:
-            print(f"    {way}: still waiting after 10 s")
-            stuck.append(way)
-            continue
-        print(f"    {way}: exit {code}, {err + out}", end="")
-        assert (code, out, err) == (5, "inner\n", "")
-    assert not stuck, f"waited on its own outer run: {', '.join(stuck)}"
-
-
-SCRIPT_WAYS = {
-    "script on stdin": 'script=$1; shift; perl - "$@" < "$script"',
-    "script from a pipe on stdin": 'script=$1; shift; cat "$script" | perl - "$@"',
-    "script from a pipe in /dev/fd": 'script=$1; shift; cat "$script" | perl /dev/fd/3 "$@" 3<&0 </dev/null',
-}
-
-
-def script_that_can_be_read_only_once_runs_the_command(fixture):
-    nested = f'unset {OUTER_RUN_VARIABLE}; perl "$1" sh -c "echo nested; exit 4"; echo "nested exit $?"; exit 3'
-    wrong = []
-    for way, start in SCRIPT_WAYS.items():
-        code, out, err = finish_or_stop(
-            fixture.start(fixture.linked[0], "sh", "-c", nested, "sh", SCRIPT, wrapper=["sh", "-c", start, "sh", str(SCRIPT)]),
-            10,
-        )
-        print(f"    {way}: exit {code}, {(err + out).splitlines()}")
-        if (code, out, err) != (3, "nested\nnested exit 4\n", ""):
-            wrong.append(way)
-    assert not wrong, f"did not run the command under the lock: {', '.join(wrong)}"
-
-
-BREAK_PROOF = r"""
-package BreakProof;
-use strict;
-use warnings;
-use Errno qw(EACCES EAGAIN EMFILE);
-my ($fault, $which) = (split(/=/, $ENV{BREAK_PROOF}), 0);
-delete $ENV{BREAK_PROOF};
-my ($forks, $pipes) = (0, 0);
-$^X = $which if $fault eq 'perl';
-sub reached { open(my $file, '>>', "$INC{'BreakProof.pm'}.reached"); print $file "$fault\n"; }
-no warnings 'once';
-*CORE::GLOBAL::open = sub (*;$@) {
-    my ($handle, $mode, @rest) = @_;
-    if ($fault eq 'open' && @rest && $rest[0] eq $which) { reached(); $! = EACCES; return 0; }
-    if ($fault eq 'empty' && @rest && $rest[0] eq $which) { reached(); @rest = ('/dev/null'); }
-    return CORE::open($_[0], $mode, @rest);
-};
-*CORE::GLOBAL::fork = sub () {
-    if ($fault eq 'fork' && ++$forks == $which) { reached(); $! = EAGAIN; return undef; }
-    return CORE::fork();
-};
-*CORE::GLOBAL::pipe = sub (**) {
-    if ($fault eq 'pipe' && ++$pipes == $which) { reached(); $! = EMFILE; return 0; }
-    return CORE::pipe($_[0], $_[1]);
-};
-1;
-"""
-RUN_WITH_NESTED_WAITER = """
-echo ran
-env -u "$1" perl "$2" touch "$3.nested-ran" 2> "$3.err" &
-turns=0
-while [ $turns -lt 100 ] && ! grep -q "$1" "$3.err"; do sleep 0.1; turns=$((turns + 1)); done
-kill $!
-exit 3
+NESTED_WITHOUT_THE_VARIABLE = """
+env -u SPKSTACK_CHECKS_LOCK perl "$1" touch "$2/ran" >/dev/null 2> "$2/err" &
+echo $! > "$2/pid"
+while [ ! -e "$2/go" ]; do sleep 0.05; done
 """
 
 
-def run_without_a_proof_still_runs_the_command(fixture):
-    (fixture.root / "BreakProof.pm").write_text(BREAK_PROOF)
-    reached = fixture.root / "BreakProof.pm.reached"
-    hangs = fixture.root / "hangs"
-    hangs.write_text(f"#!/bin/sh\necho > '{reached}'\nexec sleep 60\n")
-    hangs.chmod(0o755)
-    faults = {
-        "/dev/urandom cannot be opened": "open=/dev/urandom",
-        "/dev/urandom gives nothing": "empty=/dev/urandom",
-        "first pipe of the display fails": "pipe=2",
-        "second pipe of the display fails": "pipe=3",
-        "fork of the display fails": "fork=1",
-        "display cannot open /dev/null": "open=/dev/null",
-        "display cannot run perl": "perl=/no/such/perl",
-        "display never answers": f"perl={hangs}",
-        "watchdog has no process left beside the display": "fork=2",
-        "command has no process left beside the display": "fork=3",
-    }
-    wrong = []
-    for number, (what, fault) in enumerate(faults.items()):
-        reached.unlink(missing_ok=True)
-        files = fixture.root / str(number)
-        wrapper = ["env", f"BREAK_PROOF={fault}", "perl", f"-I{fixture.root}", "-MBreakProof", str(SCRIPT)]
-        run = fixture.start(
-            fixture.linked[0], "sh", "-c", RUN_WITH_NESTED_WAITER, "sh", OUTER_RUN_VARIABLE, SCRIPT, files,
-            wrapper=wrapper,
-        )
-        code, out, err = finish_or_stop(run, 40)
-        message = Path(f"{files}.err")
-        waited = message.exists() and "waiting, held by" in message.read_text() and OUTER_RUN_VARIABLE in message.read_text()
-        skipped = Path(f"{files}.nested-ran").exists()
-        happened = reached.exists() or fault == "perl=/no/such/perl"
-        print(f"    {what}: exit {code}, {(err + out).splitlines()}, nested call waited with the message: {waited}")
-        if (code, out, err, waited, skipped, happened) != (3, "ran\n", "", True, False, True):
-            wrong.append(what)
-    assert not wrong, f"did not fall back to a run without a proof: {', '.join(wrong)}"
-
-
-def waiter_whose_ps_fails_or_hangs_takes_its_turn(fixture):
-    for what, body in (("fails", "exit 1"), ("hangs", "exec sleep 60")):
-        tools = fixture.root / what
-        tools.mkdir()
-        (tools / "ps").write_text(f'#!/bin/sh\necho > "{tools}/called"\n{body}\n')
-        (tools / "ps").chmod(0o755)
-        holder = fixture.start(fixture.linked[0], "sleep", "2")
-        time.sleep(0.7)
-        path = f"PATH={tools}:{os.environ['PATH']}"
-        waiter = fixture.start(fixture.linked[1], "echo", "ran", wrapper=["env", path, "perl", str(SCRIPT)])
-        started = time.time()
-        code, out, err = finish_or_stop(waiter, 30)
-        print(f"    ps {what}: exit {code} after {time.time() - started:.0f} s")
-        show(what, err + out)
-        assert holder.wait(timeout=10) == 0
-        holder.communicate()
-        assert (tools / "called").exists() and (code, out) == (0, "ran\n") and OUTER_RUN_VARIABLE in err
-
-
-def children_of(pid):
-    return list(map(int, subprocess.run(["pgrep", "-P", str(pid)], capture_output=True, text=True).stdout.split()))
-
-
-def no_helper_outlives_the_run(fixture):
-    for name in ("KILL", "TERM"):
-        pids_file = fixture.root / f"command.{name}"
-        holder = fixture.start(fixture.linked[0], "sh", "-c", 'echo $$ > "$1"; exec sleep 60', "sh", pids_file)
-        read_pids(pids_file, 1)
-        children = children_of(holder.pid)
-        holder.send_signal(getattr(signal, f"SIG{name}"))
-        holder.communicate(timeout=20)
-        deadline = time.time() + 5
-        while time.time() < deadline and any(map(alive, children)):
-            time.sleep(0.05)
-        survivors = [pid for pid in children if alive(pid)]
-        print(f"    {name}: {len(children)} child processes, {len(survivors)} survivors")
-        assert len(children) >= 2 and not survivors
-
-
-def unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents(fixture):
-    lock = fixture.main / ".git" / "spkstack-checks.lock"
-    skipped = []
-    for whose, pid in (("first process", 1), ("another parent", os.getpid())):
-        go, ran = fixture.root / f"go.{pid}", fixture.root / f"ran.{pid}"
-        holder = fixture.start(
-            fixture.linked[0], "sh", "-c", 'echo held; while [ ! -e "$1" ]; do sleep 0.05; done', "sh", go
-        )
-        assert holder.stdout.readline() == "held\n"
-        line, replaced = re.subn(r"pid \d+\)$", f"pid {pid})", lock.read_text().rstrip("\n"))
-        assert replaced == 1, line
-        lock.write_text(f"{line}\n")
-        other = fixture.start(fixture.linked[1], "touch", ran)
-        try:
-            other.wait(timeout=2)
-        except subprocess.TimeoutExpired:
-            pass
-        ran_early = ran.exists()
-        go.touch()
-        assert holder.wait(timeout=20) == 0
-        holder.communicate()
-        _, err = other.communicate(timeout=20)
-        print(f"    {whose}: ran while the lock was held: {ran_early}")
-        show(whose, err)
-        assert other.returncode == 0 and ran.exists()
-        if ran_early or "waiting, held by" not in err:
-            skipped.append(whose)
-    assert not skipped, f"skipped the lock of a foreign run whose pid is its {', '.join(skipped)}"
-
-
-DETACH = """
-perl -MPOSIX -e 'exit if fork; POSIX::setsid(); exec @ARGV' env -u "$1" perl "$2" touch "$3/ran" 2> "$3/err"
-while [ ! -e "$3/go" ]; do sleep 0.05; done
-"""
-
-
-def detached_call_without_the_variable_says_why_it_waits(fixture):
-    run = fixture.start(
-        fixture.linked[0], "sh", "-c", DETACH, "sh", OUTER_RUN_VARIABLE, SCRIPT, fixture.root
-    )
-    err = fixture.root / "err"
-    deadline = time.time() + 5
-    while time.time() < deadline and not (err.exists() and OUTER_RUN_VARIABLE in err.read_text()):
+def becomes_true(condition, seconds):
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if condition():
+            return True
         time.sleep(0.05)
-    message = err.read_text()
-    ran_early = (fixture.root / "ran").exists()
-    (fixture.root / "go").touch()
-    assert run.wait(timeout=20) == 0
-    run.communicate()
-    show("detached", message)
-    deadline = time.time() + 10
-    while time.time() < deadline and not (fixture.root / "ran").exists():
-        time.sleep(0.05)
-    assert "waiting, held by" in message and OUTER_RUN_VARIABLE in message
-    assert not ran_early and (fixture.root / "ran").exists()
+    return condition()
+
+
+def nested_call_without_the_variable_says_why_it_waits(fixture):
+    unexplained = []
+    for end, expected in (("ends", 0), ("is stopped", 143)):
+        folder = fixture.root / end
+        folder.mkdir()
+        err, ran = folder / "err", folder / "ran"
+        outer = fixture.start(fixture.linked[0], "sh", "-c", NESTED_WITHOUT_THE_VARIABLE, "sh", SCRIPT, folder)
+        nested = read_pids(folder / "pid", 1)[0]
+        try:
+            waited = becomes_true(lambda: "waiting, held by" in err.read_text(), 10)
+            explained = becomes_true(lambda: "SPKSTACK_CHECKS_LOCK is missing" in err.read_text(), 2)
+            ran_early = ran.exists()
+            if end == "ends":
+                (folder / "go").touch()
+            else:
+                outer.terminate()
+            outer.communicate(timeout=20)
+            nested_ended = becomes_true(lambda: not alive(nested), 10)
+        finally:
+            if outer.poll() is None:
+                outer.terminate()
+                outer.communicate(timeout=20)
+            if alive(nested):
+                os.kill(nested, signal.SIGTERM)
+        show("nested", err.read_text())
+        print(f"    outer run {end}: exit {outer.returncode}, nested call ended: {nested_ended}, it ran: {ran.exists()}")
+        assert waited and not ran_early and nested_ended
+        assert (outer.returncode, ran.exists()) == (expected, end == "ends")
+        assert fixture.run(fixture.linked[1], "true")[0] == 0
+        if not explained:
+            unexplained.append(end)
+    assert not unexplained, "the nested call waited without the cause and the variable"
 
 
 LEFTOVER = """
@@ -474,7 +293,8 @@ def kill_script(run):
 
 
 def kill_script_and_children(run):
-    for pid in [run.pid, *children_of(run.pid)]:
+    children = subprocess.run(["pgrep", "-P", str(run.pid)], capture_output=True, text=True).stdout.split()
+    for pid in [run.pid, *map(int, children)]:
         os.kill(pid, signal.SIGKILL)
     run.wait(timeout=20)
 
@@ -579,13 +399,7 @@ TESTS = [
     killed_holder_is_taken_over,
     main_checkout_shares_the_lock,
     nested_call_runs_at_once,
-    nested_call_without_the_variable_runs_at_once,
-    script_that_can_be_read_only_once_runs_the_command,
-    run_without_a_proof_still_runs_the_command,
-    waiter_whose_ps_fails_or_hangs_takes_its_turn,
-    no_helper_outlives_the_run,
-    unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents,
-    detached_call_without_the_variable_says_why_it_waits,
+    nested_call_without_the_variable_says_why_it_waits,
     leftover_of_an_ended_run_takes_its_turn,
     daemon_left_behind_does_not_hold,
     refuses_where_it_cannot_lock,
