@@ -42,7 +42,7 @@ hold: false
 <one or two sentences: what is true when this is done>
 
 ## Acceptance criteria
-- [ ] <observable, testable statement>
+- <observable, testable statement>
 
 ## Evidence
 - <what will convince the user it works, decided before the build>
@@ -80,7 +80,7 @@ Frontmatter:
 
 Sections:
 
-- **Acceptance criteria**: things a reviewer can check without asking the author. "Works well" is not one.
+- **Acceptance criteria**: things a reviewer can check without asking the author. "Works well" is not one. Plain `- ` bullets, no checkboxes: the Review table is where each one is judged. Older tickets with `- [ ]` or `- [x]` criteria stay valid, ticked or not, and are not rewritten.
 - **Evidence**: decided before the build, so the agent knows what to capture. One line per item: a test name and the command that runs it, a command and its expected output, a screenshot of a named screen in a named state, a recording of a flow, a performance trace. Prefer the cheapest item that convinces. A `bug` ticket always has one item that shows the bug before the fix and the same item after. How to capture is in Evidence below.
 - **Hints**: a `Copy:` line names the existing code to imitate. Agents copy what they read, so point at a good example rather than describe one.
 - **Plan**: written by the build (`build-ticket.md`) before it changes code. Empty until then.
