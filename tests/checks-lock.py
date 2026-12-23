@@ -1,0 +1,310 @@
+import os
+import random
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+SCRIPT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else REPO / "docs" / "checks-lock.pl"
+RACE_FIXTURES = 8
+ROUNDS_PER_FIXTURE = 25
+WAITERS = 4
+
+STAMPED = 'echo "$1 start $(date +%T)"; sleep "$2"; echo "$1 end $(date +%T)"'
+SECTION = """
+echo $$ > "$1/inside.$$"
+for other in "$1"/inside.*; do
+  pid=${other##*.}
+  if [ "$pid" != $$ ] && kill -0 "$pid" 2>/dev/null; then echo "$$ overlaps $pid" >> "$1/overlaps"; fi
+done
+echo $$ >> "$1/entered"
+sleep "$2"
+rm "$1/inside.$$"
+"""
+
+
+def git(cwd, *args):
+    identity = ["-c", "user.name=fixture", "-c", "user.email=fixture@example.com"]
+    subprocess.run(["git", *identity, *args], cwd=cwd, check=True, capture_output=True)
+
+
+class Fixture:
+    def __init__(self, parent, name):
+        self.root = Path(parent, name)
+        self.main = self.root / "main checkout"
+        self.main.mkdir(parents=True)
+        git(self.main, "init", "-q")
+        git(self.main, "commit", "-q", "--allow-empty", "-m", "start")
+        self.linked = [self.root / "work trees" / str(number) for number in (1, 2)]
+        for path in self.linked:
+            git(self.main, "worktree", "add", "-q", "--detach", str(path))
+
+    def start(self, cwd, *command, wrapper=None):
+        wrapper = ["perl", str(SCRIPT)] if wrapper is None else wrapper
+        return subprocess.Popen(
+            [*wrapper, *map(str, command)],
+            cwd=cwd,
+            text=True,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
+        )
+
+    def run(self, cwd, *command):
+        process = self.start(cwd, *command)
+        out, err = process.communicate(timeout=60)
+        return process.returncode, out, err
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def read_pids(path, count):
+    deadline = time.time() + 10
+    while time.time() < deadline:
+        pids = [int(line) for line in path.read_text().split()] if path.exists() else []
+        if len(pids) == count:
+            return pids
+        time.sleep(0.02)
+    raise AssertionError(f"{path.name} never listed {count} processes")
+
+
+def wait_until_waiting(process):
+    line = process.stderr.readline()
+    assert "waiting" in line, line
+    return line
+
+
+def show(label, text):
+    for line in text.splitlines():
+        print(f"    {label} | {line}")
+
+
+def command_succeeds(fixture):
+    code, out, _ = fixture.run(fixture.linked[0], "printf", "[%s]", "two words", "$HOME")
+    show("out", out)
+    assert (code, out) == (0, "[two words][$HOME]")
+
+
+def exit_code_is_passed_through(fixture):
+    codes = {
+        "exit 7": fixture.run(fixture.linked[0], "sh", "-c", "exit 7")[0],
+        "killed by SIGSEGV": fixture.run(fixture.linked[0], "sh", "-c", "kill -SEGV $$")[0],
+        "no such command": fixture.run(fixture.linked[0], "no-such-command")[0],
+        "exit 0 afterwards": fixture.run(fixture.linked[1], "true")[0],
+    }
+    print("   ", codes)
+    assert list(codes.values()) == [7, 139, 127, 0]
+
+
+def signal_stops_the_command(fixture):
+    for name, expected in (("INT", 130), ("TERM", 143), ("HUP", 129)):
+        pids_file = fixture.root / f"pids.{name}"
+        script = 'sleep 60 & echo $$ > "$1.tmp"; echo $! >> "$1.tmp"; mv "$1.tmp" "$1"; wait'
+        holder = fixture.start(fixture.linked[0], "sh", "-c", script, "sh", pids_file)
+        pids = read_pids(pids_file, 2)
+        holder.send_signal(getattr(signal, f"SIG{name}"))
+        holder.communicate(timeout=20)
+        survivors = [pid for pid in pids if alive(pid)]
+        started = time.time()
+        next_code = fixture.run(fixture.linked[1], "true")[0]
+        waited = time.time() - started
+        print(f"    {name}: exit {holder.returncode}, survivors {survivors}, next run {next_code} in {waited:.1f} s")
+        assert (holder.returncode, survivors, next_code) == (expected, [], 0)
+        assert waited < 5
+
+
+def command_that_ignores_term_is_killed(fixture):
+    pids_file = fixture.root / "stubborn"
+    script = 'trap "" TERM; echo $$ > "$1"; while :; do sleep 1; done'
+    holder = fixture.start(fixture.linked[0], "sh", "-c", script, "sh", pids_file)
+    pid = read_pids(pids_file, 1)[0]
+    started = time.time()
+    holder.terminate()
+    holder.communicate(timeout=30)
+    print(f"    exit {holder.returncode} after {time.time() - started:.0f} s, command alive: {alive(pid)}")
+    assert holder.returncode == 143 and not alive(pid)
+
+
+def signal_stops_a_waiter(fixture):
+    holder = fixture.start(fixture.linked[0], "sleep", "3")
+    time.sleep(0.5)
+    for name in ("INT", "TERM"):
+        marker = fixture.root / "waiter-ran"
+        waiter = fixture.start(fixture.linked[1], "touch", marker)
+        wait_until_waiting(waiter)
+        waiter.send_signal(getattr(signal, f"SIG{name}"))
+        waiter.communicate(timeout=2)
+        print(f"    {name}: waiter ended with {waiter.returncode}, its command ran: {marker.exists()}")
+        assert waiter.returncode == -getattr(signal, f"SIG{name}") and not marker.exists()
+    assert holder.wait(timeout=10) == 0
+
+
+def killed_holder_is_taken_over(fixture):
+    pids_file = fixture.root / "holder-command"
+    script = 'echo "first start $(date +%T)"; echo $$ > "$1"; sleep 60; echo "first end"'
+    holder = fixture.start(fixture.linked[0], "sh", "-c", script, "sh", pids_file)
+    pid = read_pids(pids_file, 1)[0]
+    probe = 'kill -0 "$3" 2>/dev/null && echo "first command still alive"; ' + STAMPED
+    waiter = fixture.start(fixture.linked[1], "sh", "-c", probe, "sh", "second", "1", pid)
+    message = wait_until_waiting(waiter)
+    holder.kill()
+    show("first", holder.communicate(timeout=20)[0] + f"killed with -9 at {time.strftime('%T')}")
+    out, err = waiter.communicate(timeout=20)
+    show("second", message + err + out)
+    assert waiter.returncode == 0
+    assert re.fullmatch(r"second start \S+\nsecond end \S+\n", out)
+
+
+def two_worktrees_take_turns(fixture):
+    runs = [
+        fixture.start(path, "sh", "-c", STAMPED, "sh", f"worktree-{path.name}", "3") for path in fixture.linked
+    ]
+    results = [(path, *run.communicate(timeout=30)) for path, run in zip(fixture.linked, runs)]
+    for path, out, err in results:
+        show(f"worktree {path.name}", err + out)
+    waiting = [result for result in results if "waiting" in result[2]]
+    assert len(waiting) == 1
+    second = waiting[0]
+    first = next(result for result in results if result is not second)
+    assert second[2].count("waiting") == 1
+    since = re.search(r"held by (.+) since (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) ", second[2])
+    assert since and Path(since[1]) == first[0].resolve()
+    first_end = re.search(r"end (\S+)", first[1])[1]
+    second_start = re.search(r"start (\S+)", second[1])[1]
+    assert second_start >= first_end
+
+
+def main_checkout_shares_the_lock(fixture):
+    subfolder = fixture.main / "sub folder"
+    subfolder.mkdir()
+    for holder_path, waiter_path in ((subfolder, fixture.linked[0]), (fixture.linked[0], subfolder)):
+        holder = fixture.start(holder_path, "sleep", "2")
+        time.sleep(0.7)
+        waiter = fixture.start(waiter_path, "true")
+        message = wait_until_waiting(waiter)
+        show("waiter", message)
+        expected = fixture.main if holder_path == subfolder else holder_path
+        assert f"held by {expected.resolve()} since" in message
+        assert holder.wait(timeout=10) == 0
+        waiter.communicate(timeout=10)
+        assert waiter.returncode == 0
+
+
+def nested_call_runs_at_once(fixture):
+    code, out, err = fixture.run(fixture.linked[0], "perl", SCRIPT, "sh", "-c", "echo inner; exit 5")
+    show("nested", err + out)
+    assert (code, out, err) == (5, "inner\n", "")
+
+
+def daemon_left_behind_does_not_hold(fixture):
+    pids_file = fixture.root / "daemon"
+    script = 'sleep 30 >/dev/null 2>&1 & echo $! > "$1"'
+    assert fixture.run(fixture.linked[0], "sh", "-c", script, "sh", pids_file)[0] == 0
+    daemon = read_pids(pids_file, 1)[0]
+    daemon_alive = alive(daemon)
+    started = time.time()
+    code = fixture.run(fixture.linked[1], "true")[0]
+    waited = time.time() - started
+    if alive(daemon):
+        os.kill(daemon, signal.SIGKILL)
+    print(f"    daemon alive: {daemon_alive}, next run exit {code} in {waited:.1f} s")
+    assert daemon_alive and code == 0 and waited < 5
+
+
+def refuses_where_it_cannot_lock(fixture):
+    marker = fixture.root / "ran-without-lock"
+    outside = fixture.run(fixture.root, "touch", marker)
+    lock = fixture.main / ".git" / "spkstack-checks.lock"
+    lock.touch()
+    lock.chmod(0o400)
+    read_only = fixture.run(fixture.main, "touch", marker)
+    lock.chmod(0o600)
+    show("outside git", outside[2])
+    show("read-only", read_only[2])
+    assert (outside[0], read_only[0], marker.exists()) == (125, 125, False)
+
+
+def race(fixture, rounds, wrapper=None):
+    paths = [fixture.main, *fixture.linked]
+    section = fixture.root / "section"
+    section.mkdir()
+    for _ in range(rounds):
+        holder = fixture.start(paths[0], "sh", "-c", SECTION, "sh", section, "5", wrapper=wrapper)
+        waiters = [
+            fixture.start(random.choice(paths), "sh", "-c", SECTION, "sh", section, "0.02", wrapper=wrapper)
+            for _ in range(WAITERS)
+        ]
+        time.sleep(random.uniform(0, 0.3))
+        random.choice([os.kill, os.killpg])(holder.pid, signal.SIGKILL)
+        holder.communicate(timeout=60)
+        for waiter in waiters:
+            waiter.communicate(timeout=60)
+            assert waiter.returncode == 0
+    overlaps = section / "overlaps"
+    entered = len((section / "entered").read_text().split())
+    return entered, len(overlaps.read_text().splitlines()) if overlaps.exists() else 0
+
+
+def waiters_never_overlap(fixture):
+    fixtures = [Fixture(fixture.root, f"race {number}") for number in range(RACE_FIXTURES)]
+    with ThreadPoolExecutor(RACE_FIXTURES) as pool:
+        results = list(pool.map(lambda each: race(each, ROUNDS_PER_FIXTURE), fixtures))
+    entered = sum(result[0] for result in results)
+    overlaps = sum(result[1] for result in results)
+    rounds = RACE_FIXTURES * ROUNDS_PER_FIXTURE
+    print(f"    {rounds} rounds, holder or its process group killed with -9 at a random moment, {WAITERS} waiters each")
+    print(f"    {entered} critical sections entered, {overlaps} overlaps")
+    assert entered >= rounds * WAITERS and overlaps == 0
+
+
+def race_check_sees_overlaps_without_a_lock(fixture):
+    entered, overlaps = race(Fixture(fixture.root, "no lock"), 3, wrapper=["env"])
+    print(f"    same race without the script: {entered} entered, {overlaps} overlaps")
+    assert overlaps > 0
+
+
+TESTS = [
+    command_succeeds,
+    exit_code_is_passed_through,
+    signal_stops_the_command,
+    command_that_ignores_term_is_killed,
+    signal_stops_a_waiter,
+    two_worktrees_take_turns,
+    killed_holder_is_taken_over,
+    main_checkout_shares_the_lock,
+    nested_call_runs_at_once,
+    daemon_left_behind_does_not_hold,
+    refuses_where_it_cannot_lock,
+    waiters_never_overlap,
+    race_check_sees_overlaps_without_a_lock,
+]
+
+
+def main():
+    failed = 0
+    with tempfile.TemporaryDirectory(prefix="checks lock ") as folder:
+        for test in TESTS:
+            print(test.__name__)
+            try:
+                test(Fixture(folder, test.__name__))
+                print("  ok")
+            except (AssertionError, subprocess.TimeoutExpired) as problem:
+                failed += 1
+                print(f"  FAILED {type(problem).__name__} {problem}")
+    print(f"{len(TESTS) - failed} passed, {failed} failed, on {os.uname().sysname} {os.uname().release}")
+    sys.exit(1 if failed else 0)
+
+
+main()
