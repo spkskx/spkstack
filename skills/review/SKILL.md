@@ -20,7 +20,7 @@ This is a ticket review, not a code review. For bugs and security, suggest `/cod
 ## Hard limits
 
 - Read-only. The one exception: in an attended run, after the user says yes, write the table into the ticket's Review section (step 5).
-- Do not change code, rebase, or check anything out. Commit and push only as step 5 allows.
+- Do not change code. Commit, rebase, and push only as step 5 allows, and check nothing out otherwise.
 - Do not hunt for bugs or style issues. Judge the criteria, the evidence, the scope, and whether the tests can fail.
 - Do not rewrite or suggest replacement tests. Name the problem; fixing it is the builder's job.
 - Every verdict cites evidence: a file and line, a test, a file under `work/evidence/<id>/`, or a command and its output. No evidence means `unclear`, not `met`.
@@ -112,6 +112,6 @@ Result: <all met | N not met | N unclear> (<b> blocking, <r> rare), <N tautologi
 
 ## 5. Report
 
-Attended: show the table, then ask whether to write it into the ticket's Review section. On yes: in the ticket's worktree, replace the section and commit it there as `work: W<id> review` (not pushed). For a `done` ticket (no worktree), write it in the main checkout only if it is clean and on the base branch, commit `work: W<id> review`, and push it (no gate: it touches only `work/`). With `not met` rows on a `done` ticket, suggest a new ticket for the gap. With `not met` rows on a parked ticket, suggest `/spkstack:implement-todo W<id>`, which fixes it.
+Attended: show the table, then ask whether to write it into the ticket's Review section. On yes: in the ticket's worktree, replace the section and commit it there as `work: W<id> review` (not pushed). For a `done` ticket (no worktree), write it in the main checkout only if it is clean and on the base branch, commit `work: W<id> review`, and push it (no gate: it touches only `work/`). If `origin/<base>` moved, rebase as the contract's "Moving a main checkout" says. With `not met` rows on a `done` ticket, suggest a new ticket for the gap. With `not met` rows on a parked ticket, suggest `/spkstack:implement-todo W<id>`, which fixes it.
 
 Unattended: print the table, then make the very last line of output `review: pass` (every row `met`) or `review: fail <n> not met (<b> blocking, <r> rare)` (where `<n>` counts the `not met` and `unclear` rows, the Evidence, Comments, and Adjustments rows included, and `<b>` plus `<r>` is `<n>`).

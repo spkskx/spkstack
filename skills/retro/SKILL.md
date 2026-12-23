@@ -58,14 +58,14 @@ Under the table, list the lesson lines that got no row and what happens to each:
 
 ## 4. File
 
-1. Use the spkstack main checkout when it is clean, on the base branch, and not behind `origin/<base>` (`git pull --ff-only` when only behind). Otherwise stop and say why. With no local clone, `git clone <repository URL> "$(mktemp -d)/spkstack"` after the user says yes.
+1. Use the spkstack main checkout when it is clean, on the base branch, and not behind `origin/<base>`. When only behind: `git fetch origin`, then `git merge --ff-only --no-overwrite-ignore origin/<base>`; if git refuses, stop and name the file in the way, and never move or delete it. Otherwise stop and say why. With no local clone, `git clone <repository URL> "$(mktemp -d)/spkstack"` after the user says yes.
 2. Assign ids after the highest in its `work/` on `origin/<base>`. Write each ticket in the contract's ticket format, `status: ready`, `epic: none` unless an open epic there clearly covers it:
    - Goal: what is true when done, naming the level.
    - Acceptance criteria: checkable statements, naming the file and step to change. A skill change includes a fresh run of the installed skill on a named target.
    - Evidence: that fresh run's output.
    - Hints: the evidence from this session, quoted briefly.
    - Log: `- <date> retro: filed from <project repo> W<epic>` (or the session).
-3. Commit `work: retro lessons from <project>`, `git fetch origin`, rebase if it moved, and `git push origin <base>`. If the push is rejected twice, stop and report the local commit.
+3. Commit `work: retro lessons from <project>`, `git fetch origin`; if `origin/<base>` moved, rebase as the contract's "Moving a main checkout" says, never in the checkout itself. Then `git push origin <base>`. If the push is rejected twice, stop and report the local commit.
 4. Mark every `spkstack` lesson line from step 2 in the project repo, once the tickets are pushed and their ids are final: `used: spkstack W<id>` for a filed row, `dropped: <why>` for the rest. Do it from a fresh worktree of the project, as the contract's Lessons section says: the state of the project's own checkout does not matter, and it is not touched. When the project is the spkstack repo itself, this is a second commit to the same base branch, made the same way, with `used: W<id>`.
 
 ## 5. Report

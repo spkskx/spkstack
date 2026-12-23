@@ -26,7 +26,7 @@ If no idea was given, ask for it in one line and wait.
 ## 1. Preflight
 
 1. Find the target repo: the current directory (`git rev-parse --show-toplevel`). If it is not a git checkout, ask. If the user wants a new repo, create it only on a yes (`gh repo create <name> --private --clone`; ask for name and visibility, private is the default).
-2. `git status` is clean, and the current branch is the base branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`). `git fetch origin`. If the local base branch is behind `origin/<base>`, `git pull --ff-only`. If it is ahead or has diverged, stop and say so. In an empty repo (no commits), the base branch is `main` unless the user says otherwise, and step 6's push makes the first commit: say so when asking for approval in step 5.
+2. `git status` is clean, and the current branch is the base branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`). `git fetch origin`. If the local base branch is only behind `origin/<base>`, `git merge --ff-only --no-overwrite-ignore origin/<base>`. If git refuses, stop and name the file in the way: never move or delete it (the contract's "Moving a main checkout"). If it is ahead or has diverged, stop and say so. In an empty repo (no commits), the base branch is `main` unless the user says otherwise, and step 6's push makes the first commit: say so when asking for approval in step 5.
 3. Classify the repo:
    - **Greenfield**: as defined in the contract's Sizing rule.
    - **Existing**: has code. Read `README.md`, `CLAUDE.md`, `AGENTS.md`, `docs/`, manifests and lockfiles, and skim the top-level layout. Tickets must fit the real stack and name real files.
@@ -109,7 +109,7 @@ After the approval and before writing any file, check the plan against work push
 2. Write the epic file `work/<id>-<slug>.md`: the approved spec, `status: open`, the Tickets list in landing order, and a Log line `- <date> plan-implementation: filed`.
 3. Write each ticket file in the contract's Ticket file format: `status: ready` (or `needs-info` when a fact is still `TODO`, with the question in Questions), its `epic`, and a Log line `- <date> plan-implementation: filed`.
 4. Re-read every file and confirm the frontmatter parses, every `W<id>` reference points at a file that exists, and no plan position or placeholder name is left.
-5. Commit everything as `work: W<epic> <title> and its tickets`. `git fetch origin`; if `origin/<base>` moved, `git pull --rebase` (an id collision with work pushed meanwhile means renumbering: stop and say so). Then `git push origin <base>`.
+5. Commit everything as `work: W<epic> <title> and its tickets`. `git fetch origin`; if `origin/<base>` moved, rebase as the contract's "Moving a main checkout" says, never in the checkout itself (an id collision with work pushed meanwhile means renumbering: stop and say so). Then `git push origin <base>`.
 
 If the push is rejected twice, stop and report the local commit and the error. Do not force-push.
 

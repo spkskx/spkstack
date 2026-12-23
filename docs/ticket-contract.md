@@ -163,7 +163,7 @@ A ticket can be built unless any of these is true:
 - Builds and fixes commit in a linked worktree detached at `origin/<base>` (see Worktrees), and push with `git push origin HEAD:<base>`. Never force-push.
 - Attended planning skills (`plan-implementation`, `develop-skill`, `retro`, `setup`) commit in the main checkout on the base branch, only when it is clean and not behind `origin/<base>`, and push with `git push origin <base>`. `retro` marks lessons from a worktree instead (see Lessons).
 - Commit messages: `W12: <what changed>` for a ticket's code, `work: <what changed>` for a commit that touches only `work/`.
-- Before every push: `git fetch origin`, then rebase onto `origin/<base>`. If the rebase conflicts outside `work/` and the conflict cannot be resolved with confidence, `git rebase --abort` and park the ticket. If the rebase brought in new commits, run the repo's checks again before pushing code.
+- Before every push: `git fetch origin`, then rebase onto `origin/<base>`. In a main checkout, only the way "Moving a main checkout" says (under Worktrees). If the rebase conflicts outside `work/` and the conflict cannot be resolved with confidence, `git rebase --abort` and park the ticket. If the rebase brought in new commits, run the repo's checks again before pushing code.
 - A rejected push (something else was pushed first): fetch, rebase, check, and push again, up to 3 times. Then park.
 - A commit that touches only `work/` (a new ticket, answered questions, a run report) skips the push gate. A commit that touches anything else needs it.
 - Two attended skills change files outside `work/` after the user approved the exact change in chat: `setup` (`setup:` commits) and `develop-skill` (`skill:` commits). They run the repo's checks before pushing and skip the rest of the gate: there is no ticket to review.
@@ -352,8 +352,24 @@ Builds and fixes run in a linked git worktree, so the main checkout is not touch
 - A skill knows it is in a linked worktree when `git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`. Inside one it never checks out a branch.
 - The worktree is removed after its push (Push steps 8), or when the run made no commits worth keeping. A parked worktree is kept until `implement-todo` pushes it or the user drops the ticket.
 - A dropped ticket's worktree is removed, its unpushed commits with it, when `git status --porcelain` prints nothing there and the user was told about those commits. With uncommitted changes it is kept and named in the report. No later run adopts it.
-- **The one exception**: with the user's yes at the queue approval, the main session of `/spkstack:implement-todo` fast-forwards the main checkout to `origin/<base>` after its pushes (its step 4.5). Only when, checked right before each update, that checkout is on the base branch, clean, and only behind `origin/<base>`. Only with `git fetch origin` and `git merge --ff-only --no-overwrite-ignore origin/<base>`: without the last flag git silently replaces a git-ignored file, such as a `.env`, that the pushed work also adds. Anything else leaves it as it is, and the user is told why. Never a stash, reset, branch switch, or any other merge, and never by a subagent.
+- **The one exception**: with the user's yes at the queue approval, the main session of `/spkstack:implement-todo` brings the main checkout up to date after its pushes (its step 4.5), as "Moving a main checkout" below says for one that is only behind. The state is checked right before each update. Anything else leaves it as it is, and the user is told why. Never by a subagent.
 - Without that yes, or when an update was not possible, the main checkout falls behind `origin/<base>` as work is pushed. Skills say so in their report, with how to bring it up to date.
+
+### Moving a main checkout
+
+A main checkout holds git-ignored files that exist nowhere else, such as a local `.env`. A pull, a plain fast-forward, a rebase, and a reset all replace or delete one without a word when the new commits have something at its path, and `git status` does not show it. So every skill moves a main checkout to new commits in one of these two ways only, and only while it is on the base branch, clean, and with no merge or rebase in progress.
+
+**Only behind**: `git fetch origin`, then `git merge --ff-only --no-overwrite-ignore origin/<base>`. In a checkout with no commits yet, that flag does nothing: use `git checkout --no-overwrite-ignore -B <base> origin/<base>`.
+
+**With a commit of its own**, when `origin/<base>` moved before an attended skill's push:
+
+1. `git fetch origin`, and note `git rev-parse HEAD` as `<old>`. `git worktree add --detach ../<repo>-worktrees/rebase <old>`.
+2. In that worktree: `git rebase origin/<base>`, and note its `git rev-parse HEAD` as `<new>`. On a conflict that cannot be resolved with confidence: `git rebase --abort`, remove the worktree, stop, and report the local commit.
+3. In the main checkout, still clean, on `<base>`, and at `<old>`: `git checkout --no-overwrite-ignore -B <base> <new>`. It moves the branch to the rebased commits, or changes nothing.
+4. Remove the worktree, whether step 3 worked or not.
+5. It moved: run the checks if a commit touches anything outside `work/`, then `git push origin <base>`. Rejected: from 1 again, as often as the skill says.
+
+**Git refuses**, in either way, when an ignored or untracked file is in the way. Nothing changed. Stop, push nothing, and tell the user which file git named, that it is as it was, and, when there is one, that `<old>` is a local commit not pushed yet. Never move, delete, or copy over that file, drop the flag, or push from the worktree instead. Once the user says it is out of the way, do the same again from `git fetch origin`.
 
 ## Unattended runs
 

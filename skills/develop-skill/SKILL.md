@@ -25,7 +25,7 @@ Epic argument (may be empty): $ARGUMENTS
 
 ## 1. Find the tools and skills
 
-1. The repo: `git rev-parse --show-toplevel`, clean, on the base branch, not ahead of `origin/<base>` (`git pull --ff-only` when only behind). Otherwise stop and say so.
+1. The repo: `git rev-parse --show-toplevel`, clean, on the base branch, not ahead of `origin/<base>`. When only behind: `git fetch origin`, then `git merge --ff-only --no-overwrite-ignore origin/<base>`; if git refuses, stop and name the file in the way, and never move or delete it. Otherwise stop and say so.
 2. Which agent tools the project uses, from what is in the repo:
    - Claude Code: `CLAUDE.md` or `.claude/`. Project skills go in `.claude/skills/<name>/SKILL.md`.
    - Another tool with its own instructions file or skills folder (`AGENTS.md`, `.agents/`, `.codex/`, `.cursor/`, `.github/copilot-instructions.md`, and similar): look up that tool's current docs for where project skills or instructions go, and use that folder. If it takes the same `SKILL.md` format, write the same file there. If it only reads an instructions file, add a short pointer to the skill file in the repo instead of copying it.
@@ -64,7 +64,7 @@ For a new skill, show its name, one-line description, and the steps in outline. 
 4. **Workflow**: add or edit lines under `### Workflow` in the `## spkstack` section, creating the subsection if missing. One line per rule, in the user's words.
 5. **Lessons**: mark every `project` line from step 2, as the contract's Lessons section says: `used: skill <name>`, `used: W<id>`, or `used: workflow` for an approved row, `dropped: <why>` for the rest. No line that was looked at stays open, except one swapped to `spkstack`.
 6. Check each new skill loads: its frontmatter parses, and in Claude Code it shows in the skill list after a restart. Say so if you cannot check it here.
-7. Commit the repo changes: `skill: <names>` for skills and `### Workflow`, `work: develop-skill tickets` for tickets and marks (`work: mark lessons` when there are only marks). `git fetch origin`, rebase if it moved, run the repo's checks if anything outside `work/` changed, and `git push origin <base>`. If the push is rejected twice, stop and report the local commits.
+7. Commit the repo changes: `skill: <names>` for skills and `### Workflow`, `work: develop-skill tickets` for tickets and marks (`work: mark lessons` when there are only marks). `git fetch origin`; if `origin/<base>` moved, rebase as the contract's "Moving a main checkout" says, never in the checkout itself. Then run the repo's checks if anything outside `work/` changed, and `git push origin <base>`. If the push is rejected twice, stop and report the local commits.
 
 ## 5. Report
 

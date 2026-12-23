@@ -36,6 +36,13 @@ Level codebase: no spkstack skill can replace a git-ignored file, such as a loca
 - Copy: `skills/implement-todo/SKILL.md` step 4.5, "Update the main checkout".
 
 ## Plan
+- Bug first: eight file cases on throwaway repos with `git pull --ff-only` and `git pull --rebase`, then the same cases with the candidates.
+- Approach: the contract's Worktrees gets a "Moving a main checkout" section with the only two ways. Only behind: the guarded merge. With an own commit when the base moved: rebase in a detached worktree, then `git checkout --no-overwrite-ignore -B <base> <new>` in the main checkout, then push from there. `git checkout` takes the flag that `git rebase` and `git reset --keep` lack, so the checkout catches up before the push and never holds an old copy of a pushed commit.
+- When git refuses: nothing is pushed, the user is told the file, and the local commit waits.
+- Files: `docs/ticket-contract.md`, the four skills at the steps the criteria name, `skills/review/SKILL.md` step 5 (it also commits and pushes from the main checkout, so the Goal covers it), and a verify file. Copied: `implement-todo` step 4.5.
+- Out of scope: `implement-todo` step 4.5, rebases in worktrees that builds use, the version bump (the caller does it at the push).
+- Evidence: command output for the cases, the grep, and fresh agents on `plan-implementation` in two fixtures: `.env` pushed before the start, and pushed after the approval.
+- Risk: a hook that runs on checkout runs in the main checkout. An agent rebases there out of habit: the skills say not to.
 
 ## Questions
 
