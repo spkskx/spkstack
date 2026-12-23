@@ -54,21 +54,21 @@ Level codebase: full check runs in one repo take turns across worktrees and sess
 
 ## Review
 
-Ticket: W17 ticket-contract: one full check run at a time. Reviewed: 4f6702f (3 commits)
+Ticket: W17 ticket-contract: one full check run at a time. Reviewed: b66b83c (5 commits)
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
-| Script locks in the common git dir, runs the command, releases on end, failure, or interrupt; a dead holder's lock is taken over | not met (rare) | A process the checks leave behind calls the script after its run ended: it still has `SPKSTACK_CHECKS_LOCK`, so `docs/checks-lock.pl:93` runs its command with no lock while another worktree holds it. The contract allows this only for a call inside a run (could be a check) |
-| While waiting, prints which worktree holds the lock and since when | met | `docs/checks-lock.pl:49-65`; test `two_worktrees_take_turns` |
+| Script locks in the common git dir, runs the command, releases on end, failure, or interrupt; a dead holder's lock is taken over | met | `docs/checks-lock.pl:52` skips the lock only while the file shows the outer run's line. Test `leftover_of_an_ended_run_takes_its_turn`. 14 passed; independent probes agree |
+| While waiting, prints which worktree holds the lock and since when | met | `docs/checks-lock.pl:45-61`; test `two_worktrees_take_turns` |
 | Contract says every full `### Checks` run goes through it; a single test file or lint of changed files does not | met | `docs/ticket-contract.md`, "One full check run at a time" |
 | `build-ticket.md`, `fix-ticket.md`, and the Push steps point at it | met | build step 3; fix step 3 and Base branch; contract Push step 3 |
 | Works on macOS and Linux; says what to do where it cannot run | met, Linux by reading only | macOS: run. Fallback: the "Exit code 125" bullet |
 | Evidence | met | `work/evidence/17/checks-lock-tests.txt`, both items reproduced |
 | Comments | met | none |
 
-Scope: in scope. Tautological tests: 13 tests added. None found.
+Scope: in scope. Tautological tests: 14 tests added. None found.
 
-Result: 1 not met (0 blocking, 1 rare), no tautological tests.
+Result: all met, no tautological tests.
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
