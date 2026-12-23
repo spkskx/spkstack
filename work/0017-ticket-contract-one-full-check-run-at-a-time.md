@@ -54,6 +54,22 @@ Level codebase: full check runs in one repo take turns across worktrees and sess
 
 ## Review
 
+Ticket: W17 ticket-contract: one full check run at a time. Reviewed: 4f6702f (3 commits)
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Script locks in the common git dir, runs the command, releases on end, failure, or interrupt; a dead holder's lock is taken over | not met (rare) | A process the checks leave behind calls the script after its run ended: it still has `SPKSTACK_CHECKS_LOCK`, so `docs/checks-lock.pl:93` runs its command with no lock while another worktree holds it. The contract allows this only for a call inside a run (could be a check) |
+| While waiting, prints which worktree holds the lock and since when | met | `docs/checks-lock.pl:49-65`; test `two_worktrees_take_turns` |
+| Contract says every full `### Checks` run goes through it; a single test file or lint of changed files does not | met | `docs/ticket-contract.md`, "One full check run at a time" |
+| `build-ticket.md`, `fix-ticket.md`, and the Push steps point at it | met | build step 3; fix step 3 and Base branch; contract Push step 3 |
+| Works on macOS and Linux; says what to do where it cannot run | met, Linux by reading only | macOS: run. Fallback: the "Exit code 125" bullet |
+| Evidence | met | `work/evidence/17/checks-lock-tests.txt`, both items reproduced |
+| Comments | met | none |
+
+Scope: in scope. Tautological tests: 13 tests added. None found.
+
+Result: 1 not met (0 blocking, 1 rare), no tautological tests.
+
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
 - 2026-12-23 build-ticket: built. Checks: `claude plugin validate .` passes with 2 warnings that are not from this ticket (`plugin-validate.txt`). `tests/checks-lock.py`: 13 passed on macOS (`checks-lock-tests.txt`). Evidence in `work/evidence/17/`. Two runs at once: `two_worktrees_take_turns`. Killed first run: `killed_holder_is_taken_over`. Racing waiters: `waiters_never_overlap`, 200 rounds, 0 overlaps, where the same race without the lock overlaps. Six broken copies of the script each fail at least one test (`broken-variants.txt`). Ctrl-C on a terminal: `terminal-ctrl-c.txt`.
