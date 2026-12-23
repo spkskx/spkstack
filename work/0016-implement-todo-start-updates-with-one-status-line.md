@@ -48,6 +48,20 @@ Level prose, because it is about how a message is worded: the first line of ever
 
 ## Review
 
+Reviewed: 201967d (4 commits), 2026-12-23. Result: `review: fail 1 not met (1 blocking, 0 rare)`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Step 4 gives one format for the first line of every message | met | `skills/implement-todo/SKILL.md` step 4, `docs/status-line.md` |
+| Step 6's report starts with the same line, with what only the user can do right under it | not met (blocking) | `skills/implement-idea/SKILL.md:38` still says the report is "headed with the epic (`W<id>` and its file)". Input: any `/spkstack:implement-idea` run. Missing: where the epic goes relative to the status line |
+| spkmode uses the same line, covering every run in the session | met | `skills/spkmode/SKILL.md`, `spkmode-two-runs.txt` |
+| Details come after the line and stay short | met | `docs/status-line.md`, `two-ticket-run.txt` |
+| A fresh agent starts every update and the report with the line | met | `two-ticket-run.txt`: 7 of 7, compared with the run's transcript |
+| Evidence | met | shas match the fixture's origin; seeded and scripted parts stated |
+| Comments | met | none |
+
+Notes, no row: `skills/implement-idea/SKILL.md:34` "status block" is easy to confuse with the status line; `docs/status-line.md` does not name implement-idea as a user of the line; `skills/implement-todo/SKILL.md:22` uses "status lines" for ticket status edits; under spkmode during a run it is unclear whether "are we done?" counts the run or the session.
+
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
 - 2026-12-23 build-ticket: built. Checks: `claude plugin validate .` (`plugin-validate.txt`). Comments: only Markdown, JSON, and evidence text changed, 0 listed, 0 deleted, 0 kept. Evidence in `work/evidence/16/`. On the final text, a fresh agent started all 7 messages of a two-ticket run with the line, the report included, through a question, an "are we done?", and a real fix round (`two-ticket-run.txt`). A fresh spkmode session gave one count over two runs when asked how it was going (`spkmode-two-runs.txt`). The user's replies were scripted.
