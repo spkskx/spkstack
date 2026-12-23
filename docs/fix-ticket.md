@@ -27,7 +27,7 @@ None of that: commit nothing and end with `nothing to do W<id>`.
 
 1. **Rebase**: `git rebase origin/<base>`. Resolve each conflict by keeping the intent of both sides. A conflict only in `work/`: resolve it as the contract's Push step 1 says. A conflict outside `work/` that cannot be resolved with confidence: `git rebase --abort` and record it as left.
 2. **Version**: with the version rule, set it one step above `origin/<base>`'s.
-3. **Red checks**: read the failure, fix the cause in this ticket's code, run the checks until green.
+3. **Red checks**: read the failure, fix the cause in this ticket's code, run the checks until green. Every full run, here and in the other steps, goes through `checks-lock.pl`, as the contract's One full check run at a time says.
 4. **Failed review**: for each `not met` row, change the code and the tests that show it, if the ticket can meet it within its scope. For each `unclear` row, make the criterion checkable if that fits the ticket. Comments the review flagged outside the keep list in `no-comments.md`: delete them, except one that claims a constraint, which becomes a type, test, or lint rule when that is cheap, and is otherwise left with a Log line. If a row needs the user, falls outside the ticket, or the review misread the code, change nothing and record it as left.
 5. **Evidence**: capture each missing item as the contract says, and fix `work/verify.md` or the feature's file in `work/verify/` if it led you wrong.
 6. **Adjustments**: oldest first, make each change that fits the ticket, with its tests, and tick the line with the commit. One that changes scope: tick it `(not made: changes scope)` and record it as left. One that is unclear: make the reading that fits best and say which in the tick.
@@ -35,7 +35,7 @@ None of that: commit nothing and end with `nothing to do W<id>`.
 
 ## Base branch
 
-In `../<repo>-worktrees/base`: read each failed run (the ones that make `<base>` red in Push step 7 of `ticket-contract.md`, then `gh run view <databaseId> --log-failed`), reproduce it locally, fix the cause, and run the checks until green. Commit as `base: <what>`. If the fix is more than a few lines or changes behavior, change nothing and end with `not fixed base: needs a bug ticket`.
+In `../<repo>-worktrees/base`: read each failed run (the ones that make `<base>` red in Push step 7 of `ticket-contract.md`, then `gh run view <databaseId> --log-failed`), reproduce it locally, fix the cause, and run the checks until green, full runs through `checks-lock.pl`. Commit as `base: <what>`. If the fix is more than a few lines or changes behavior, change nothing and end with `not fixed base: needs a bug ticket`.
 
 ## Result
 

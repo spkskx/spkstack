@@ -201,7 +201,7 @@ Any skill that pushes a ticket runs these, in the ticket's worktree:
 
 1. `git fetch origin`, then `git rebase origin/<base>`. A conflict outside `work/`: if it cannot be resolved with confidence, `git rebase --abort`, park, stop. Resolved, it needs a new review before the push. A conflict only in `work/`: keep the worktree's copy of this ticket's file, and both sides of anything else (two tickets ticking the same epic), then carry on with the review result it has.
 2. Version rule: set the version one step above `origin/<base>`'s, if it is not already above, in a `W<id>: bump version` commit.
-3. If the rebase brought new commits, or step 2 changed a file: run the checks. Red: park, stop.
+3. If the rebase brought new commits, or step 2 changed a file: run the checks through `checks-lock.pl` (see One full check run at a time). Red: park, stop.
 4. Check the push gate. Any line fails: park, stop.
 5. Commit the ticket file (status `done`, Review, Log) and the epic's ticked line: `work: W<id> done`. On a yes to rare findings, the same commit adds their ticket with the next free id, and the Review's `Rare findings:` line ends with `Filed as W<new id>.` Back here after a rejected push: if `origin/<base>` now has a file with that id, give the filed ticket the next free one, in its file name, its `id`, and the Review.
 6. `git push origin HEAD:<base>`. Rejected: back to step 1, at most 3 times, then park.
@@ -210,6 +210,23 @@ Any skill that pushes a ticket runs these, in the ticket's worktree:
    - Record each workflow's result in the report with the sha it ran on: `CI green on cfabcb8 (own run cancelled), Native green on ebd7bd9`. A run still going is not waited on, except once after `implement-todo`'s run report: record it as still going, with its sha. No run that was not cancelled: record `no result`, never green or red.
    - `<base>` is red when any workflow's newest run that is not `cancelled` failed: `gh run list --branch <base> --limit 50 --json databaseId,workflowName,headSha,status,conclusion`. Ignore a workflow that was deleted from the repo. A red base branch is fixed first by `/spkstack:implement-todo` (a base fix, `fix-ticket.md`). A cancelled run never starts one.
 8. Remove the worktree: `git worktree remove <path>`.
+
+## One full check run at a time
+
+Full check runs in one repo take turns, across worktrees and sessions: side by side they slow each other down and fail on time limits. Every full run of the `### Checks` line (or of what CI runs, when there is none) goes through `checks-lock.pl`, in this folder: in the build, the fix, the Push steps, a base fix, and before an attended skill's push. Run it from the worktree:
+
+```
+perl <absolute path of this folder>/checks-lock.pl sh -c '<the ### Checks line>'
+```
+
+A single test file or a lint of changed files does not need it.
+
+- It waits for the lock in the repo's common git directory (`git rev-parse --git-common-dir`), runs the command, and exits with the command's exit code. While it waits, it prints once per holder which worktree holds the lock and since when.
+- The wait has no limit and can be as long as every run ahead of it. Run it in the background, or with a time limit that covers the wait and the checks. A run that is waiting is not stuck: do not start a second one or go around it.
+- INT, TERM, or HUP to the script stops the command and everything it started in its process group, then frees the lock. A command that has not stopped after about 10 seconds is killed. `kill -9` of the script does the same through a watchdog process, so the next run starts only once the old command is gone. If the watchdog is killed with it, the command may run on without the lock.
+- The kernel holds the lock and drops it when its processes end, so a stale lock cannot exist. Never delete `spkstack-checks.lock`: its text only feeds the waiting message. A server or daemon the checks leave behind does not hold it.
+- A call inside a run of the same repo runs its command at once, under the lock the outer run holds.
+- Exit code 125 means it could not lock and the command did not run. It needs `git`, `perl` (part of macOS, and installed with git on most Linux systems), and a file system with `flock`. Where it cannot run (no `perl`, plain Windows, a read-only git directory), run the checks without it, one full run at a time in this session, and say so in the ticket's Log or the report.
 
 ## Evidence
 

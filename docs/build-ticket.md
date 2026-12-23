@@ -31,7 +31,7 @@ Read `ticket-contract.md` and `constraints.md`, in this folder, before starting.
 
 1. `bug` ticket: reproduce first, and capture the "before" evidence (a failing test is best) into `work/evidence/<id>/`.
 2. Make small, focused commits: `W<id>: <what changed>`.
-3. Install and run the repo's checks. Fix until green. On the scaffold ticket, run what exists and add what it requires.
+3. Install and run the repo's checks. Fix until green. Every full run goes through `checks-lock.pl`, as the contract's One full check run at a time says. On the scaffold ticket, run what exists and add what it requires.
 4. Capture every Evidence item as the contract's Evidence section says: run the app the way `work/verify.md` says, reach the feature, and save the output to `work/evidence/<id>/`. Add or fix `work/verify/<feature>.md` for each feature touched, and move its row there if it is still in a Features table in `work/verify.md`. A change to what a user sees also gets before and after screenshots (before from `origin/<base>`, in a second detached worktree removed afterwards, or from step 1).
 5. Check the comments. With everything committed, list every comment the ticket's commits add or change, as `no-comments.md` says in "List a ticket's comments". Judge each one against the keep list, moved and copied ones too, and delete the ones that do not qualify. If you deleted any, run the checks again, commit, and list again, until every comment left is a keep.
 6. If a check stays red, evidence cannot be captured, or `TODO`s remain: set `status: parked` with a Log line naming the reason and the command that shows it, commit, and end with `parked W<id>: <reason>`.
