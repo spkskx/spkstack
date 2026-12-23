@@ -64,7 +64,7 @@ For a new skill, show its name, one-line description, and the steps in outline. 
 4. **Workflow**: add or edit lines under `### Workflow` in the `## spkstack` section, creating the subsection if missing. One line per rule, in the user's words.
 5. **Lessons**: mark every `project` line from step 2, as the contract's Lessons section says: `used: skill <name>`, `used: W<id>`, or `used: workflow` for an approved row, `dropped: <why>` for the rest. No line that was looked at stays open, except one swapped to `spkstack`.
 6. Check each new skill loads: its frontmatter parses, and in Claude Code it shows in the skill list after a restart. Say so if you cannot check it here.
-7. Commit the repo changes: `skill: <names>` for skills and `### Workflow`, `work: develop-skill tickets` for tickets and marks (`work: mark lessons` when there are only marks). `git fetch origin`; if `origin/<base>` moved, rebase as the contract's "Moving a main checkout" says, never in the checkout itself. Then run the repo's checks if anything outside `work/` changed, and `git push origin <base>`. If the push is rejected twice, stop and report the local commits.
+7. Commit the repo changes: `skill: <names>` for skills and `### Workflow`, `work: develop-skill tickets` for tickets and marks (`work: mark lessons` when there are only marks). `git fetch origin`; if `origin/<base>` moved, rebase as the contract's "Moving a main checkout" says, never in the checkout itself. Then run the repo's checks through `../../docs/checks-lock.pl` if anything outside `work/` changed, and `git push origin <base>`. If the push is rejected twice, stop and report the local commits.
 
 ## 5. Report
 
