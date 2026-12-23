@@ -235,19 +235,19 @@ A single test file or a lint of changed files does not need it.
 
 A test that fails in a full check run, passes alone, and was not broken by the ticket is flaky. It gets a `bug` ticket the first time it is seen, so later tickets do not pay for it again. The build, the fix, and the main session in the Push steps or a base push take every test that failed in a red full run through this:
 
-1. Read the load right after the red run: `uptime`, and the number of cores.
-2. **Rule the ticket out.** Read all its changes (`git diff origin/<base>`, and untracked files). It is a normal red check, even if it passes alone, when they touch the test or what it runs or reads, or when something they add to the full run, a new test included, could reach it: a file, row, port, environment value, or process it leaves behind, or heavy load. So is a test the ticket is about, one CI failed on in a base fix, and any you cannot rule out.
+1. Right after the red run, read the load (`uptime`, and the number of cores) and the base commit the run was on: `git merge-base origin/<base> HEAD`.
+2. **Rule the ticket out.** Read all its changes (`git diff <base commit>`, and untracked files). It is a normal red check, even if it passes alone, when they touch the test or what it runs or reads, or when something they add to the full run, a new test included, could reach it: a file, row, port, environment value, or process it leaves behind, or heavy load. So is a test the ticket is about, one CI failed on in a base fix, and any you cannot rule out.
 3. Run that test alone, or its file when the runner cannot pick one test. This needs no lock. It fails: a normal red check.
 4. It passes, even if only on what the red run left behind: write this line in the ticket's Log before going on, one per test:
 
    ```
-   - <YYYY-MM-DD> <skill>: flaky test `<file>` > `<test name>`: <the failure, as the run printed it>. Passes alone. Load <the three averages>, <n> cores
+   - <YYYY-MM-DD> <skill>: flaky test `<file>` > `<test name>`: <the failure, as the run printed it>. Passes alone. Load <the three averages>, <n> cores. Base <sha>
    ```
 
    When the file is the test, leave out ``> `<test name>` ``.
 5. Fix the normal red checks, if any. Then run the full checks once more, through `checks-lock.pl`:
    - Green: go on. The line stays.
-   - The same test fails again, in this run or a later one of the same build, fix, or push: run the full checks on `origin/<base>`, in a detached worktree `../<repo>-worktrees/<id>-base` removed afterwards. It fails there too: end the line with `Fails on origin/<base> too`. The checks stay red: park. It passes there: the ticket may have broken it. Delete the line and treat it as a normal red check.
+   - The same test fails again, in this run or a later one of the same build, fix, or push: run the full checks on `origin/<base>`, in a detached worktree `../<repo>-worktrees/<id>-base` removed afterwards. It fails there too: end the line with `Fails on origin/<base> too`. The checks stay red: park. It passes there: the ticket may have broken it. Delete the line and treat it as a normal red check. A real flake can lose its line this way: the next ticket that meets it records it again.
    - Another flaky test fails instead: write its line too. The checks stay red: park, with no third run.
 
 A base fix or push has no Log: the line goes in the fix's commit message. A flaky test that fails on `origin/<base>` too does not hold up that push.
