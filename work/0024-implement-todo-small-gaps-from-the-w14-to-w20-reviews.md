@@ -68,6 +68,30 @@ All:
 
 ## Review
 
+Reviewed: 1ee2cf4 (3 commits), 2026-12-23. Result: `review: fail 1 not met (1 blocking, 0 rare)`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| W14: a "no" is in the Log, a later run does not ask again | met | contract, Blocking and rare findings; `implement-todo` 2, 4, 4.4. In the fixture, run B adopted the ticket and did not ask |
+| W14: the question goes out as soon as the review ends | met | `implement-todo` 4.4 |
+| W14: `implement-idea` names the question, no "fixed until it passes" | met | `implement-idea` step 1 |
+| W18: several `done` tickets, the last one done | met | `implement-todo` 4.2. Command run by the reviewer |
+| W19: naming one kind drops the other, unless later | met | `implement-todo` 6 |
+| W19: `lessons` worktree removed after a failed push | met | `implement-todo` 6, contract, How to mark |
+| W19: `spkmode`'s notes in chat only | met | `spkmode` 5 |
+| W19: yes to one project lesson, later to another | met | `develop-skill` 2, contract, `retro` 2 |
+| W19: a line swapped to `project` | met | `retro` 4.4 |
+| W20: Drop waits for a subagent that cannot be stopped | met | `implement-todo` 4.7 |
+| W20: a stopped review is run again | met | `implement-todo` 4.7 |
+| W20: Stop ends with one question | met | `implement-todo` 4.7, run A |
+| W20: `spkmode` does not count a dropped ticket's worktree | met | `spkmode` 1 |
+| Gaps already closed are named in the Log | met | none was |
+| A fresh agent adopts with a "no", then asks the lessons question | met | `run-b-adopts-with-no.txt`, matched against the fixture |
+| Evidence | not met (blocking) | The three listed items are captured. Missing: the bug before the fix, which the contract's Evidence line asks of every `bug` ticket. `work/evidence/24/` has only the state after |
+| Comments | met | none |
+
+Scope: in scope. Tautological tests: none added. Notes, no row: run B had one project lesson, so yes to one and later to another is text only, and the Log's "Not exercised" does not say so. After a failed push of the marks, a lesson the user refused stays open and `develop-skill` may offer it again, as before this ticket. A mark push that stops in a rebase conflict needs `git rebase --abort` before the worktree can be removed.
+
 ## Log
 - 2026-12-23 retro: filed from kramacut, follow-up of W14, W18, W19, and W20
 - 2026-12-23 build-ticket: built. Each gap with the file and line that closes it: `work/evidence/24/gaps.md`. No gap was already closed by a later ticket. Checks through `checks-lock.pl`: `claude plugin validate .` passed with its two existing warnings, `python3 tests/checks-lock.py` 14 passed (`checks.txt`). Comments: 0 listed, the files not read are Markdown and have none
