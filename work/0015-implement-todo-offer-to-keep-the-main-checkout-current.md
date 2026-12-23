@@ -2,7 +2,7 @@
 id: 15
 kind: ticket
 title: "implement-todo: offer to keep the main checkout current"
-status: ready
+status: done
 epic: none
 type: feature
 priority: p1
@@ -48,20 +48,20 @@ Level codebase: with the user's yes at the queue approval, the main checkout fol
 
 ## Review
 
-Reviewed: 47f3744 (2 commits), 2026-12-23. Result: `review: fail 1 not met (1 blocking, 0 rare)`
+Reviewed: 83cdc11 (4 commits, after fix round 1), 2026-12-23. Result: `review: pass`
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
-| Step 3 offers it in the one queue approval and says a running dev server will reload | met | `skills/implement-todo/SKILL.md` step 3; all four fixture approvals show it |
-| Step 4.5: only with that yes; clean, on base, only behind; otherwise leave it alone and say why | met | step 4.5 items 1 to 4, run by the reviewer on throwaway repos |
-| Contract Worktrees, and every "not touched" line in implement-todo, state the one exception | met | `docs/ticket-contract.md` Worktrees; implement-todo Hard limits |
-| Status line and report name a changed manifest or lockfile, with the install command | met | step 4.5 item 5, step 6; `two-tickets-then-own-commit.txt` |
+| Step 3 offers it in the one queue approval and says a running dev server will reload | met | `skills/implement-todo/SKILL.md` step 3, with both answers; `clean-checkout.txt` |
+| Step 4.5: only with that yes; clean, on base, only behind; otherwise leave it alone and say why | met | "Update the main checkout", items 1 to 4, run by the reviewer on throwaway repos (git 2.50.1). `--no-overwrite-ignore` makes it stricter than the ticket's command |
+| Contract Worktrees, and every "not touched" line in implement-todo, state the one exception | met | `docs/ticket-contract.md` Worktrees; implement-todo Hard limits and step 3 |
+| Status line and report name a changed manifest or lockfile, with the install command | met | step 4.5 item 5, step 6; on the event line under the status line, as W16 requires; `two-tickets-then-own-commit.txt` |
 | A fresh agent updates a clean checkout, and leaves a dirty one unchanged with the reason | met | `clean-checkout.txt`, `dirty-checkout.txt` |
-| An ignored file in the main checkout is not lost (added row: data loss) | not met (blocking) | Input: the checkout holds a git-ignored `secret.env` with the user's content, and the pushed commit adds a tracked file at that path. Every check passes, and `git merge --ff-only origin/main` exits 0 and silently replaces the content (git 2.50.1). The same merge with `--no-overwrite-ignore` refused and kept the file. Item 3's "Git refuses when it would overwrite an untracked file" is false for ignored files |
-| Evidence | met | shas, times, and commit counts agree across the files; scripted and seeded parts stated |
+| An ignored file in the main checkout is not lost (added by the first review) | met | the merge refuses and keeps the file; `ignored-files-before.txt`, `ignored-files-after.txt` |
+| Evidence | met | the four agent runs predate the added flag, and the Log says so |
 | Comments | met | none |
 
-Notes, no row: step 4.5 item 5 compares `<old>` with `origin/<base>` directly, so a manifest only the user changed is named too; `HEAD...origin/<base>` lists only the base's side.
+Scope: in scope. Tautological tests: none added. Notes: `plan-implementation`, `setup`, `develop-skill`, and `retro` still run `git pull --ff-only` in the main checkout, which can replace an ignored file the same way: a new ticket.
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
@@ -70,3 +70,4 @@ Notes, no row: step 4.5 item 5 compares `<old>` with `origin/<base>` directly, s
 - 2026-12-23 build-ticket: lesson for `/spkstack:develop-skill`: short notes between tool calls still leave out the status line in some runs (W16's rule), for example "Gate passes. Marking done, pushing, then updating the checkout."
 - 2026-12-23 fix-ticket: fix round 1: the update is `git merge --ff-only --no-overwrite-ignore origin/<base>` in the contract and `implement-todo`, and the report gives the user the same command instead of `git pull --ff-only`, which has the same fault and rejects the flag. Ten cases on throwaway repos, git 2.50.1: the plain merge lost the ignored file in five of them (same path, same path in an ignored directory, a file pushed over an ignored directory, the reverse, a tracked directory replaced by a file) and in the same name in other letters on this case-insensitive disk; with the flag git refused each of those and kept the file, and still updated when nothing was in the way (`ignored-files-before.txt`, `ignored-files-after.txt`, `ignored-files-setup.txt`). No other check was needed. Manifests are now read with `<old>...origin/<base>`, so one only the user changed is not named. The four fresh runs used the plain merge and `git pull --ff-only`; not run again, since only commands changed. Checks: `claude plugin validate .` passes. Left: none
 - 2026-12-23 fix-ticket: out of scope, for a new ticket: `plan-implementation`, `setup`, `develop-skill`, and `retro` run `git pull --ff-only` in the main checkout, which can replace an ignored file the same way.
+- 2026-12-23 implement-todo: review passed after 1 fix round. Pushed
