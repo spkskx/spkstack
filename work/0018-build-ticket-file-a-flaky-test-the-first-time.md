@@ -48,23 +48,22 @@ Level check: a test that fails in the full run and passes alone gets a bug ticke
 
 ## Review
 
-Reviewed: 99edf15 (3 commits), 2026-12-23. Result: `review: fail 2 not met (2 blocking, 0 rare)`
+Reviewed: 1cc8471 (6 commits, after fix round 1), 2026-12-23. Result: `review: fail 1 not met (1 blocking, 0 rare)`
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
-| build-ticket 3.3 and fix-ticket 3.3: run it alone, record file and name, failure, load | met | `docs/build-ticket.md`, `docs/fix-ticket.md`, the contract's Flaky tests |
-| Full checks repeat once, a second failure of the same test parks | met | contract Flaky tests step 5; `second-failure-parks.txt` |
-| implement-todo 4.2 reads the line, files a `bug` ticket unless an open one names the test, status line names it | met | implement-todo step 4.2, `docs/status-line.md` |
+| build-ticket 3.3 and fix-ticket 3.3: run it alone, record file and name, failure, load | met | both steps, and the contract's Flaky tests steps 1 to 4 |
+| Full checks repeat once, a second failure of the same test parks | met | contract step 5; `second-failure-parks.txt` |
+| implement-todo 4.2 reads the line, files a `bug` ticket unless an open one names the test, status line names it | met | step 4.2, `docs/status-line.md`, `two-builds-one-ticket.txt` |
 | No raised time limit, skip, or delete | met | build-ticket 3.3, fix-ticket Limits, the contract |
 | A fresh agent files one ticket, and no second when the next build meets the test | met | `two-builds-one-ticket.txt` |
-| Evidence | met | the seeded flake, scripted approvals, and older text of `second-failure-parks.txt` stated |
+| Evidence | met | shas and times agree; seeded and scripted parts stated |
 | Comments | met | none |
-| Added: a failure the ticket causes can pass as a flake | not met (blocking) | Input: the ticket adds a test that leaves something behind (a file, a row, a port, an env value), and an existing test then fails in the full run and passes alone. Contract step 2 asks only whether the diff touches the test or what it runs or reads, so the answer is no. Run by the reviewer: a diff of only `tests/add.sh` broke `tests/count.sh` in the full run. A `bug` ticket would blame a test that is green on `origin/<base>`, `docs/fix-ticket.md` says there is nothing to fix, and an intermittent case would be pushed. On `origin/main` it stays a red check |
-| Added: an adopted ticket files its flaky test again after that test was fixed | not met (blocking) | Input: W1 parked by a flake, W2 filed and later `done`, then a run adopts W1. W1's old line still matches, and W2 does not count because it is `done`, so a duplicate is filed. On `origin/main` nothing is filed |
+| Added: a build that overlaps the flaky test's fix files that test a second time | not met (blocking) | Input: a queue holds W3 (the flaky test's ticket) and W5. W5 is built from an `origin/<base>` without W3's fix, meets the test, and writes the line. W3 is pushed while W5 is still building. Step 4.2 then finds only W3, which is `done`, and files a new ticket for a fixed test. The commands were run by the reviewer in that state. `origin/main` files nothing |
 
-Suggested by the reviewer: step 2 also says yes when the ticket adds or changes a test, or anything else in the full run, that could leave state or load behind; when the same test fails the repeat, compare with a full run on `origin/<base>` before calling it flaky. When a `done` ticket names the test and the Log line is older than that fix, file nothing.
+What would settle it: when a `done` ticket names the test and its fix is not in the commit the failing run was built on, file nothing and mark the line with that ticket.
 
-Notes, no row: (1) a ticket stuck on a flake can cycle through review and push, because the park commit moves its head: only a head change outside `work/` should lift stuck, and it should not be pushed. (2) three tickets parked on one flaky test fill the open set, so its own ticket cannot start. (3) a flake during a base push: where the line goes and what "park" means there is not said; a local flake that fails twice in a base fix stops building, so the flaky ticket is never reached.
+Notes, no row: (1) contract step 2 reads the changes with `git diff origin/<base>`, which also shows other tickets' pushes in reverse; `git diff $(git merge-base origin/<base> HEAD)` shows only this ticket's. (2) a test that fails twice under load and passes once on `origin/<base>` loses its line: the text could say so. (3) implement-todo steps 4.1 and 4.6 do not mention the exception to the limit of 3. (4) Hard limits name the flaky test's ticket, but not the mark on the Log line.
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
