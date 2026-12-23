@@ -50,6 +50,21 @@ Level codebase: no spkstack skill can replace a git-ignored file, such as a loca
 
 ## Review
 
+Reviewed: d83c5df (3 commits), 2026-12-23. Result: `review: fail 1 not met (1 blocking, 0 rare)`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Contract has one rule: guarded merge, stop and name the file, never move or delete it | met | `docs/ticket-contract.md`, "Moving a main checkout" |
+| The four start checks use it instead of `git pull --ff-only` | met | `plan-implementation` 1.2, `setup` 1.4, `develop-skill` 1.1, `retro` 4.1. One state has its own row below |
+| Base moved before a push: no rebase that can replace an ignored file, stated once | met | all four point to the contract. Its steps, run by the reviewer in a throwaway repo, kept the file |
+| No `git pull` left as a command | met | only the `implement-todo` step 6 warning |
+| A fresh agent leaves `.env` unchanged and names it, at the start and before its push | met | `fresh-run-start.txt`, `fresh-run-before-push.txt`, `fresh-run-before-write.txt` |
+| Added: an ignored file is lost in a checkout with no commits, worse than on `origin/main` | not met (blocking) | Local repo with no commits, `.env` ignored through `.git/info/exclude`, and the first commit pushed by someone else holds a `.env`. The start checks' `git merge --ff-only --no-overwrite-ignore` exits 0 and replaces it. `git pull --ff-only` there exits 1 and keeps it. The contract knows the case and gives the checkout form, but `setup` 1.4 and `plan-implementation` 1.2 do not carry it, and both support empty repos. `develop-skill` 1.1 and `retro` 4.1 have the same wording (could be a check: a case with no commits in `file-cases.sh`) |
+| Evidence | met | before, after, fresh runs, grep. `file-cases.sh` rerun by the reviewer for four commands, same results |
+| Comments | met | none |
+
+Scope: in scope. Tautological tests: none added. Notes, no row: "Moving a main checkout" does not say what to do when `../<repo>-worktrees/rebase` is left over from an interrupted run.
+
 ## Log
 - 2026-12-23 retro: filed from kramacut, follow-up of W15
 - 2026-12-23 build-ticket: built. Checks through `checks-lock.pl`: `claude plugin validate .` passes with its known warnings, `tests/checks-lock.py` 14 passed (`checks.txt`). Comments: Markdown, evidence text, and two evidence shell scripts, which `list-comments.py` does not read: read by hand, 2 deleted, 0 kept. Evidence in `work/evidence/22/`. Before: `git pull --ff-only`, `git pull --rebase`, and `git reset --keep` lost the ignored file in 6 of 8 cases (`file-cases-before.txt`). After: the two guarded ways refused in all 6 and still moved a checkout with nothing in the way (`file-cases-after.txt`). `git pull` is left only in the `implement-todo` step 6 warning (`grep-git-pull.txt`).
