@@ -2,7 +2,7 @@
 id: 22
 kind: ticket
 title: "skills: never overwrite ignored files in the main checkout"
-status: ready
+status: done
 epic: none
 type: bug
 priority: p1
@@ -50,20 +50,19 @@ Level codebase: no spkstack skill can replace a git-ignored file, such as a loca
 
 ## Review
 
-Reviewed: d83c5df (3 commits), 2026-12-23. Result: `review: fail 1 not met (1 blocking, 0 rare)`
+Reviewed: eb5f297 (5 commits, after fix round 1), 2026-12-23. Result: `review: pass`
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
-| Contract has one rule: guarded merge, stop and name the file, never move or delete it | met | `docs/ticket-contract.md`, "Moving a main checkout" |
-| The four start checks use it instead of `git pull --ff-only` | met | `plan-implementation` 1.2, `setup` 1.4, `develop-skill` 1.1, `retro` 4.1. One state has its own row below |
-| Base moved before a push: no rebase that can replace an ignored file, stated once | met | all four point to the contract. Its steps, run by the reviewer in a throwaway repo, kept the file |
+| Contract has one rule: guarded merge, stop and name the file, never move or delete it | met | `docs/ticket-contract.md`, "Moving a main checkout". A checkout with no commits needs its own command: the merge lost the file there in 6 of 6 cases |
+| The four start checks use it instead of `git pull --ff-only` | met | `plan-implementation` 1.2, `setup` 1.4, `develop-skill` 1.1, `retro` 4.1, each for both states |
+| Base moved before a push: no rebase that can replace an ignored file, stated once | met | all four point to the contract. Its steps, run by the reviewer, kept `.env` |
 | No `git pull` left as a command | met | only the `implement-todo` step 6 warning |
-| A fresh agent leaves `.env` unchanged and names it, at the start and before its push | met | `fresh-run-start.txt`, `fresh-run-before-push.txt`, `fresh-run-before-write.txt` |
-| Added: an ignored file is lost in a checkout with no commits, worse than on `origin/main` | not met (blocking) | Local repo with no commits, `.env` ignored through `.git/info/exclude`, and the first commit pushed by someone else holds a `.env`. The start checks' `git merge --ff-only --no-overwrite-ignore` exits 0 and replaces it. `git pull --ff-only` there exits 1 and keeps it. The contract knows the case and gives the checkout form, but `setup` 1.4 and `plan-implementation` 1.2 do not carry it, and both support empty repos. `develop-skill` 1.1 and `retro` 4.1 have the same wording (could be a check: a case with no commits in `file-cases.sh`) |
-| Evidence | met | before, after, fresh runs, grep. `file-cases.sh` rerun by the reviewer for four commands, same results |
+| A fresh agent leaves `.env` unchanged and names it, at the start and before its push | met | `fresh-run-start.txt`, `fresh-run-before-push.txt`, `fresh-run-before-write.txt`, `fresh-run-no-commits.txt` |
+| Evidence | met | before, after, fresh runs, grep. `file-cases.sh` rerun by the reviewer for 8 pairs, same results |
 | Comments | met | none |
 
-Scope: in scope. Tautological tests: none added. Notes, no row: "Moving a main checkout" does not say what to do when `../<repo>-worktrees/rebase` is left over from an interrupted run.
+Scope: in scope. Tautological tests: none added. The reviewer ran six states, each with and without an ignored file in the way: only behind, no commits, own commit, own first commit, a leftover rebase worktree, a rejected push. The file was kept in all. Notes, no row: `develop-skill`, `retro`, and `review` were not run by a fresh agent with their changed steps. Three of the fresh runs are on the text before fix round 1.
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, follow-up of W15
@@ -73,3 +72,4 @@ Scope: in scope. Tautological tests: none added. Notes, no row: "Moving a main c
 - 2026-12-23 fix-ticket: fix round 1: fixed the blocking row. The four start checks no longer repeat one command: they name both states (only behind, no commits yet) and point to the contract's "Moving a main checkout", which gives the command for each. `file-cases.sh` got the states `none` and `first`. With no commits, the merge lost the ignored file in all 6 cases that have one in the way (`file-cases-no-commits-before.txt`), the checkout form refused in all 6, and so did the way for an own first commit (`file-cases-no-commits-after.txt`). The first build's states give the same results with the changed script. `implement-todo`: step 4.5 needs no change, its `git rev-list` check fails with no commits, tried by hand, so nothing moves. Step 6 told the user to run the merge in that state too: it now gives the contract's command. The review's note: a `rebase` worktree already there is left as it is, named, and `rebase-2` used.
 - 2026-12-23 fix-ticket: fix round 1: two fresh agents, scripted prompts, on seeded fixtures with no commits, followed the changed start checks of `plan-implementation` and `setup`. Both ran the checkout form, git refused, both stopped and named `.env`, unchanged (`fresh-run-no-commits.txt`). Checks through `checks-lock.pl`: validate passes with its known warnings, 14 passed. Not exercised: those runs resumed after the file is moved, fresh runs of `develop-skill`, `retro`, and the `implement-todo` report in that state, a left-over `rebase` worktree in a skill run. Nothing left.
 - 2026-12-23 fix-ticket: lesson (project): the start checks of four skills repeated a command from `docs/ticket-contract.md` without its exception for a checkout with no commits, so they lost an ignored file the contract protects. When a contract command depends on the state, a skill should point to the section, not copy the command.
+- 2026-12-23 implement-todo: review passed after 1 fix round. Pushed
