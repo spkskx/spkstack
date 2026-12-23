@@ -2,7 +2,7 @@
 id: 21
 kind: ticket
 title: "ticket-contract: criteria without checkboxes"
-status: ready
+status: done
 epic: none
 type: bug
 priority: p3
@@ -66,3 +66,4 @@ Result: all met (0 blocking, 0 rare), no tautological tests.
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
 - 2026-12-23 build-ticket: built. The contract's template shows plain bullets, and its Acceptance criteria line names the Review table and keeps old checkbox criteria valid. No skill needed an edit: `after-grep.txt` shows no checkbox in four of the five named skills, and only the Adjustments line in `implement-todo`.
 - 2026-12-23 build-ticket: evidence in `work/evidence/21/`. Same idea and answers, fresh agents: the old contract gave 6 checkbox criteria (`before-written-ticket.md`), the new one 5 plain ones (`after-written-ticket.md`), and the review judged each of the 5 (`after-review-table.md`). Not tested: a repo whose older tickets have checkbox criteria. Checks: `claude plugin validate .` passes with 2 warnings that are not from this ticket (`plugin-validate.txt`). Comments: 0 listed, 0 deleted, 0 kept. The caller bumps the version at the push.
+- 2026-12-23 implement-todo: review pass on 7802141, rebased with no conflicts, checks green, version 0.27.13, pushed
