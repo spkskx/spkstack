@@ -11,6 +11,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else REPO / "docs" / "checks-lock.pl"
+OUTER_RUN_VARIABLE = "SPKSTACK_CHECKS_LOCK"
 RACE_FIXTURES = 8
 ROUNDS_PER_FIXTURE = 25
 WAITERS = 4
@@ -208,6 +209,71 @@ def nested_call_runs_at_once(fixture):
     assert (code, out, err) == (5, "inner\n", "")
 
 
+def finish_or_stop(process, seconds):
+    try:
+        out, err = process.communicate(timeout=seconds)
+    except subprocess.TimeoutExpired:
+        process.terminate()
+        out, err = process.communicate(timeout=20)
+        show("stopped", err + out)
+        raise
+    return process.returncode, out, err
+
+
+def nested_call_without_the_variable_runs_at_once(fixture):
+    inner = ["perl", SCRIPT, "sh", "-c", "echo inner; exit 5"]
+    other_repo = Fixture(fixture.root, "other repo")
+    ways = {
+        "variable unset": ["env", "-u", OUTER_RUN_VARIABLE, *inner],
+        "environment cleared": ["env", "-i", f"PATH={os.environ['PATH']}", *inner],
+        "from another worktree": [
+            "sh", "-c", f'cd "$1" && shift && unset {OUTER_RUN_VARIABLE} && "$@"; exit $?', "sh", fixture.main, *inner,
+        ],
+        "through a run of another repo": [
+            "sh", "-c", 'cd "$1" && perl "$2" sh -c \'cd "$1" && shift && "$@"; exit $?\' sh "$3" perl "$2" sh -c "$4"; exit $?',
+            "sh", other_repo.main, SCRIPT, fixture.linked[0], "echo inner; exit 5",
+        ],
+    }
+    stuck = []
+    for way, command in ways.items():
+        try:
+            code, out, err = finish_or_stop(fixture.start(fixture.linked[0], *command), 10)
+        except subprocess.TimeoutExpired:
+            print(f"    {way}: still waiting after 10 s")
+            stuck.append(way)
+            continue
+        print(f"    {way}: exit {code}, {err + out}", end="")
+        assert (code, out, err) == (5, "inner\n", "")
+    assert not stuck, f"waited on its own outer run: {', '.join(stuck)}"
+
+
+DETACH = """
+perl -MPOSIX -e 'exit if fork; POSIX::setsid(); exec @ARGV' env -u "$1" perl "$2" touch "$3/ran" 2> "$3/err"
+while [ ! -e "$3/go" ]; do sleep 0.05; done
+"""
+
+
+def detached_call_without_the_variable_says_why_it_waits(fixture):
+    run = fixture.start(
+        fixture.linked[0], "sh", "-c", DETACH, "sh", OUTER_RUN_VARIABLE, SCRIPT, fixture.root
+    )
+    err = fixture.root / "err"
+    deadline = time.time() + 5
+    while time.time() < deadline and not (err.exists() and OUTER_RUN_VARIABLE in err.read_text()):
+        time.sleep(0.05)
+    message = err.read_text()
+    ran_early = (fixture.root / "ran").exists()
+    (fixture.root / "go").touch()
+    assert run.wait(timeout=20) == 0
+    run.communicate()
+    show("detached", message)
+    deadline = time.time() + 10
+    while time.time() < deadline and not (fixture.root / "ran").exists():
+        time.sleep(0.05)
+    assert "waiting, held by" in message and OUTER_RUN_VARIABLE in message
+    assert not ran_early and (fixture.root / "ran").exists()
+
+
 LEFTOVER = """
 echo $$ > "$1/pid"
 for turn in 1 2; do
@@ -349,6 +415,8 @@ TESTS = [
     killed_holder_is_taken_over,
     main_checkout_shares_the_lock,
     nested_call_runs_at_once,
+    nested_call_without_the_variable_runs_at_once,
+    detached_call_without_the_variable_says_why_it_waits,
     leftover_of_an_ended_run_takes_its_turn,
     daemon_left_behind_does_not_hold,
     refuses_where_it_cannot_lock,

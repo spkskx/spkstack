@@ -42,6 +42,25 @@ sub read_holder {
     return $holder =~ s/\n\z// ? $holder : '';
 }
 
+sub is_ancestor {
+    my ($ancestor) = @_;
+    no warnings 'exec';
+    open(my $processes, '-|', 'ps', '-A', '-o', 'pid=', '-o', 'ppid=') or return 0;
+    my %parent_of = map { split } <$processes>;
+    close($processes);
+    my $pid = $$;
+    while ($pid = delete $parent_of{$pid}) {
+        return 1 if $pid == $ancestor;
+    }
+    return 0;
+}
+
+sub started_inside {
+    my ($holder) = @_;
+    return 1 if $holder eq ($ENV{$OUTER_RUN_VARIABLE} // '');
+    return $holder =~ /\(pid (\d+)\)\z/ && is_ancestor($1);
+}
+
 sub wait_for_lock {
     my ($lock, $lock_path) = @_;
     my $started = time;
@@ -49,9 +68,10 @@ sub wait_for_lock {
     until (flock($lock, LOCK_EX | LOCK_NB)) {
         refuse("not run: cannot lock $lock_path: $!") unless $!{EWOULDBLOCK};
         my $holder = read_holder($lock_path);
-        run_command() if length $holder && $holder eq ($ENV{$OUTER_RUN_VARIABLE} // '');
         if (length $holder && $holder ne $announced) {
+            run_command() if started_inside($holder);
             print STDERR "checks-lock: waiting, held by $holder\n";
+            print STDERR "checks-lock: if that run started this call and waits for it, stop this call and pass $OUTER_RUN_VARIABLE on to it\n";
             $announced = $holder;
         }
         pause(0.2);
