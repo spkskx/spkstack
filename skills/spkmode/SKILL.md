@@ -47,7 +47,7 @@ For each message, pick one, say the pick in one line with the reason, and run it
 
 - A small fix or change still gets a ticket, so it lands with evidence and a review: `implement-idea` with the fix as the idea. Its grilling is short when the fix is clear.
 - When planned tickets cover what the user asks for, prefer `implement-todo` over planning again, and say which tickets.
-- The status line is the one in `../../docs/status-line.md`. Here it covers every run in the session, finished ones included: one count over all their queues, a ticket in two of them counted once, and everything running or waiting on the user in any of them. With no run yet, say so and what is open in `work/`.
+- The status line is the one in `../../docs/status-line.md`. When the user asks, also in the middle of a run, it covers every run in the session, finished ones included: one count over all their queues, a ticket in two of them counted once, and everything running or waiting on the user in any of them. With no run yet, say so and what is open in `work/`.
 - Pass the user's words as the skill's argument.
 
 ## 3. Models

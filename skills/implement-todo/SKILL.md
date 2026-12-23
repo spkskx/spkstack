@@ -19,7 +19,7 @@ Arguments (may be empty): $ARGUMENTS
 - Build only the tickets in the approved queue, plus tickets the user says yes to filing mid-run (step 4.7).
 - Push only through the contract's Push steps, when the push gate passes. Never force-push. No branches, issues, or pull requests.
 - Never set `hold: false`, and never set an epic `done`.
-- Do not edit tickets or epics, except: the user's answers to questions (step 5), adjustments and `hold` from chat (step 4.7), the Review section and status lines the Push steps write, the ticket a yes to rare findings files (step 4.5), and the run report (step 6).
+- Do not edit tickets or epics, except: the user's answers to questions (step 5), adjustments and `hold` from chat (step 4.7), the Review section, `status`, and Log lines the Push steps write, the ticket a yes to rare findings files (step 4.5), and the run report (step 6).
 - One writing subagent at a time, build or fix. Each works in its ticket's own worktree.
 - After preflight, never change the main checkout's working tree: no checkout, pull, or file edit there. The user may be running the app in it. Only `git fetch origin` and `git worktree` commands run from it.
 - The main session never edits code itself. Code changes come only from build and fix subagents.

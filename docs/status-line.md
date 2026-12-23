@@ -1,6 +1,6 @@
 # Status line
 
-The first line a user reads about a run, defined once. It answers "are we done?" and "do you need me?" before any detail. `/spkstack:implement-todo` starts every message of a run with it, and `/spkstack:spkmode` starts its answer with it when the user asks how the work is going. Change this file first when the format changes, then update those skills.
+The first line a user reads about a run, defined once. It answers "are we done?" and "do you need me?" before any detail. `/spkstack:implement-todo` starts every message of a run with it, `/spkstack:implement-idea` included since it runs those steps, and `/spkstack:spkmode` starts its answer with it when the user asks how the work is going. Change this file first when the format changes, then update those skills.
 
 ```
 <Done|Not done>: <pushed> of <queue> on <base>. <what is running>. <what the user has to do>.

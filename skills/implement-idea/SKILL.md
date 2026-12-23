@@ -31,8 +31,8 @@ Follow plan-implementation's step 6. Skip its step 7.
 
 ## 4. Implement
 
-Read `../implement-todo/SKILL.md` and follow it from step 1 with the new epic's id. Its step 3 is already approved: show the queue as one status block and go straight to step 4. Every ticket that is `needs-info` is grilled there, while the rest are built.
+Read `../implement-todo/SKILL.md` and follow it from step 1 with the new epic's id. Its step 3 is already approved: show the queue under the status line, without asking, and go straight to step 4. Every ticket that is `needs-info` is grilled there, while the rest are built.
 
 ## 5. Report
 
-implement-todo's step 6 is the report, headed with the epic (`W<id>` and its file). Add one line if the run noted lessons: `/spkstack:develop-skill` to turn them into skills or checks for this project.
+implement-todo's step 6 is the report: the status line first, what only the user can do, then the epic (`W<id>` and its file) and the rest. Add one line if the run noted lessons: `/spkstack:develop-skill` to turn them into skills or checks for this project.
