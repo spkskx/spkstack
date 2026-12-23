@@ -1,0 +1,70 @@
+A done ticket names the flaky test: did the failing run have its fix? The repo, the tickets W3, W5 and W6, W3's fix, and the flaky lines are seeded by overlap.sh (below); no agent ran. The commands are the ones in the contract and in implement-todo step 4.2. Exit 1: file nothing and mark the line W3. Exit 0: flaky again, a new ticket that names W3.
+
+1. W5 was built from a main without W3's fix, and W3 was pushed while W5 was building
+* e21aeb8 work: W3 done
+* afd82bb W3: build the index without the wait
+| * c35e7ba work: W5 built
+|/  
+* 9fbc64c work: W3, W5, W6
+* 6aee483 work: start
+$ git diff origin/main...HEAD | grep (the contract command)
++- 2026-12-23 build-ticket: flaky test `tests/search.sh`: search answers in time: no answer after 2 s. Passes alone. Load 5.51 6.68 6.51, 10 cores. Base 9fbc64c
+$ git grep -lF -e 'tests/search.sh' origin/main -- ':(top,glob)work/*.md'
+origin/main:work/0003-flaky-test-tests-search-sh.md
+$ git grep '^status' origin/main -- 'work/0003*'
+origin/main:work/0003-flaky-test-tests-search-sh.md:status: done
+$ git log -1 --format=%H -G'^status: done' origin/main -- work/0003-flaky-test-tests-search-sh.md
+e21aeb867be3bfc437797d1879c0c3df73547cca
+$ git merge-base --is-ancestor e21aeb8 9fbc64c
+exit 1
+
+2. The same, after W5 was rebased onto main (a fix does this before the line is read). HEAD has the fix now, the failing run did not
+$ git merge-base --is-ancestor <W3 done> HEAD
+exit 0
+$ git diff origin/main...HEAD | grep (the contract command)
++- 2026-12-23 build-ticket: flaky test `tests/search.sh`: search answers in time: no answer after 2 s. Passes alone. Load 5.51 6.68 6.51, 10 cores. Base 9fbc64c
+$ git grep -lF -e 'tests/search.sh' origin/main -- ':(top,glob)work/*.md'
+origin/main:work/0003-flaky-test-tests-search-sh.md
+$ git grep '^status' origin/main -- 'work/0003*'
+origin/main:work/0003-flaky-test-tests-search-sh.md:status: done
+$ git log -1 --format=%H -G'^status: done' origin/main -- work/0003-flaky-test-tests-search-sh.md
+e21aeb867be3bfc437797d1879c0c3df73547cca
+$ git merge-base --is-ancestor e21aeb8 9fbc64c
+exit 1
+
+3. W6 was built from a main that has W3's fix, and meets the test
+$ git diff origin/main...HEAD | grep (the contract command)
++- 2026-12-23 build-ticket: flaky test `tests/search.sh`: search answers in time: no answer after 2 s. Passes alone. Load 5.51 6.68 6.51, 10 cores. Base e21aeb8
+$ git grep -lF -e 'tests/search.sh' origin/main -- ':(top,glob)work/*.md'
+origin/main:work/0003-flaky-test-tests-search-sh.md
+$ git grep '^status' origin/main -- 'work/0003*'
+origin/main:work/0003-flaky-test-tests-search-sh.md:status: done
+$ git log -1 --format=%H -G'^status: done' origin/main -- work/0003-flaky-test-tests-search-sh.md
+e21aeb867be3bfc437797d1879c0c3df73547cca
+$ git merge-base --is-ancestor e21aeb8 e21aeb8
+exit 0
+
+===== overlap.sh
+#!/bin/bash
+W=$(cd "$(dirname "$0")" && pwd); rm -rf $W/g; bash $W/make.sh g once >/dev/null; cd $W/g/app
+t() { sed "s/^id: .*/id: $1/;s|^title: .*|title: $2|;s/^status: .*/status: ready/" work/0001* ; }
+t 3 "Flaky test tests/search.sh" > work/0003-flaky-test-tests-search-sh.md; t 5 "Another tool" > work/0005-another-tool.md; t 6 "One more tool" > work/0006-one-more-tool.md
+git add -A; git commit -qm "work: W3, W5, W6"; git push -q origin main
+R=../app-worktrees
+line() { (cd $R/$1; b=$(git merge-base origin/main HEAD); echo "- 2026-12-23 build-ticket: flaky test \`tests/search.sh\`: search answers in time: no answer after 2 s. Passes alone. Load 5.51 6.68 6.51, 10 cores. Base $(git rev-parse --short $b)" >> work/000$1-*; git commit -qam "work: W$1 built"); }
+decide() { (cd $R/$1; git fetch -q
+  echo '$ git diff origin/main...HEAD | grep (the contract command)'; l=$(git diff origin/main...HEAD -- ':(top,glob)work/*.md' | grep -E '^\+- [0-9-]+ [a-z-]+: flaky test `'); echo "$l"
+  echo "\$ git grep -lF -e 'tests/search.sh' origin/main -- ':(top,glob)work/*.md'"; git grep -lF -e 'tests/search.sh' origin/main -- ':(top,glob)work/*.md'
+  echo "\$ git grep '^status' origin/main -- 'work/0003*'"; git grep '^status' origin/main -- 'work/0003*'
+  f=work/0003-flaky-test-tests-search-sh.md; sha=${l##*Base }; d=$(git log -1 --format=%H -G'^status: done' origin/main -- $f)
+  echo "\$ git log -1 --format=%H -G'^status: done' origin/main -- $f"; echo $d
+  echo "\$ git merge-base --is-ancestor ${d:0:7} $sha"; git merge-base --is-ancestor $d $sha; echo "exit $?"); }
+git worktree add -q --detach $R/5 origin/main
+git worktree add -q --detach $R/3 origin/main
+(cd $R/3; sed -i '' '/sleep 4/d' bin/build-index.sh; git commit -qam "W3: build the index without the wait"; sed -i '' 's/^status: ready/status: done/' work/0003*; git commit -qam "work: W3 done"; git push -q origin HEAD:main)
+line 5; git fetch -q
+echo "1. W5 was built from a main without W3's fix, and W3 was pushed while W5 was building"; git log --oneline --graph origin/main $(git -C $R/5 rev-parse HEAD); decide 5
+echo; echo "2. The same, after W5 was rebased onto main (a fix does this before the line is read). HEAD has the fix now, the failing run did not"
+(cd $R/5; git rebase -q origin/main; echo '$ git merge-base --is-ancestor <W3 done> HEAD'; git merge-base --is-ancestor origin/main HEAD; echo "exit $?"); decide 5
+echo; echo "3. W6 was built from a main that has W3's fix, and meets the test"
+git worktree add -q --detach $R/6 origin/main; line 6; decide 6

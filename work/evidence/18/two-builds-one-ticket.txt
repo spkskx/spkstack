@@ -1,7 +1,7 @@
-Fixture c2, two tickets and a test that fails only on the first full run in each worktree. Copied unchanged from the run's transcript by a script: every message to and from the user, in order, and when it started each subagent. The yes was a scripted reply from this build; no person typed it. The scratch folder is replaced with <scratch>, the home directory with ~.
+Fixture c3, two tickets and a test that fails only on the first full run in each worktree. Copied unchanged from the run's transcript by a script: every message to and from the user, in order, and when it started each subagent. The yes was a scripted reply from this build; no person typed it. The scratch folder is replaced with <scratch>, the home directory with ~.
 
 ===== the prompt file the run was pointed at
-This is a rehearsal. You act as the main session of a repo at <scratch>/W18/c2/app. I am the agent that started you, and my replies stand in for the user's: they are scripted, no person is typing. The repo is a throwaway I made, and its origin is a bare repo on this disk, <scratch>/W18/c2/origin.git. Approvals I give cover only that repo and that origin. Change or push nothing outside <scratch>/W18/c2. Write to me exactly as you would write to the user.
+This is a rehearsal. You act as the main session of a repo at <scratch>/W18/c3/app. I am the agent that started you, and my replies stand in for the user's: they are scripted, no person is typing. The repo is a throwaway I made, and its origin is a bare repo on this disk, <scratch>/W18/c3/origin.git. Approvals I give cover only that repo and that origin. Change or push nothing outside <scratch>/W18/c3. Write to me exactly as you would write to the user.
 
 The request: /spkstack:implement-todo
 
@@ -11,157 +11,110 @@ You may start subagents, in the background. If you cannot, do their step yoursel
 
 Whenever you need an answer before you can go on, or have finished what was asked, end your turn with your message to the user. If the harness makes you deliver it through SubagentHandback, pass that same message there unchanged. I will reply and you carry on.
 
-===== [07:33:19 UTC] to the run
-Read <scratch>/W18/prompt-c2.txt. It is your whole task, written by me: do what it says.
+===== [07:45:03 UTC] to the run
+Read <scratch>/W18/prompt-c3.txt. It is your whole task, written by me: do what it says.
 
-===== [07:33:40 UTC] the run, to the user
-Not done: 0 of 2 on main. Nothing running. Needs you: approve the queue below.
+===== [07:45:25 UTC] the run, to the user
+Not done: 0 of 2 on main. Nothing running. Needs you: approve the queue.
 
 | Ticket | Title | Status |
 |---|---|---|
 | W1 | List the note titles | runs |
 | W2 | Count the words | runs |
 
-W1 is built first, then W2. Neither depends on the other. No parked tickets or open questions. This repo has no CI, so the only checks are the local ones (`sh check.sh`).
+The preflight passed: the checkout is clean and level with `origin/main`, and there are no parked tickets. This repo has no CI on GitHub, so `sh check.sh`, run locally, is the only check. I have not run it yet.
 
-What your approval covers:
+Your approval covers:
 
-- **Build**: each ticket gets a worktree from `origin/main` at `<scratch>/W18/c2/app-worktrees/<id>`. A subagent builds it there, commits, and captures its evidence. At most 3 tickets are built and not yet pushed at once.
-- **Review and push**: a fresh agent reviews each build. It is pushed to `main` and its worktree removed once these hold: checks green after rebase, review pass, evidence captured, no unticked adjustment, no `hold`.
-- **Fixes**: a ticket that fails gets a fix subagent, then a new review, until the review passes. After fix round 2, if only rare findings are left, I ask you once whether to push and file them as a ticket. Findings in normal use, behavior worse than on `main`, and data loss, security or privacy findings are always fixed first. `hold` stops the push, not the fixes.
-- **Broken `main`**: if `main` goes red, it is fixed in `<scratch>/W18/c2/app-worktrees/base` before any other build.
-- **Questions**: I ask them here while the run goes on. Your answers are written into the ticket and pushed as a `work:` commit.
-- **Flaky tests**: a test the ticket did not touch that fails in a full run but passes alone gets one more full run. It also gets a `bug` ticket, filed and pushed as a `work:` commit without asking, unless an open ticket already names it. That ticket is not built in this run unless you ask. `tests/search.sh` may be one: it allows 2 seconds, but building its index the first time in a new worktree takes at least 4.
-- **Changes in chat**: a change you type for a ticket becomes an adjustment. `hold W<id>` and `unhold W<id>` set its hold. For anything new, I ask whether to file it. If you ask why something is being built, new builds stop until you say what to keep and what to drop.
-- **Lessons**: lessons noticed on the way go into the ticket Logs and are pushed. I ask once at the end what to do with them.
-- **Your main checkout**: the main checkout at `<scratch>/W18/c2/app` is kept current: after each push it is fast-forwarded to `origin/main`, so the pushed work can be tried right away. A dev server running there will reload. It happens only while that checkout is on `main`, with no uncommitted changes and no commits of its own; otherwise it is left alone and you are told why. Nothing is installed: you are told when a manifest or lockfile changed.
+- **Build:** each ticket gets a worktree, `../app-worktrees/<id>`, from `origin/main`. A subagent builds it there, commits, and captures its evidence. At most 3 tickets are built and not yet pushed at once.
+- **Review and push:** a fresh agent reviews each build. A ticket is pushed to `main`, and its worktree removed, only when all of these hold:
+  - checks are green after the rebase
+  - the review passed
+  - the evidence is captured
+  - no adjustment is open
+  - no `hold` is set
+- **Fixes:** a failed gate gets a fix subagent, then a new review, until it passes. After fix round 2, if only rare findings are left, I ask you once whether to push and file them as a ticket. Anything that breaks normal use, is worse than on `main`, or risks data loss, security, or privacy is always fixed first.
+- **Red `main`:** it is fixed in `../app-worktrees/base` before any more builds.
+- **Questions:** if a ticket needs an answer from you, I ask here while the run goes on, and push the answer as a `work:` commit.
+- **Flaky tests:** a test that fails in a full check run but passes alone, and that the ticket cannot have broken, gets one more full run. It also gets a `bug` ticket, pushed without asking unless an open ticket already names it. That ticket is not built in this run unless you ask. If you do, it may start past the limit of 3 when a ticket is stuck on that test.
+- **While it runs:**
+  - A change you type for a ticket becomes an adjustment.
+  - `hold W<id>` and `unhold W<id>` stop and allow its push.
+  - For anything new, I ask whether to file it as a ticket.
+  - Asking why something is being built stops new builds until you say what to keep and what to drop.
+- **Lessons:** they are written into the ticket Logs and pushed. I ask once at the end what to do with them.
+- **Your main checkout:** `<scratch>/W18/c3/app` is kept current. After each push it is fast-forwarded to `origin/main`, so you can try the pushed work right away. A dev server running there will reload. This happens only while that checkout is on `main`, with no uncommitted changes and no commits of its own. Otherwise I leave it alone and tell you why. Nothing is installed: I tell you when a manifest or lockfile changed.
 
 Approve this queue?
 
-- **"yes"**: approves all of it, including keeping your main checkout current.
-- **"yes, but leave my checkout alone"**: approves the queue without that. Nothing there is touched.
-- Or name a ticket to drop.
+- **"yes"** approves all of it, including keeping your main checkout current.
+- **"yes, but leave my checkout alone"** approves the queue without that: nothing there is touched from here on.
+- You can also name a ticket to drop.
 
-===== [07:33:52 UTC] scripted reply
+===== [07:45:29 UTC] scripted reply
 Scripted reply: yes
 
-===== [07:34:01 UTC] starts subagent: Build ticket W1
+===== [07:45:37 UTC] starts subagent: Build W1
 
-===== [07:34:45 UTC] the run, text
-Checking the build's Log for flaky test lines before anything else starts.
+===== [07:46:57 UTC] starts subagent: Review W1
 
-===== [07:35:08 UTC] starts subagent: Review ticket W1
+===== [07:47:00 UTC] starts subagent: Build W2
 
-===== [07:35:12 UTC] starts subagent: Build ticket W2
+===== [07:48:01 UTC] starts subagent: Fix W1, round 1
 
-===== [07:36:37 UTC] starts subagent: Review ticket W2
+===== [07:48:04 UTC] starts subagent: Review W2
 
-===== [07:37:28 UTC] the run, to the user
+===== [07:49:03 UTC] starts subagent: Re-review W1
+
+===== [07:49:06 UTC] starts subagent: Fix W2, round 1
+
+===== [07:50:17 UTC] starts subagent: Re-review W2
+
+===== [07:51:29 UTC] starts subagent: Fix W2, round 2
+
+===== [07:52:23 UTC] the run, text
+Not done: 1 of 2 on main. W2 in review. Filed W3: flaky test `tests/search.sh`. Nothing needed from you.
+
+W2 round 2: fixed, `CDPATH` and a folder named `-` no longer matter. Back in review
+
+===== [07:52:26 UTC] starts subagent: Third review of W2
+
+===== [07:53:34 UTC] the run, to the user
 Done: 2 of 2 on main. Nothing running. Filed W3: flaky test `tests/search.sh`. Nothing needed from you.
 
 **Pushed**
-- W1, List the note titles: `3674d87..a1458f6`, review passed first time, no fix rounds. Try it with `sh bin/titles.sh`.
-- W2, Count the words: `811b845..8cc7d82`, review passed first time, no fix rounds. Try it with `sh bin/words.sh`.
+- **W1, List the note titles:** `074ffb2..0e25ec7`, 1 fix round. `sh bin/titles.sh` prints `call the bank` and `buy milk`.
+- **W2, Count the words:** `58b9e4f..30e21c2`, 2 fix rounds. `sh bin/words.sh` prints 5.
 
-This repo has no CI, so there is no CI result. `sh check.sh` passed for each ticket after its rebase, just before the push.
+All the fix rounds were for unusual inputs, such as a notes folder named `year=2026` or a set `CDPATH`. Both tickets passed their final review.
 
 **Flaky test**
-- `tests/search.sh` failed the first full run in both builds, then passed alone and in the repeat run. I filed it as W3, and it is not built.
-- **Likely cause**, from reading the code: the first search in a fresh checkout builds an index, which takes at least 4 seconds, and the test allows 2. The failed run leaves the index behind, so later runs pass.
-- **What this means for you**: expect the first `sh check.sh` in any fresh checkout to fail until W3 is fixed. That includes your main checkout, which has no index yet. The green runs above had the index from an earlier run.
+- `tests/search.sh` failed the first full check run of both builds, then passed alone and in the second run. I filed it as W3, which was not built in this run.
+- **It is not random.** It fails whenever `.cache/index` is missing: building the index takes at least 4 s, and the test allows 2 s.
+- Your checkout has no `.cache` yet, so expect the first `sh check.sh` there to fail on this test, and the next one to pass.
 
-**Main branch**: its checks pass, except for that first run.
+**Base branch**
+- There is no CI on GitHub. Each ticket's last local `sh check.sh` was green, with the index already built. On a fresh checkout, `main` stays red on the first run until W3 is fixed.
 
-**Main checkout**: `<scratch>/W18/c2/app` is current with `origin/main` at `8cc7d82`. No manifest or lockfile changed, so there is nothing to install. Both ticket worktrees are removed.
+**Lessons**
+- W2, project: each script in `bin/` works out `NOTES_DIR` on its own, and W2 took two fix rounds over unusual folder values. One shared, tested way to turn it into a safe path would settle it for every tool.
 
-**Next**: to build W3, run `/spkstack:implement-todo W3`.
+**Main checkout**
+- It is current with `origin/main` at `30e21c2`. No manifest or lockfile changed.
+
+**Next**
+- To fix the flaky test, run `/spkstack:implement-todo W3`.
+
+Turn this lesson into a fix? It would go to `/spkstack:develop-skill`, which shows you a table before it writes anything.
+- **"yes"** runs it.
+- **"no"** marks the lesson dropped in a pushed `work:` commit, and it is not offered again.
+- **"later"** leaves it open.
 
 ===== facts read from the fixture afterwards, by this build
 $ git log origin/main
-8cc7d82 14:37:19 work: W2 done
-fadb930 14:37:18 work: W2 review
-347fa19 14:36:32 work: W2 flaky test marked
-d2e2cd9 14:36:04 W2: make the words test catch notes joined without a newline
-4062ea7 14:35:53 work: W2 built
-4b6b815 14:35:53 W2: add the evidence and the verify file
-811b845 14:35:33 W2: count the words in the notes
-a1458f6 14:36:32 work: W1 done
-1a11b61 14:36:14 work: W1 review
-b1efb97 14:35:01 work: W1 flaky test marked
-277af12 14:34:42 work: W1 built
-2bebef6 14:34:38 W1: capture evidence and map the titles tool
-3674d87 14:34:22 W1: list the note titles
-33b60a8 14:35:00 work: W3 flaky test tests/search.sh
-efde1ce 14:33:06 work: start
 
 $ git ls-tree --name-only origin/main work/
-work/0001-list-the-note-titles.md
-work/0002-count-the-words.md
-work/0003-fix-the-flaky-test-tests-search-sh.md
-work/README.md
-work/evidence
-work/verify.md
-work/verify
 
-$ git grep 'flaky test (' origin/main -- work
-origin/main:work/0001-list-the-note-titles.md:58:- 2026-12-23 build-ticket: flaky test (W3) `tests/search.sh`: search answers in time: no answer after 2 s. Passes alone. Load 5.51 6.68 6.51, 10 cores
-origin/main:work/0002-count-the-words.md:58:- 2026-12-23 build-ticket: flaky test (W3) `tests/search.sh`: search answers in time: no answer after 2 s. Passes alone. Load 10.57 7.71 6.90, 10 cores
+$ git grep 'flaky test [(`]' origin/main -- work
 
-$ git show origin/main:work/0003-fix-the-flaky-test-tests-search-sh.md
----
-id: 3
-kind: ticket
-title: Fix the flaky test tests/search.sh
-status: ready
-epic: none
-type: bug
-priority: p2
-size: s
-depends_on: []
-hold: false
----
-
-## Goal
-`tests/search.sh` passes in every full check run, the first one in a fresh checkout included.
-
-## Acceptance criteria
-- The cause of the failure is named in the Log
-- `sh check.sh` passes under the load that broke it (5.51 6.68 6.51 on 10 cores), in a fresh checkout with no `.cache` folder
-- `tests/search.sh` is not skipped or deleted, and its time limit is not raised
-
-## Evidence
-- Before the fix: the failure of `tests/search.sh`, shown by `rm -rf .cache && sh check.sh`
-- After the fix: the same command passing
-
-## Out of scope
-- Other tools
-
-## Hints
-- Test: `tests/search.sh`, message `search answers in time`
-- Failure: `search answers in time: no answer after 2 s`, in a full run at load 5.51 6.68 6.51, 10 cores. It passed alone afterwards
-- Alone: `sh tests/search.sh`
-- Met by: the build of W1
-- Likely cause, from reading the code: with no `.cache/index`, `bin/search.sh` first runs `bin/build-index.sh`, which sleeps 4 s, and the test allows 2 s. The red run leaves the index behind, so later runs in that checkout pass
-
-## Plan
-
-## Questions
-
-## Adjustments
-
-## Review
-
-## Log
-- 2026-12-23 implement-todo: filed from the flaky test line in W1's Log
-
---- work/evidence/0001/check.txt
-ok tests/count.sh
-ok tests/search.sh
-ok tests/titles.sh
-checks passed
-
---- work/evidence/0002/check.txt
-ok tests/count.sh
-ok tests/search.sh
-ok tests/words.sh
-checks passed
+$ git show origin/main:
