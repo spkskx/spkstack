@@ -139,7 +139,8 @@ Start the questions of every ticket in Asks (step 5) right away: write them to t
      1. A subagent still working on it: stop it, or where the harness cannot, let it finish. Review, fix, and push nothing of it.
      2. In a fresh worktree `<root>/tracking` detached at `origin/<base>`, in one commit `work: drop W<id>, W<id>`: each ticket gets `status: dropped`, an empty Questions section, and a Log line with the user's words. Its epic gets what was dropped moved from MVP scope to Out of scope with the reason, ` (dropped)` at the end of its line in Tickets, unticked, and a Log line, both quoting the user. Push with `git push origin HEAD:<base>` (rebase and retry up to 3 times), and remove the worktree. If the push fails, say so, remove no ticket worktree, and build none of the dropped tickets.
      3. Its worktree, after that push: when `git status --porcelain` prints nothing there, note its head sha and `git worktree remove <path>`, without `--force`. If it holds commits and the user was not told they would be lost, tell them and wait for a yes first. With uncommitted changes, keep it and name its path and those files.
-     4. Take it out of the queue, with any question about it. A ticket in `work/` that depends on it and was not dropped is now blocked: ask in one line whether to drop it too or build it without that dependency. On the second, take the id out of its `depends_on` in a `work:` commit from `<root>/tracking`. The other tickets do not wait for this.
+     4. Take it out of the queue, with any question about it. A ticket in `work/` that depends on it and was not dropped is now blocked.
+     5. Tell the user before any other build, review, or fix starts: what was dropped, which worktree was removed (with the head sha) or kept, and for each blocked ticket a one-line question: drop it too, or build it without that dependency? On the second, take the id out of its `depends_on` in a `work:` commit from `<root>/tracking`. The other tickets do not wait for this.
    - **Stop**: stop every running subagent. Start and push nothing until the user says what goes on. Every worktree stays as it is. For a stopped ticket they keep, abort any rebase in progress, commit what is uncommitted as `W<id>: work so far, stopped`, and add it to the open set as `parked: stopped`, so a fix finishes it. With no commits at all, remove the worktree and put the ticket at the front of Runs.
    - "Leave my checkout alone", or "keep my checkout current": it holds from the next push on.
 8. **Wait** about 2 minutes, with whatever wait the harness offers, then go back to 4.1.
@@ -163,6 +164,8 @@ W14 round 3: not fixed: conflict in src/app.ts. Kept at ../app-worktrees/14
 W16 round 2: only rare findings left (1). Push it and file them?
 W16 round 2: pushed def5678. Rare findings filed as W21
 W15 needs-info
+W17, W18 dropped. W17's worktree removed (2 commits, 0a1b2c3). W18's kept at ../app-worktrees/18: uncommitted changes in src/app.ts
+W19 depends on W17: drop it too, or build it without W17?
 ```
 
 ## 5. Questions
