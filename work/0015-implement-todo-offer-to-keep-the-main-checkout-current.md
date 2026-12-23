@@ -48,6 +48,21 @@ Level codebase: with the user's yes at the queue approval, the main checkout fol
 
 ## Review
 
+Reviewed: 47f3744 (2 commits), 2026-12-23. Result: `review: fail 1 not met (1 blocking, 0 rare)`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Step 3 offers it in the one queue approval and says a running dev server will reload | met | `skills/implement-todo/SKILL.md` step 3; all four fixture approvals show it |
+| Step 4.5: only with that yes; clean, on base, only behind; otherwise leave it alone and say why | met | step 4.5 items 1 to 4, run by the reviewer on throwaway repos |
+| Contract Worktrees, and every "not touched" line in implement-todo, state the one exception | met | `docs/ticket-contract.md` Worktrees; implement-todo Hard limits |
+| Status line and report name a changed manifest or lockfile, with the install command | met | step 4.5 item 5, step 6; `two-tickets-then-own-commit.txt` |
+| A fresh agent updates a clean checkout, and leaves a dirty one unchanged with the reason | met | `clean-checkout.txt`, `dirty-checkout.txt` |
+| An ignored file in the main checkout is not lost (added row: data loss) | not met (blocking) | Input: the checkout holds a git-ignored `secret.env` with the user's content, and the pushed commit adds a tracked file at that path. Every check passes, and `git merge --ff-only origin/main` exits 0 and silently replaces the content (git 2.50.1). The same merge with `--no-overwrite-ignore` refused and kept the file. Item 3's "Git refuses when it would overwrite an untracked file" is false for ignored files |
+| Evidence | met | shas, times, and commit counts agree across the files; scripted and seeded parts stated |
+| Comments | met | none |
+
+Notes, no row: step 4.5 item 5 compares `<old>` with `origin/<base>` directly, so a manifest only the user changed is named too; `HEAD...origin/<base>` lists only the base's side.
+
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
 - 2026-12-23 build-ticket: built. Checks: `claude plugin validate .` (`plugin-validate.txt`). Comments: only Markdown, JSON, and evidence text changed, 0 kept. Evidence in `work/evidence/15/`, four fresh runs on the final text with scripted replies. Clean checkout: fast-forwarded to the pushed commit, report names `package.json`, `package-lock.json`, and `npm ci`, nothing installed (`clean-checkout.txt`). Edited checkout: unchanged, reason given (`dirty-checkout.txt`). Two tickets: the message after W1's push has the update and the install line; then a commit of its own in the checkout stopped later updates, with the reason (`two-tickets-then-own-commit.txt`). "Yes, but leave my checkout alone": pushed, checkout not moved (`leave-my-checkout-alone.txt`).
