@@ -4,13 +4,10 @@ Before:
 checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23/repro since 2026-12-23 20:55:34 (pid 7603)
 still waiting after 6 s, stopped with TERM
 
-After (script of fix round 2):
+After (script of fix round 3):
 
---- nested call without the variable, by hand
+--- nested call without the variable, and denied files, by hand
 outer run started with: nothing special
-nested
-exit 4
-outer run started with: <&-
 nested
 exit 4
 outer run started with: <&- 2>&-
@@ -19,32 +16,42 @@ exit 4
 outer and nested under env -i:
 nested
 exit 0
-outer script replaced by origin/main's during the run:
-nested
-exit 0
 ps denied by sandbox-exec, stopped after 4 s:
-checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23fix2/repo since 2026-12-23 21:32:32 (run 574ee320fbc17543, pid 72008)
+checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23r3/repo since 2026-12-23 22:05:48 (run 64baf7aa22166d9b, pid 47293)
 checks-lock: if that run started this call and waits for it, stop this call and pass SPKSTACK_CHECKS_LOCK on to it
-sh: line 1: 72014 Terminated: 15          perl ../new.pl echo nested
-exit 143
+exit 124
+/dev/urandom denied by sandbox-exec, the input of the review:
+main:
+ran
+exit 0
+reviewed:
+checks-lock: not run: cannot open /dev/urandom: Operation not permitted
+exit 125
+new:
+ran
+exit 0
+the same, with a nested call without the variable, stopped after 4 s:
+checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23r3/repo since 2026-12-23 22:05:52 (pid 47338)
+checks-lock: if that run started this call and waits for it, stop this call and pass SPKSTACK_CHECKS_LOCK on to it
+exit 124
 
---- origin/main's script (main) and this one (new) side by side: exit code, output, error output. The 3 DIFF rows differ only in the line number of the same refusal
+--- origin/main's script (main) and this one (new) side by side: exit code, output, error output. The first 3 DIFF rows differ only in the line number of the same refusal, the one at ulimit -n 3 only in the pid (perl itself cannot start). The count of helpers left covers the whole machine, and the test file ran at the same time; a check after both had ended found none
 
 same  stdin script (3, 'CHECKS\n', '')
 same  process substitution (3, 'CHECKS\n', '')
 same  /dev/stdin (3, 'CHECKS\n', '')
 same  piped stdin (0, 'a\nb\n', '')
 same  perl -w -Mstrict -C0 (3, 'CHECKS\n', '')
-DIFF  perl -T
+DIFF  perl -T 
   main (255, '', 'Insecure $ENV{PATH} while running with -T switch at SCRIPT line 25.\n')
-  new  (255, '', 'Insecure $ENV{PATH} while running with -T switch at SCRIPT line 27.\n')
+  new  (255, '', 'Insecure $ENV{PATH} while running with -T switch at SCRIPT line 28.\n')
 same  PERL5OPT=-w (3, 'CHECKS\n', '')
-DIFF  PERL5OPT=-T
+DIFF  PERL5OPT=-T 
   main (255, '', 'Insecure $ENV{PATH} while running with -T switch at SCRIPT line 25.\n')
-  new  (255, '', 'Insecure $ENV{PATH} while running with -T switch at SCRIPT line 27.\n')
-DIFF  PERL_UNICODE
+  new  (255, '', 'Insecure $ENV{PATH} while running with -T switch at SCRIPT line 28.\n')
+DIFF  PERL_UNICODE 
   main (255, '', "syswrite() isn't allowed on :utf8 handles at SCRIPT line 101.\n")
-  new  (255, '', "syswrite() isn't allowed on :utf8 handles at SCRIPT line 156.\n")
+  new  (255, '', "syswrite() isn't allowed on :utf8 handles at SCRIPT line 173.\n")
 same  perl -x style do (3, 'CHECKS\n', '')
 same  source through -e (3, 'CHECKS\n', '')
 same  stdin closed (3, 'CHECKS\n', '')
@@ -67,7 +74,25 @@ same  process limit (3, 'CHECKS\n', '')
 same  open fd passed on (3, 'seven\n', '')
 same  fds and env of command (0, '0 1 2 3 4 1\n', '')
 same  background output (3, 'CHECKS\n', '')
+same  urandom denied (sandbox-exec) (3, 'CHECKS\n', '')
+same  /dev/null not writable (sandbox-exec) (125, '', "fatal: could not open '/dev/null' for reading and writing: Operation not permitted\nchecks-lock: not run: call it from inside a git checkout\n")
+same  caller's own alarm of 2 s (-14, '', '')
+DIFF  ulimit -n 3 
+  main (134, '', "bash: line 1:  7940 Abort trap: 6           perl $P sh -c 'echo CHECKS; exit 3'\n")
+  new  (134, '', "bash: line 1:  7943 Abort trap: 6           perl $P sh -c 'echo CHECKS; exit 3'\n")
+same  ulimit -n 4 (2, '', 'ti-2level /System/Library/Perl/5.34 /System/Library/Perl/Extras/5.34/darwin-thread-multi-2level /System/Library/Perl/Extras/5.34) at SCRIPT line 1.\nBEGIN failed--compilation aborted at SCRIPT line 1.\n')
+same  ulimit -n 5 (2, '', ' failed--compilation aborted at /System/Library/Perl/5.34/darwin-thread-multi-2level/Cwd.pm line 3.\nCompilation failed in require at SCRIPT line 3.\nBEGIN failed--compilation aborted at SCRIPT line 3.\n')
+same  ulimit -n 6 (3, 'CHECKS\n', '')
+same  ulimit -n 7 (3, 'CHECKS\n', '')
+same  ulimit -n 8 (3, 'CHECKS\n', '')
+same  ulimit -n 9 (3, 'CHECKS\n', '')
+same  ulimit -n 10 (3, 'CHECKS\n', '')
+same  ulimit -n 11 (3, 'CHECKS\n', '')
+same  ulimit -n 12 (3, 'CHECKS\n', '')
+same  ulimit -n 13 (3, 'CHECKS\n', '')
+same  ulimit -n 14 (3, 'CHECKS\n', '')
+same  ulimit -n 15 (3, 'CHECKS\n', '')
 main 150 signals at start: wrong exit 0 command finished anyway 0
 new 150 signals at start: wrong exit 0 command finished anyway 0
-helpers left: 0
-differences 3
+helpers left: 1
+differences 4

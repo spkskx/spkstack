@@ -7,6 +7,7 @@ use POSIX qw(:signal_h :sys_wait_h setpgid strftime);
 my $OUTER_RUN_VARIABLE = 'SPKSTACK_CHECKS_LOCK';
 my $STOP_GRACE_SECONDS = 10;
 my $KILL_GRACE_SECONDS = 5;
+my $PROOF_SECONDS = 10;
 my $RUN_ID_ARGUMENT = 'spkstack-checks-run=';
 my $SHOW_RUN_ID = 'print "shown\n"; close(STDOUT); readline(STDIN)';
 my %SIGNAL_NUMBER = (HUP => 1, INT => 2, TERM => 15);
@@ -33,8 +34,8 @@ sub git_path {
 }
 
 sub new_run_id {
-    open(my $random, '<:raw', '/dev/urandom') or refuse("not run: cannot open /dev/urandom: $!");
-    (read($random, my $bytes, 8) // 0) == 8 or refuse('not run: cannot read /dev/urandom');
+    open(my $random, '<:raw', '/dev/urandom') or return undef;
+    (read($random, my $bytes, 8) // 0) == 8 or return undef;
     return unpack('H*', $bytes);
 }
 
@@ -50,17 +51,32 @@ sub read_holder {
     return $holder =~ s/\n\z// ? $holder : '';
 }
 
+sub output_within {
+    my ($handle, $seconds) = @_;
+    my $deadline = time + $seconds;
+    my $output = '';
+    binmode($handle);
+    while ((my $left = $deadline - time) > 0) {
+        vec(my $readable = '', fileno($handle), 1) = 1;
+        last unless select($readable, undef, undef, $left) > 0;
+        last unless sysread($handle, $output, 65536, length $output);
+    }
+    return $output;
+}
+
 sub is_ancestor_showing_run_id {
     my ($ancestor, $run_id) = @_;
     no warnings 'exec';
-    open(my $processes, '-|', 'ps', '-A', '-ww', '-o', 'pid=', '-o', 'ppid=', '-o', 'args=') or return 0;
+    my $ps = open(my $processes, '-|', 'ps', '-A', '-ww', '-o', 'pid=', '-o', 'ppid=', '-o', 'args=') or return 0;
+    my $listing = output_within($processes, $PROOF_SECONDS);
+    kill('KILL', $ps);
+    close($processes);
     my (%parent_of, $shown);
-    while (my $process = <$processes>) {
+    for my $process (split /\n/, $listing) {
         my ($pid, $parent, $arguments) = $process =~ /\A\s*(\d+)\s+(\d+)\s+(.*)/ or next;
         $parent_of{$pid} = $parent;
         $shown ||= $parent == $ancestor && $arguments =~ / \Q$RUN_ID_ARGUMENT$run_id\E\s*\z/;
     }
-    close($processes);
     return 0 unless $shown;
     my $pid = $$;
     while ($pid = delete $parent_of{$pid}) {
@@ -96,20 +112,20 @@ sub wait_for_lock {
 
 sub show_run_id {
     my ($run_id) = @_;
-    pipe(my $holder_ended, my $holder_lives) or refuse("not run: cannot open a pipe: $!");
-    pipe(my $shown, my $show) or refuse("not run: cannot open a pipe: $!");
-    my $display = fork // refuse("not run: cannot fork: $!");
+    pipe(my $holder_ended, my $holder_lives) or return;
+    pipe(my $shown, my $show) or return;
+    my $display = fork // return;
     if (!$display) {
         no warnings 'exec';
         setpgid(0, 0);
         open(my $discarded, '>', '/dev/null') or POSIX::_exit(1);
-        POSIX::dup2(fileno($holder_ended), 0);
-        POSIX::dup2(fileno($show), 1);
-        POSIX::dup2(fileno($discarded), 2);
+        POSIX::dup2(fileno($holder_ended), 0) or POSIX::_exit(1);
+        POSIX::dup2(fileno($show), 1) or POSIX::_exit(1);
+        POSIX::dup2(fileno($discarded), 2) or POSIX::_exit(1);
         exec { $^X } $^X, '-e', $SHOW_RUN_ID, "$RUN_ID_ARGUMENT$run_id" or POSIX::_exit(1);
     }
     close($show);
-    readline($shown);
+    output_within($shown, $PROOF_SECONDS);
     return ($display, $holder_lives);
 }
 
@@ -151,7 +167,8 @@ open(my $lock, '+>>', $lock_path) or refuse("not run: cannot open $lock_path: $!
 wait_for_lock($lock, $lock_path);
 
 my $run_id = new_run_id();
-my $this_run = "$worktree since " . strftime('%Y-%m-%d %H:%M:%S', localtime) . " (run $run_id, pid $$)";
+my $proof = defined $run_id ? "run $run_id, " : '';
+my $this_run = "$worktree since " . strftime('%Y-%m-%d %H:%M:%S', localtime) . " (${proof}pid $$)";
 truncate($lock, 0);
 syswrite($lock, "$this_run\n") or refuse("not run: cannot write $lock_path: $!");
 
@@ -164,20 +181,34 @@ $SIG{CHLD} = sub { };
 
 pipe(my $announcements, my $announce) or refuse("not run: cannot open a pipe: $!");
 
-my ($display, $holder_lives) = show_run_id($run_id);
+my ($display, $holder_lives) = defined $run_id ? show_run_id($run_id) : ();
 
-my $watchdog = fork // refuse("not run: cannot fork: $!");
+sub end_display {
+    return unless $display;
+    kill('KILL', $display);
+    waitpid($display, 0);
+    undef $display;
+}
+
+sub fork_or_drop_display {
+    my $child = fork;
+    return $child if defined $child;
+    end_display();
+    return fork // refuse("not run: cannot fork: $!");
+}
+
+my $watchdog = fork_or_drop_display();
 if (!$watchdog) {
     setpgid(0, 0);
     close($announce);
-    close($holder_lives);
+    undef $holder_lives;
     stop_command_when_holder_dies($announcements);
     truncate($lock, 0);
     POSIX::_exit(0);
 }
 setpgid($watchdog, $watchdog);
 
-my $command = fork // refuse("not run: cannot fork: $!");
+my $command = fork_or_drop_display();
 if (!$command) {
     setpgid(0, 0);
     syswrite($announce, "$$\n");
@@ -202,10 +233,9 @@ until (defined $status || $interrupt) {
 stop_group($command, $interrupt) if $interrupt;
 
 truncate($lock, 0);
-for my $helper ($watchdog, $display) {
-    kill('KILL', $helper);
-    waitpid($helper, 0);
-}
+kill('KILL', $watchdog);
+waitpid($watchdog, 0);
+end_display();
 
 exit(128 + $SIGNAL_NUMBER{$interrupt}) if $interrupt;
 exit($status & 127 ? 128 + ($status & 127) : $status >> 8);

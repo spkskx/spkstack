@@ -1,4 +1,4 @@
-python3 tests/checks-lock.py on docs/checks-lock.pl before this ticket (origin/main). The script_that_can_be_read_only_once test stops at its nested call without the variable, which this script does not support; the script itself does run from a pipe (see by-hand.txt)
+python3 tests/checks-lock.py on docs/checks-lock.pl before this ticket (origin/main). script_that_can_be_read_only_once stops at its nested call without the variable, which this script does not support. run_without_a_proof fails only because the waiting message does not name the variable: the command itself runs (exit 3, ran)
 
 command_succeeds
     out | [two words][$HOME]
@@ -19,54 +19,72 @@ signal_stops_a_waiter
     TERM: waiter ended with -15, its command ran: False
   ok
 two_worktrees_take_turns
-    worktree 1 | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock pq69ogv2/two_worktrees_take_turns/work trees/2 since 2026-12-23 21:34:40 (pid 82016)
-    worktree 1 | checks-lock: waited 3 s, starting
-    worktree 1 | worktree-1 start 21:34:43
-    worktree 1 | worktree-1 end 21:34:46
-    worktree 2 | worktree-2 start 21:34:40
-    worktree 2 | worktree-2 end 21:34:43
+    worktree 1 | worktree-1 start 21:54:50
+    worktree 1 | worktree-1 end 21:54:53
+    worktree 2 | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock xgxtcw_g/two_worktrees_take_turns/work trees/1 since 2026-12-23 21:54:50 (pid 2275)
+    worktree 2 | checks-lock: waited 3 s, starting
+    worktree 2 | worktree-2 start 21:54:53
+    worktree 2 | worktree-2 end 21:54:56
   ok
 killed_holder_is_taken_over
-    first | first start 21:34:46
-    first | killed with -9 at 21:34:46
-    second | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock pq69ogv2/killed_holder_is_taken_over/work trees/1 since 2026-12-23 21:34:46 (pid 82045)
-    second | checks-lock: waited 0 s, starting
-    second | second start 21:34:46
-    second | second end 21:34:47
+    first | first start 21:54:56
+    first | killed with -9 at 21:54:56
+    second | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock xgxtcw_g/killed_holder_is_taken_over/work trees/1 since 2026-12-23 21:54:56 (pid 2336)
+    second | checks-lock: waited 1 s, starting
+    second | second start 21:54:57
+    second | second end 21:54:58
   ok
 main_checkout_shares_the_lock
-    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock pq69ogv2/main_checkout_shares_the_lock/main checkout since 2026-12-23 21:34:47 (pid 82071)
-    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock pq69ogv2/main_checkout_shares_the_lock/work trees/1 since 2026-12-23 21:34:50 (pid 82083)
+    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock xgxtcw_g/main_checkout_shares_the_lock/main checkout since 2026-12-23 21:54:58 (pid 2372)
+    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock xgxtcw_g/main_checkout_shares_the_lock/work trees/1 since 2026-12-23 21:55:00 (pid 2545)
   ok
 nested_call_runs_at_once
     nested | inner
   ok
 nested_call_without_the_variable_runs_at_once
-    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock pq69ogv2/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 21:34:52 (pid 82165)
+    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock xgxtcw_g/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 21:55:03 (pid 2738)
     variable unset: still waiting after 10 s
-    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock pq69ogv2/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 21:35:02 (pid 82243)
+    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock xgxtcw_g/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 21:55:13 (pid 2961)
     environment cleared: still waiting after 10 s
-    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock pq69ogv2/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 21:35:12 (pid 82339)
+    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock xgxtcw_g/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 21:55:23 (pid 3227)
     from another worktree: still waiting after 10 s
-    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock pq69ogv2/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 21:35:22 (pid 82356)
+    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock xgxtcw_g/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 21:55:33 (pid 3500)
     through a run of another repo: still waiting after 10 s
   FAILED AssertionError waited on its own outer run: variable unset, environment cleared, from another worktree, through a run of another repo
 script_that_can_be_read_only_once_runs_the_command
-  FAILED TimeoutExpired Command '['sh', '-c', 'script=$1; shift; perl - "$@" < "$script"', 'sh', '/private/tmp/claude-501/s/032507980222/scratchpad/w23fix2/main.pl', 'sh', '-c', 'unset SPKSTACK_CHECKS_LOCK; perl "$1" sh -c "echo nested; exit 4"; echo "nested exit $?"; exit 3', 'sh', '/private/tmp/claude-501/s/032507980222/scratchpad/w23fix2/main.pl']' timed out after 20 seconds
+  FAILED TimeoutExpired Command '['sh', '-c', 'script=$1; shift; perl - "$@" < "$script"', 'sh', '/private/tmp/claude-501/s/032507980222/scratchpad/w23r3/base.pl', 'sh', '-c', 'unset SPKSTACK_CHECKS_LOCK; perl "$1" sh -c "echo nested; exit 4"; echo "nested exit $?"; exit 3', 'sh', '/private/tmp/claude-501/s/032507980222/scratchpad/w23r3/base.pl']' timed out after 20 seconds
+run_without_a_proof_still_runs_the_command
+    /dev/urandom cannot be opened: exit 3, ['ran'], nested call waited with the message: False
+    /dev/urandom gives nothing: exit 3, ['ran'], nested call waited with the message: False
+    first pipe of the display fails: exit 3, ['ran'], nested call waited with the message: False
+    second pipe of the display fails: exit 3, ['ran'], nested call waited with the message: False
+    fork of the display fails: exit 125, ['checks-lock: not run: cannot fork: Resource temporarily unavailable'], nested call waited with the message: False
+    display cannot open /dev/null: exit 3, ['ran'], nested call waited with the message: False
+    display cannot run perl: exit 3, ['ran'], nested call waited with the message: False
+    display never answers: exit 3, ['ran'], nested call waited with the message: False
+    watchdog has no process left beside the display: exit 125, ['checks-lock: not run: cannot fork: Resource temporarily unavailable'], nested call waited with the message: False
+    command has no process left beside the display: exit 3, ['ran'], nested call waited with the message: False
+  FAILED AssertionError did not fall back to a run without a proof: /dev/urandom cannot be opened, /dev/urandom gives nothing, first pipe of the display fails, second pipe of the display fails, fork of the display fails, display cannot open /dev/null, display cannot run perl, display never answers, watchdog has no process left beside the display, command has no process left beside the display
+waiter_whose_ps_fails_or_hangs_takes_its_turn
+    ps fails: exit 0 after 1 s
+    fails | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock xgxtcw_g/waiter_whose_ps_fails_or_hangs_takes_its_turn/work trees/1 since 2026-12-23 21:57:41 (pid 7622)
+    fails | checks-lock: waited 2 s, starting
+    fails | ran
+  FAILED AssertionError 
 no_helper_outlives_the_run
     KILL: 2 child processes, 0 survivors
     TERM: 2 child processes, 0 survivors
   ok
 unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents
     first process: ran while the lock was held: False
-    first process | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock pq69ogv2/unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents/work trees/1 since 2026-12-23 21:36:02 (pid 1)
+    first process | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock xgxtcw_g/unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents/work trees/1 since 2026-12-23 21:57:44 (pid 1)
     first process | checks-lock: waited 2 s, starting
     another parent: ran while the lock was held: False
-    another parent | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock pq69ogv2/unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents/work trees/1 since 2026-12-23 21:36:05 (pid 81545)
+    another parent | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock xgxtcw_g/unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents/work trees/1 since 2026-12-23 21:57:46 (pid 2011)
     another parent | checks-lock: waited 2 s, starting
   ok
 detached_call_without_the_variable_says_why_it_waits
-    detached | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock pq69ogv2/detached_call_without_the_variable_says_why_it_waits/work trees/1 since 2026-12-23 21:36:07 (pid 82786)
+    detached | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock xgxtcw_g/detached_call_without_the_variable_says_why_it_waits/work trees/1 since 2026-12-23 21:57:48 (pid 8093)
   FAILED AssertionError 
 leftover_of_an_ended_run_takes_its_turn
     let_finish: leftover1 start, leftover1 end, other start, other end, leftover2 start, leftover2 end
@@ -79,14 +97,14 @@ daemon_left_behind_does_not_hold
 refuses_where_it_cannot_lock
     outside git | fatal: not a git repository (or any of the parent directories): .git
     outside git | checks-lock: not run: call it from inside a git checkout
-    read-only | checks-lock: not run: cannot open /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock pq69ogv2/refuses_where_it_cannot_lock/main checkout/.git/spkstack-checks.lock: Permission denied
+    read-only | checks-lock: not run: cannot open /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock xgxtcw_g/refuses_where_it_cannot_lock/main checkout/.git/spkstack-checks.lock: Permission denied
   ok
 waiters_never_overlap
     200 rounds, holder or its process group killed with -9 at a random moment, 4 waiters each
-    921 critical sections entered, 0 overlaps
+    918 critical sections entered, 0 overlaps
   ok
 race_check_sees_overlaps_without_a_lock
     same race without the script: 15 entered, 30 overlaps
   ok
-16 passed, 3 failed, on Darwin 27.2.0
+16 passed, 5 failed, on Darwin 27.2.0
 exit 1

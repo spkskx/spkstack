@@ -268,6 +268,100 @@ def script_that_can_be_read_only_once_runs_the_command(fixture):
     assert not wrong, f"did not run the command under the lock: {', '.join(wrong)}"
 
 
+BREAK_PROOF = r"""
+package BreakProof;
+use strict;
+use warnings;
+use Errno qw(EACCES EAGAIN EMFILE);
+my ($fault, $which) = (split(/=/, $ENV{BREAK_PROOF}), 0);
+delete $ENV{BREAK_PROOF};
+my ($forks, $pipes) = (0, 0);
+$^X = $which if $fault eq 'perl';
+sub reached { open(my $file, '>>', "$INC{'BreakProof.pm'}.reached"); print $file "$fault\n"; }
+no warnings 'once';
+*CORE::GLOBAL::open = sub (*;$@) {
+    my ($handle, $mode, @rest) = @_;
+    if ($fault eq 'open' && @rest && $rest[0] eq $which) { reached(); $! = EACCES; return 0; }
+    if ($fault eq 'empty' && @rest && $rest[0] eq $which) { reached(); @rest = ('/dev/null'); }
+    return CORE::open($_[0], $mode, @rest);
+};
+*CORE::GLOBAL::fork = sub () {
+    if ($fault eq 'fork' && ++$forks == $which) { reached(); $! = EAGAIN; return undef; }
+    return CORE::fork();
+};
+*CORE::GLOBAL::pipe = sub (**) {
+    if ($fault eq 'pipe' && ++$pipes == $which) { reached(); $! = EMFILE; return 0; }
+    return CORE::pipe($_[0], $_[1]);
+};
+1;
+"""
+RUN_WITH_NESTED_WAITER = """
+echo ran
+env -u "$1" perl "$2" touch "$3.nested-ran" 2> "$3.err" &
+turns=0
+while [ $turns -lt 100 ] && ! grep -q "$1" "$3.err"; do sleep 0.1; turns=$((turns + 1)); done
+kill $!
+exit 3
+"""
+
+
+def run_without_a_proof_still_runs_the_command(fixture):
+    (fixture.root / "BreakProof.pm").write_text(BREAK_PROOF)
+    reached = fixture.root / "BreakProof.pm.reached"
+    hangs = fixture.root / "hangs"
+    hangs.write_text(f"#!/bin/sh\necho > '{reached}'\nexec sleep 60\n")
+    hangs.chmod(0o755)
+    faults = {
+        "/dev/urandom cannot be opened": "open=/dev/urandom",
+        "/dev/urandom gives nothing": "empty=/dev/urandom",
+        "first pipe of the display fails": "pipe=2",
+        "second pipe of the display fails": "pipe=3",
+        "fork of the display fails": "fork=1",
+        "display cannot open /dev/null": "open=/dev/null",
+        "display cannot run perl": "perl=/no/such/perl",
+        "display never answers": f"perl={hangs}",
+        "watchdog has no process left beside the display": "fork=2",
+        "command has no process left beside the display": "fork=3",
+    }
+    wrong = []
+    for number, (what, fault) in enumerate(faults.items()):
+        reached.unlink(missing_ok=True)
+        files = fixture.root / str(number)
+        wrapper = ["env", f"BREAK_PROOF={fault}", "perl", f"-I{fixture.root}", "-MBreakProof", str(SCRIPT)]
+        run = fixture.start(
+            fixture.linked[0], "sh", "-c", RUN_WITH_NESTED_WAITER, "sh", OUTER_RUN_VARIABLE, SCRIPT, files,
+            wrapper=wrapper,
+        )
+        code, out, err = finish_or_stop(run, 40)
+        message = Path(f"{files}.err")
+        waited = message.exists() and "waiting, held by" in message.read_text() and OUTER_RUN_VARIABLE in message.read_text()
+        skipped = Path(f"{files}.nested-ran").exists()
+        happened = reached.exists() or fault == "perl=/no/such/perl"
+        print(f"    {what}: exit {code}, {(err + out).splitlines()}, nested call waited with the message: {waited}")
+        if (code, out, err, waited, skipped, happened) != (3, "ran\n", "", True, False, True):
+            wrong.append(what)
+    assert not wrong, f"did not fall back to a run without a proof: {', '.join(wrong)}"
+
+
+def waiter_whose_ps_fails_or_hangs_takes_its_turn(fixture):
+    for what, body in (("fails", "exit 1"), ("hangs", "exec sleep 60")):
+        tools = fixture.root / what
+        tools.mkdir()
+        (tools / "ps").write_text(f'#!/bin/sh\necho > "{tools}/called"\n{body}\n')
+        (tools / "ps").chmod(0o755)
+        holder = fixture.start(fixture.linked[0], "sleep", "2")
+        time.sleep(0.7)
+        path = f"PATH={tools}:{os.environ['PATH']}"
+        waiter = fixture.start(fixture.linked[1], "echo", "ran", wrapper=["env", path, "perl", str(SCRIPT)])
+        started = time.time()
+        code, out, err = finish_or_stop(waiter, 30)
+        print(f"    ps {what}: exit {code} after {time.time() - started:.0f} s")
+        show(what, err + out)
+        assert holder.wait(timeout=10) == 0
+        holder.communicate()
+        assert (tools / "called").exists() and (code, out) == (0, "ran\n") and OUTER_RUN_VARIABLE in err
+
+
 def children_of(pid):
     return list(map(int, subprocess.run(["pgrep", "-P", str(pid)], capture_output=True, text=True).stdout.split()))
 
@@ -487,6 +581,8 @@ TESTS = [
     nested_call_runs_at_once,
     nested_call_without_the_variable_runs_at_once,
     script_that_can_be_read_only_once_runs_the_command,
+    run_without_a_proof_still_runs_the_command,
+    waiter_whose_ps_fails_or_hangs_takes_its_turn,
     no_helper_outlives_the_run,
     unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents,
     detached_call_without_the_variable_says_why_it_waits,
