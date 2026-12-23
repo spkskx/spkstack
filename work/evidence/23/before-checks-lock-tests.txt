@@ -7,7 +7,7 @@ exit_code_is_passed_through
     {'exit 7': 7, 'killed by SIGSEGV': 139, 'no such command': 127, 'exit 0 afterwards': 0}
   ok
 signal_stops_the_command
-    INT: exit 130, survivors [], next run 0 in 0.1 s
+    INT: exit 130, survivors [], next run 0 in 0.0 s
     TERM: exit 143, survivors [], next run 0 in 0.0 s
     HUP: exit 129, survivors [], next run 0 in 0.0 s
   ok
@@ -19,40 +19,48 @@ signal_stops_a_waiter
     TERM: waiter ended with -15, its command ran: False
   ok
 two_worktrees_take_turns
-    worktree 1 | worktree-1 start 20:56:03
-    worktree 1 | worktree-1 end 20:56:06
-    worktree 2 | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock tey2f7ap/two_worktrees_take_turns/work trees/1 since 2026-12-23 20:56:03 (pid 7860)
-    worktree 2 | checks-lock: waited 3 s, starting
-    worktree 2 | worktree-2 start 20:56:06
-    worktree 2 | worktree-2 end 20:56:09
+    worktree 1 | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock b_hgg5fz/two_worktrees_take_turns/work trees/2 since 2026-12-23 21:10:04 (pid 79469)
+    worktree 1 | checks-lock: waited 3 s, starting
+    worktree 1 | worktree-1 start 21:10:07
+    worktree 1 | worktree-1 end 21:10:10
+    worktree 2 | worktree-2 start 21:10:04
+    worktree 2 | worktree-2 end 21:10:07
   ok
 killed_holder_is_taken_over
-    first | first start 20:56:09
-    first | killed with -9 at 20:56:09
-    second | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock tey2f7ap/killed_holder_is_taken_over/work trees/1 since 2026-12-23 20:56:09 (pid 7906)
+    first | first start 21:10:10
+    first | killed with -9 at 21:10:10
+    second | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock b_hgg5fz/killed_holder_is_taken_over/work trees/1 since 2026-12-23 21:10:10 (pid 79522)
     second | checks-lock: waited 0 s, starting
-    second | second start 20:56:09
-    second | second end 20:56:10
+    second | second start 21:10:10
+    second | second end 21:10:11
   ok
 main_checkout_shares_the_lock
-    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock tey2f7ap/main_checkout_shares_the_lock/main checkout since 2026-12-23 20:56:10 (pid 7934)
-    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock tey2f7ap/main_checkout_shares_the_lock/work trees/1 since 2026-12-23 20:56:13 (pid 7957)
+    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock b_hgg5fz/main_checkout_shares_the_lock/main checkout since 2026-12-23 21:10:11 (pid 79548)
+    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock b_hgg5fz/main_checkout_shares_the_lock/work trees/1 since 2026-12-23 21:10:13 (pid 79560)
   ok
 nested_call_runs_at_once
     nested | inner
   ok
 nested_call_without_the_variable_runs_at_once
-    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock tey2f7ap/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 20:56:15 (pid 8024)
+    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock b_hgg5fz/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 21:10:16 (pid 79601)
     variable unset: still waiting after 10 s
-    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock tey2f7ap/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 20:56:25 (pid 8034)
+    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock b_hgg5fz/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 21:10:26 (pid 79617)
     environment cleared: still waiting after 10 s
-    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock tey2f7ap/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 20:56:35 (pid 8063)
+    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock b_hgg5fz/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 21:10:36 (pid 79671)
     from another worktree: still waiting after 10 s
-    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock tey2f7ap/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 20:56:45 (pid 8075)
+    stopped | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock b_hgg5fz/nested_call_without_the_variable_runs_at_once/work trees/1 since 2026-12-23 21:10:46 (pid 79682)
     through a run of another repo: still waiting after 10 s
   FAILED AssertionError waited on its own outer run: variable unset, environment cleared, from another worktree, through a run of another repo
+unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents
+    first process: ran while the lock was held: False
+    first process | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock b_hgg5fz/unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents/work trees/1 since 2026-12-23 21:10:56 (pid 1)
+    first process | checks-lock: waited 2 s, starting
+    another parent: ran while the lock was held: False
+    another parent | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock b_hgg5fz/unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents/work trees/1 since 2026-12-23 21:10:58 (pid 76568)
+    another parent | checks-lock: waited 2 s, starting
+  ok
 detached_call_without_the_variable_says_why_it_waits
-    detached | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock tey2f7ap/detached_call_without_the_variable_says_why_it_waits/work trees/1 since 2026-12-23 20:56:55 (pid 8105)
+    detached | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock b_hgg5fz/detached_call_without_the_variable_says_why_it_waits/work trees/1 since 2026-12-23 21:11:00 (pid 79807)
   FAILED AssertionError 
 leftover_of_an_ended_run_takes_its_turn
     let_finish: leftover1 start, leftover1 end, other start, other end, leftover2 start, leftover2 end
@@ -65,14 +73,14 @@ daemon_left_behind_does_not_hold
 refuses_where_it_cannot_lock
     outside git | fatal: not a git repository (or any of the parent directories): .git
     outside git | checks-lock: not run: call it from inside a git checkout
-    read-only | checks-lock: not run: cannot open /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock tey2f7ap/refuses_where_it_cannot_lock/main checkout/.git/spkstack-checks.lock: Permission denied
+    read-only | checks-lock: not run: cannot open /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock b_hgg5fz/refuses_where_it_cannot_lock/main checkout/.git/spkstack-checks.lock: Permission denied
   ok
 waiters_never_overlap
     200 rounds, holder or its process group killed with -9 at a random moment, 4 waiters each
-    929 critical sections entered, 0 overlaps
+    903 critical sections entered, 0 overlaps
   ok
 race_check_sees_overlaps_without_a_lock
     same race without the script: 15 entered, 30 overlaps
   ok
-14 passed, 2 failed, on Darwin 27.2.0
+15 passed, 2 failed, on Darwin 27.2.0
 exit 1

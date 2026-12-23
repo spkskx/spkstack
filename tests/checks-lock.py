@@ -247,6 +247,36 @@ def nested_call_without_the_variable_runs_at_once(fixture):
     assert not stuck, f"waited on its own outer run: {', '.join(stuck)}"
 
 
+def unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents(fixture):
+    lock = fixture.main / ".git" / "spkstack-checks.lock"
+    skipped = []
+    for whose, pid in (("first process", 1), ("another parent", os.getpid())):
+        go, ran = fixture.root / f"go.{pid}", fixture.root / f"ran.{pid}"
+        holder = fixture.start(
+            fixture.linked[0], "sh", "-c", 'echo held; while [ ! -e "$1" ]; do sleep 0.05; done', "sh", go
+        )
+        assert holder.stdout.readline() == "held\n"
+        line, replaced = re.subn(r"pid \d+\)$", f"pid {pid})", lock.read_text().rstrip("\n"))
+        assert replaced == 1, line
+        lock.write_text(f"{line}\n")
+        other = fixture.start(fixture.linked[1], "touch", ran)
+        try:
+            other.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            pass
+        ran_early = ran.exists()
+        go.touch()
+        assert holder.wait(timeout=20) == 0
+        holder.communicate()
+        _, err = other.communicate(timeout=20)
+        print(f"    {whose}: ran while the lock was held: {ran_early}")
+        show(whose, err)
+        assert other.returncode == 0 and ran.exists()
+        if ran_early or "waiting, held by" not in err:
+            skipped.append(whose)
+    assert not skipped, f"skipped the lock of a foreign run whose pid is its {', '.join(skipped)}"
+
+
 DETACH = """
 perl -MPOSIX -e 'exit if fork; POSIX::setsid(); exec @ARGV' env -u "$1" perl "$2" touch "$3/ran" 2> "$3/err"
 while [ ! -e "$3/go" ]; do sleep 0.05; done
@@ -416,6 +446,7 @@ TESTS = [
     main_checkout_shares_the_lock,
     nested_call_runs_at_once,
     nested_call_without_the_variable_runs_at_once,
+    unrelated_call_waits_when_the_holder_pid_is_one_of_its_parents,
     detached_call_without_the_variable_says_why_it_waits,
     leftover_of_an_ended_run_takes_its_turn,
     daemon_left_behind_does_not_hold,

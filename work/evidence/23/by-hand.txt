@@ -4,14 +4,15 @@ Before:
 checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23/repro since 2026-12-23 20:55:34 (pid 7603)
 still waiting after 6 s, stopped with TERM
 
-After:
+After (script of fix round 1):
 nested-ok
-perl $L sh -c "env -u SPKSTACK_CHECKS_LOCK perl $L echo nested-ok"  0.03s user 0.02s system 50% cpu 0.105 total
 exit 0
 
 After, with ps denied by sandbox-exec (the first line is a probe that ps is denied):
 sh: /bin/ps: Operation not permitted
-checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23/repro since 2026-12-23 20:58:11 (pid 15500)
+checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23fix1/repo since 2026-12-23 21:15:54 (run 11b11d8e09509d5d, pid 11194)
 checks-lock: if that run started this call and waits for it, stop this call and pass SPKSTACK_CHECKS_LOCK on to it
 exit 143
 Stopped by hand after 4 s.
+
+Also run by hand, each exit 0 with the nested command run at once: outer and nested call both under env -i, the script called by a relative path, and an outer command with 3000 lines in its arguments. `env` through the script gives the caller's environment plus SPKSTACK_CHECKS_LOCK.
