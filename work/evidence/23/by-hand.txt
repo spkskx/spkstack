@@ -1,0 +1,34 @@
+By hand, in a fixture repo. SCRIPT is the script named in each heading. timeout stops the run after 6 seconds (exit 124).
+
+== origin/main's script
+
+$ timeout 6 perl $SCRIPT sh -c "env -u SPKSTACK_CHECKS_LOCK perl $SCRIPT echo nested-ok"
+checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23r4/fixture since 2026-12-23 23:11:25 (pid 55349)
+exit 124
+
+$ timeout 6 perl $SCRIPT sh -c "env -i perl $SCRIPT echo nested-ok"
+checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23r4/fixture since 2026-12-23 23:11:31 (pid 55423)
+exit 124
+
+$ timeout 6 perl $SCRIPT sh -c "env -i SPKSTACK_CHECKS_LOCK=\"\$SPKSTACK_CHECKS_LOCK\" perl $SCRIPT echo nested-ok"
+nested-ok
+exit 0
+
+== the simple version
+
+$ timeout 6 perl $SCRIPT sh -c "env -u SPKSTACK_CHECKS_LOCK perl $SCRIPT echo nested-ok"
+checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23r4/fixture since 2026-12-23 23:11:37 (pid 55510)
+checks-lock: if that run started this call, its SPKSTACK_CHECKS_LOCK is missing from this environment: stop this call and pass the variable on
+exit 124
+
+$ timeout 6 perl $SCRIPT sh -c "env -i perl $SCRIPT echo nested-ok"
+checks-lock: waiting, held by /private/tmp/claude-501/s/032507980222/scratchpad/w23r4/fixture since 2026-12-23 23:11:43 (pid 55520)
+checks-lock: if that run started this call, its SPKSTACK_CHECKS_LOCK is missing from this environment: stop this call and pass the variable on
+exit 124
+
+$ timeout 6 perl $SCRIPT sh -c "env -i SPKSTACK_CHECKS_LOCK=\"\$SPKSTACK_CHECKS_LOCK\" perl $SCRIPT echo nested-ok"
+nested-ok
+exit 0
+
+$ pgrep -fl "w23r4/(old|new).pl"
+nothing left running

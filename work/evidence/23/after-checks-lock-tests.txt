@@ -1,0 +1,115 @@
+claude plugin validate . && python3 tests/checks-lock.py, through docs/checks-lock.pl, on the simple version (fix round 4)
+
+Validating marketplace manifest: /Users/spk/projects/personal/spkstack-worktrees/23/.claude-plugin/marketplace.json
+
+Validating plugin: /Users/spk/projects/personal/spkstack-worktrees/23/CLAUDE.md
+
+⚠ Found 1 warning:
+
+  ❯ root: CLAUDE.md at the plugin root is not loaded as project context. To ship context with your plugin, use a skill (skills/<name>/SKILL.md) instead.
+
+Provides:
+
+  ❯ skills: spkstack:develop-skill
+  ❯ skills: spkstack:implement-idea
+  ❯ skills: spkstack:implement-todo
+  ❯ skills: spkstack:plan-implementation
+  ❯ skills: spkstack:retro
+  ❯ skills: spkstack:review
+  ❯ skills: spkstack:setup
+  ❯ skills: spkstack:spkmode
+
+Hosts not read for: skills (8)
+
+Plugin directory checks for /Users/spk/projects/personal/spkstack-worktrees/23. The plugin directory is the catalog that plugins are submitted to; this is a subset of what it runs.
+
+⚠ Found 1 plugin directory warning:
+
+  ❯ .claude-plugin/plugin.json icon: No icon (ICON_MISSING). No icon found in the plugin. The validator looked for `icon` in plugin.json and for a file at .claude-plugin/icon.png or .svg, assets/icon.png or .svg, or a similar path.
+    Fix: Add a square PNG to the plugin folder at .claude-plugin/icon.png, or set `icon` in plugin.json to the path of a square PNG or JPEG in the plugin: 512 to 2048 px on each side, under 2 MB. SVG and WebP are not accepted. That file may become the listing icon only once: the first time the plugin is saved or submitted in the developer portal. Adding or changing it later does not change the icon.
+
+About these checks:
+
+  ❯ This folder also holds a marketplace manifest. The plugin directory treats such a folder as a plugin, so these checks cover only the plugin in this folder. To check another plugin that the marketplace lists, run validate on that plugin's folder.
+
+These plugin directory checks do not change the result below.
+
+The directory also runs a safety scan and a policy review that this command does not.
+
+✔ Validation passed with warnings
+command_succeeds
+    out | [two words][$HOME]
+  ok
+exit_code_is_passed_through
+    {'exit 7': 7, 'killed by SIGSEGV': 139, 'no such command': 127, 'exit 0 afterwards': 0}
+  ok
+signal_stops_the_command
+    INT: exit 130, survivors [], next run 0 in 0.0 s
+    TERM: exit 143, survivors [], next run 0 in 0.0 s
+    HUP: exit 129, survivors [], next run 0 in 0.0 s
+  ok
+command_that_ignores_term_is_killed
+    exit 143 after 10 s, command alive: False
+  ok
+signal_stops_a_waiter
+    INT: waiter ended with -2, its command ran: False
+    TERM: waiter ended with -15, its command ran: False
+  ok
+two_worktrees_take_turns
+    worktree 1 | worktree-1 start 23:10:23
+    worktree 1 | worktree-1 end 23:10:26
+    worktree 2 | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock 6t5xgvea/two_worktrees_take_turns/work trees/1 since 2026-12-23 23:10:23 (pid 48010)
+    worktree 2 | checks-lock: if that run started this call, its SPKSTACK_CHECKS_LOCK is missing from this environment: stop this call and pass the variable on
+    worktree 2 | checks-lock: waited 3 s, starting
+    worktree 2 | worktree-2 start 23:10:26
+    worktree 2 | worktree-2 end 23:10:29
+  ok
+killed_holder_is_taken_over
+    first | first start 23:10:29
+    first | killed with -9 at 23:10:29
+    second | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock 6t5xgvea/killed_holder_is_taken_over/work trees/1 since 2026-12-23 23:10:29 (pid 48140)
+    second | checks-lock: waited 0 s, starting
+    second | second start 23:10:29
+    second | second end 23:10:30
+  ok
+main_checkout_shares_the_lock
+    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock 6t5xgvea/main_checkout_shares_the_lock/main checkout since 2026-12-23 23:10:30 (pid 48192)
+    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock 6t5xgvea/main_checkout_shares_the_lock/work trees/1 since 2026-12-23 23:10:33 (pid 48221)
+  ok
+nested_call_runs_at_once
+    nested | inner
+  ok
+nested_call_without_the_variable_says_why_it_waits
+    nested | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock 6t5xgvea/nested_call_without_the_variable_says_why_it_waits/work trees/1 since 2026-12-23 23:10:35 (pid 48260)
+    nested | checks-lock: if that run started this call, its SPKSTACK_CHECKS_LOCK is missing from this environment: stop this call and pass the variable on
+    nested | checks-lock: waited 0 s, starting
+    outer run ends: exit 0, nested call ended: True, it ran: True
+    nested | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock 6t5xgvea/nested_call_without_the_variable_says_why_it_waits/work trees/1 since 2026-12-23 23:10:35 (pid 48295)
+    nested | checks-lock: if that run started this call, its SPKSTACK_CHECKS_LOCK is missing from this environment: stop this call and pass the variable on
+    outer run is stopped: exit 143, nested call ended: True, it ran: False
+  ok
+leftover_of_an_ended_run_takes_its_turn
+    let_finish: leftover1 start, leftover1 end, other start, other end, leftover2 start, leftover2 end
+    kill_script: leftover1 start, leftover1 end, other start, other end, leftover2 start, leftover2 end
+    kill_script_and_children: leftover1 start, leftover1 end, other start, other end, leftover2 start, leftover2 end
+  ok
+daemon_left_behind_does_not_hold
+    daemon alive: True, next run exit 0 in 0.0 s
+  ok
+refuses_where_it_cannot_lock
+    outside git | fatal: not a git repository (or any of the parent directories): .git
+    outside git | checks-lock: not run: call it from inside a git checkout
+    read-only | checks-lock: not run: cannot open /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock 6t5xgvea/refuses_where_it_cannot_lock/main checkout/.git/spkstack-checks.lock: Permission denied
+  ok
+waiters_never_overlap
+    200 rounds, holder or its process group killed with -9 at a random moment, 4 waiters each
+    913 critical sections entered, 0 overlaps
+  ok
+race_check_sees_overlaps_without_a_lock
+    same race without the script: 15 entered, 30 overlaps
+  ok
+15 passed, 0 failed, on Darwin 27.2.0
+
+real	1m24.813s
+user	0m28.053s
+sys	0m23.975s

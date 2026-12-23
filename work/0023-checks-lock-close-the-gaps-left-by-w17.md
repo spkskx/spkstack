@@ -36,19 +36,16 @@ Level check: a check run cannot wait forever on its own outer run without saying
 - Copy: the test `nested_call_runs_at_once` in `tests/checks-lock.py`.
 
 ## Plan
-- Reproduce first: new tests in `tests/checks-lock.py`, each with a time limit that stops the stuck run, against the script as it is.
-- Approach: a call that finds the lock taken runs under it when the outer run's line is in `SPKSTACK_CHECKS_LOCK` (as now), or when the pid in that line is one of its parent processes, read from one `ps` call per holder. A process left over from an ended run has lost that parent, so it waits.
-- A call that is not a child of its outer run, or cannot run `ps`, cannot be told from any other call. So the waiting message gets a second line that names the cause and the variable.
-- Files: `docs/checks-lock.pl`, `tests/checks-lock.py`, `docs/ticket-contract.md` (One full check run at a time), `skills/setup/SKILL.md` step 7.1, `skills/develop-skill/SKILL.md` step 4.7, `work/verify/checks-lock.md`.
-- Copy: the test `nested_call_runs_at_once`.
+Simple version (2026-12-23, replaces the detection of nested calls):
+- `docs/checks-lock.pl`: `origin/main`'s script plus one line in the waiting message, which names the cause and `SPKSTACK_CHECKS_LOCK`, and says to stop the call and pass the variable on. Printed for every waiting call, with no condition.
+- `tests/checks-lock.py`: one new test, where the outer run ends and where it is stopped. It fails on `origin/main`'s script.
+- `docs/ticket-contract.md` (One full check run at a time), `skills/setup/SKILL.md` step 7.1, `skills/develop-skill/SKILL.md` step 4.7, `work/verify/checks-lock.md`.
 - Out of scope: Linux, the version bump (the caller does it at the push).
-- Evidence: the full test output on the old and the new script, the Hints' command by hand, a copy of the script that skips the lock for every call, and the grep.
-- Risks: a wrong skip would let two runs overlap. The existing turn-taking, leftover, and race tests cover that. W22 edits the same line of `develop-skill` or its neighbors.
 
 ## Questions
 
 ## Adjustments
-- [ ] 2026-12-23: "Use the simple version": remove the detection of a nested call that lost its variable. It waits, and prints the cause and the fix. The contract tells checks that clear the environment to pass the variable on.
+- [x] 2026-12-23: "Use the simple version": remove the detection of a nested call that lost its variable. It waits, and prints the cause and the fix. The contract tells checks that clear the environment to pass the variable on. (5a03129)
 
 ## Review
 
@@ -85,3 +82,5 @@ Scope: in scope. Tautological tests: 7 added, none found. Notes, no row: the inp
 - 2026-12-23 fix-ticket: fix round 3: rebased onto origin/main (W25 filed), no conflicts. Checks through `checks-lock.pl` on the rebased code: `claude plugin validate .` passes with its 2 known warnings, `tests/checks-lock.py` 21 passed, 0 overlaps in 200 race rounds. On `origin/main`'s script 5 fail and 16 pass. Evidence captured again. Comments: 0 in `docs/checks-lock.pl`.
 - 2026-12-23 fix-ticket: fix round 3: left: the rare row (a detached call, or `ps` denied, waits with a message that names cause and variable). The user was asked and has not answered; the criterion is unchanged. The flaky test is W25, not touched here.
 - 2026-12-23 implement-todo: the user chose the simple version after fix round 3: three fixes of the detection each brought a new rare fault. Criteria 1 and 4 changed to match
+- 2026-12-23 fix-ticket: fix round 4: made the Adjustment (5a03129): `docs/checks-lock.pl` is `origin/main`'s script plus one printed line, and the run id, display child, `ps` call, time limits, and their 7 tests are gone. This removes the code behind the last review's blocking row, and criterion 1 now allows the wait of its rare row. The line is printed for every waiting call, also one that no run started, because the script does not tell them apart. One new test, `nested_call_without_the_variable_says_why_it_waits`: the nested call runs once its outer run ends, and ends with an outer run that is stopped. Checks through `checks-lock.pl`: `claude plugin validate .` passes with warnings, `tests/checks-lock.py` 15 passed, 0 overlaps in 200 race rounds. On `origin/main`'s script the new test fails and the other 14 pass. By hand: the Hints' command and `env -i`, with and without the variable, on both scripts, stopped after 6 s. `work/evidence/23/` replaced. No new commits on `origin/main` to rebase onto. Left: nothing. Not exercised: Linux, a container, a real task runner or sandbox that clears the environment (`env -u` and `env -i` stand in for it).
+- 2026-12-23 fix-ticket: lesson (spkstack): in W23 the rule that anything worse than the base "for any input" blocks a push kept fix rounds going on contrived inputs once the design had added machinery (3 rounds, each fix brought a new rare fault), and nothing in `implement-todo` or `fix-ticket.md` told the run to offer the user a simpler design

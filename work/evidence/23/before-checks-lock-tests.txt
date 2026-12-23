@@ -1,0 +1,71 @@
+python3 tests/checks-lock.py on origin/main's docs/checks-lock.pl (152ced9): the new test fails, the rest pass
+
+command_succeeds
+    out | [two words][$HOME]
+  ok
+exit_code_is_passed_through
+    {'exit 7': 7, 'killed by SIGSEGV': 139, 'no such command': 127, 'exit 0 afterwards': 0}
+  ok
+signal_stops_the_command
+    INT: exit 130, survivors [], next run 0 in 0.1 s
+    TERM: exit 143, survivors [], next run 0 in 0.1 s
+    HUP: exit 129, survivors [], next run 0 in 0.1 s
+  ok
+command_that_ignores_term_is_killed
+    exit 143 after 9 s, command alive: False
+  ok
+signal_stops_a_waiter
+    INT: waiter ended with -2, its command ran: False
+    TERM: waiter ended with -15, its command ran: False
+  ok
+two_worktrees_take_turns
+    worktree 1 | worktree-1 start 23:08:33
+    worktree 1 | worktree-1 end 23:08:36
+    worktree 2 | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock vy4opqe6/two_worktrees_take_turns/work trees/1 since 2026-12-23 23:08:33 (pid 38348)
+    worktree 2 | checks-lock: waited 3 s, starting
+    worktree 2 | worktree-2 start 23:08:36
+    worktree 2 | worktree-2 end 23:08:39
+  ok
+killed_holder_is_taken_over
+    first | first start 23:08:39
+    first | killed with -9 at 23:08:39
+    second | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock vy4opqe6/killed_holder_is_taken_over/work trees/1 since 2026-12-23 23:08:39 (pid 38426)
+    second | checks-lock: waited 1 s, starting
+    second | second start 23:08:40
+    second | second end 23:08:41
+  ok
+main_checkout_shares_the_lock
+    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock vy4opqe6/main_checkout_shares_the_lock/main checkout since 2026-12-23 23:08:41 (pid 38460)
+    waiter | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock vy4opqe6/main_checkout_shares_the_lock/work trees/1 since 2026-12-23 23:08:43 (pid 38492)
+  ok
+nested_call_runs_at_once
+    nested | inner
+  ok
+nested_call_without_the_variable_says_why_it_waits
+    nested | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock vy4opqe6/nested_call_without_the_variable_says_why_it_waits/work trees/1 since 2026-12-23 23:08:46 (pid 38758)
+    nested | checks-lock: waited 3 s, starting
+    outer run ends: exit 0, nested call ended: True, it ran: True
+    nested | checks-lock: waiting, held by /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock vy4opqe6/nested_call_without_the_variable_says_why_it_waits/work trees/1 since 2026-12-23 23:08:49 (pid 38934)
+    outer run is stopped: exit 143, nested call ended: True, it ran: False
+  FAILED AssertionError the nested call waited without the cause and the variable
+leftover_of_an_ended_run_takes_its_turn
+    let_finish: leftover1 start, leftover1 end, other start, other end, leftover2 start, leftover2 end
+    kill_script: leftover1 start, leftover1 end, other start, other end, leftover2 start, leftover2 end
+    kill_script_and_children: leftover1 start, leftover1 end, other start, other end, leftover2 start, leftover2 end
+  ok
+daemon_left_behind_does_not_hold
+    daemon alive: True, next run exit 0 in 0.1 s
+  ok
+refuses_where_it_cannot_lock
+    outside git | fatal: not a git repository (or any of the parent directories): .git
+    outside git | checks-lock: not run: call it from inside a git checkout
+    read-only | checks-lock: not run: cannot open /private/var/folders/hs/46ftxz_97z77m_4rjlf0cmcc0000gn/T/checks lock vy4opqe6/refuses_where_it_cannot_lock/main checkout/.git/spkstack-checks.lock: Permission denied
+  ok
+waiters_never_overlap
+    200 rounds, holder or its process group killed with -9 at a random moment, 4 waiters each
+    920 critical sections entered, 0 overlaps
+  ok
+race_check_sees_overlaps_without_a_lock
+    same race without the script: 15 entered, 30 overlaps
+  ok
+14 passed, 1 failed, on Darwin 27.2.0
