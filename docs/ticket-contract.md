@@ -233,28 +233,28 @@ A single test file or a lint of changed files does not need it.
 
 ## Flaky tests
 
-A test that fails in a full check run and passes alone, and that the ticket cannot have broken, is flaky. It gets a `bug` ticket the first time it is seen, so later tickets do not pay for it again. The build, the fix, a base fix, and the main session in the Push steps or a base push take every test that failed in a red full run through this:
+A test that fails in a full check run, passes alone, and was not broken by the ticket is flaky. It gets a `bug` ticket the first time it is seen, so later tickets do not pay for it again. The build, the fix, and the main session in the Push steps or a base push take every test that failed in a red full run through this:
 
 1. Read the load right after the red run: `uptime`, and the number of cores.
-2. **Could the ticket have broken it?** Yes when its changes (`git diff origin/<base>`, and untracked files) touch the test or anything the test runs or reads: code, fixtures, config, dependencies. Yes when the ticket is about that test, or, in a base fix, when CI failed on it. Yes when you cannot tell. Then it is a normal red check, even if it passes alone.
-3. Otherwise run that test alone, or its file when the runner cannot pick one test. This needs no lock. It fails: a normal red check. Whether `origin/<base>` fails it too is worth a look only when that is cheap.
-4. It passes: write this line in the ticket's Log before going on, one per test:
+2. **Rule the ticket out.** Read all its changes (`git diff origin/<base>`, and untracked files). It is a normal red check, even if it passes alone, when they touch the test or what it runs or reads, or when something they add to the full run, a new test included, could reach it: a file, row, port, environment value, or process it leaves behind, or heavy load. So is a test the ticket is about, one CI failed on in a base fix, and any you cannot rule out.
+3. Run that test alone, or its file when the runner cannot pick one test. This needs no lock. It fails: a normal red check.
+4. It passes, even if only on what the red run left behind: write this line in the ticket's Log before going on, one per test:
 
    ```
    - <YYYY-MM-DD> <skill>: flaky test `<file>` > `<test name>`: <the failure, as the run printed it>. Passes alone. Load <the three averages>, <n> cores
    ```
 
-   It still counts when it passes only on what the red run left behind, such as a cache: say so at the end of the line.
-
-   When the file is the test, leave out ``> `<test name>` ``. A base fix has no Log: the line goes in its commit message, or after `not fixed base: ` when it commits nothing.
+   When the file is the test, leave out ``> `<test name>` ``.
 5. Fix the normal red checks, if any. Then run the full checks once more, through `checks-lock.pl`:
    - Green: go on. The line stays.
-   - The same test fails again, in this run or a later one of the same build, fix, or push: the checks stay red, even if it passes alone again. Park.
-   - Another flaky test fails instead: write its line too. The checks stay red. Park, with no third run.
+   - The same test fails again, in this run or a later one of the same build, fix, or push: run the full checks on `origin/<base>`, in a detached worktree `../<repo>-worktrees/<id>-base` removed afterwards. It fails there too: end the line with `Fails on origin/<base> too`. The checks stay red: park. It passes there: the ticket may have broken it. Delete the line and treat it as a normal red check.
+   - Another flaky test fails instead: write its line too. The checks stay red: park, with no third run.
+
+A base fix or push has no Log: the line goes in the fix's commit message. A flaky test that fails on `origin/<base>` too does not hold up that push.
 
 Never get past a flaky test by raising its time limit, skipping it, deleting it, adding a retry, or running until it is green. Its own ticket fixes it.
 
-`/spkstack:implement-todo` reads the lines and files the tickets (its step 4.2). In a worktree that is not pushed yet, find them with:
+`/spkstack:implement-todo` files the tickets (its step 4.2). It finds the lines in a worktree with the command below, and marks each one it handled with the ticket for that test, ``flaky test (W<id>) `<file>` ``, so it no longer matches:
 
 ```
 git diff origin/<base>...HEAD -- ':(top,glob)work/*.md' | grep -E '^\+- [0-9-]+ [a-z-]+: flaky test `'

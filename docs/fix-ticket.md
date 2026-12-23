@@ -27,8 +27,8 @@ None of that: commit nothing and end with `nothing to do W<id>`.
 
 1. **Rebase**: `git rebase origin/<base>`. Resolve each conflict by keeping the intent of both sides. A conflict only in `work/`: resolve it as the contract's Push step 1 says. A conflict outside `work/` that cannot be resolved with confidence: `git rebase --abort` and record it as left.
 2. **Version**: with the version rule, set it one step above `origin/<base>`'s.
-3. **Red checks**: read the failure, fix the cause in this ticket's code, run the checks until green. Every full run, here and in the other steps, goes through `checks-lock.pl`, as the contract's One full check run at a time says. A test outside the ticket's change fails in a full run: run it alone. When it passes, record it in the Log (its file and name, the failure, the load) and repeat the full checks once, as the contract's Flaky tests says.
-   - The same test fails again: leave it, and record it as left (`not fixed W<id>: flaky test <name>`). There is nothing in this ticket to fix.
+3. **Red checks**: read the failure, fix the cause in this ticket's code, run the checks until green. Every full run, here and in the other steps, goes through `checks-lock.pl`, as the contract's One full check run at a time says. A test fails in a full run and the ticket's change cannot be the cause: run it alone. When it passes, record it in the Log (its file and name, the failure, the load) and repeat the full checks once, as the contract's Flaky tests says.
+   - The same test fails again, and in a full run on `origin/<base>` too: leave it, and record it as left (`not fixed W<id>: flaky test <name>`). It passes on `origin/<base>`: this ticket broke it, so find the cause and fix it.
    - The checks are green, and a flaky test was all that was red or that the ticket was parked for: say so in the Log. The result is `fixed`, not `nothing to do`.
 4. **Failed review**: for each `not met` row, change the code and the tests that show it, if the ticket can meet it within its scope. For each `unclear` row, make the criterion checkable if that fits the ticket. Comments the review flagged outside the keep list in `no-comments.md`: delete them, except one that claims a constraint, which becomes a type, test, or lint rule when that is cheap, and is otherwise left with a Log line. If a row needs the user, falls outside the ticket, or the review misread the code, change nothing and record it as left.
 5. **Evidence**: capture each missing item as the contract says, and fix `work/verify.md` or the feature's file in `work/verify/` if it led you wrong.
@@ -37,7 +37,7 @@ None of that: commit nothing and end with `nothing to do W<id>`.
 
 ## Base branch
 
-In `../<repo>-worktrees/base`: read each failed run (the ones that make `<base>` red in Push step 7 of `ticket-contract.md`, then `gh run view <databaseId> --log-failed`), reproduce it locally, fix the cause, and run the checks until green, full runs through `checks-lock.pl` and flaky tests as in 3.3. Commit as `base: <what>`. If the fix is more than a few lines or changes behavior, change nothing and end with `not fixed base: needs a bug ticket`.
+In `../<repo>-worktrees/base`: read each failed run (the ones that make `<base>` red in Push step 7 of `ticket-contract.md`, then `gh run view <databaseId> --log-failed`), reproduce it locally, fix the cause, and run the checks until green, full runs through `checks-lock.pl` and flaky tests as the contract says. Commit as `base: <what>`. If the fix is more than a few lines or changes behavior, change nothing and end with `not fixed base: needs a bug ticket`.
 
 ## Result
 
