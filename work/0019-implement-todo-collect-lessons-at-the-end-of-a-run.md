@@ -2,7 +2,7 @@
 id: 19
 kind: ticket
 title: "implement-todo: collect lessons at the end of a run"
-status: ready
+status: done
 epic: none
 type: feature
 priority: p2
@@ -49,6 +49,20 @@ Level codebase: lessons written in ticket Logs reach the user at the end of ever
 
 ## Review
 
+Reviewed: dfbe327 (2 commits), 2026-12-23. Result: `review: pass`
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| One lesson format, own Log line, in build, fix, and implement-todo, defined in the contract | met | `docs/ticket-contract.md` Lessons; `docs/build-ticket.md`, `docs/fix-ticket.md`, implement-todo step 6. A build wrote the form unprompted in `yes-run.txt` |
+| Step 6 greps the run's tickets, lists the lessons, asks once; asks nothing with none | met | `yes-run.txt`, `second-run.txt`. The reviewer ran the grep on open, marked, older, and quoted lines |
+| develop-skill and retro read the lines and mark each one used or dropped | met | develop-skill steps 2, 3, 4.5; retro steps 2, 3, 4.4; marks in `yes-run.txt` |
+| spkmode step 5 does not ask again for the same lessons | met | `skills/spkmode/SKILL.md` step 5; `spkmode-no-run.txt` |
+| A fresh agent lists the lesson and asks once; a second run does not offer it again | met | `yes-run.txt`, then `second-run.txt` with a new agent on the same epic |
+| Evidence | met | both reports and the question; scripted replies, seeded lines, and the usage limit cut-off stated |
+| Comments | met | none |
+
+Scope: in scope. Tautological tests: none added. Notes, no row: (1) the question does not say that naming one kind drops the other. (2) `spkmode`'s own notes could end up in the pushed run report. (3) retro step 4.4 leaves out the swapped lines. (4) yes to one project lesson and later to another: develop-skill takes both. (5) after a failed mark push nothing says to remove the `lessons` worktree.
+
 ## Log
 - 2026-12-23 retro: filed from kramacut, tickets and sessions of 2026-12-21 to 2026-12-23
 - 2026-12-23 build-ticket: built. Checks: `claude plugin validate .` (`plugin-validate.txt`). Comments: only Markdown, JSON, and evidence text changed, 0 listed, 0 deleted, 0 kept. Evidence in `work/evidence/19/`. In `yes-run.txt` a fresh run's build noted a lesson, the report listed it with an older spkstack one and asked once, and after a yes develop-skill and retro each filed a ticket and marked their line, retro with the project's checkout dirty. In `second-run.txt` a new agent ran the same epic: no lesson listed, no question. The user's replies were scripted.
@@ -56,3 +70,4 @@ Level codebase: lessons written in ticket Logs reach the user at the end of ever
 - 2026-12-23 build-ticket: the usage limit cut off the second run during W4's review, before anything was pushed. The same agent carried on after the reset, started that review again, and finished.
 - 2026-12-23 build-ticket: seeded: the spkstack lesson line, the suppression in the file to copy, W4 put into the epic before the second run, and the uncommitted change before retro marked. retro ran against a throwaway clone of spkstack with a local bare origin.
 - 2026-12-23 build-ticket: not exercised: a lesson written by a fix or by the main session, "later" and no answer, a lesson swapped to the other kind, a skill (not a ticket) made from a lesson, a lesson of a parked or dropped ticket, a mark kept through a rebase conflict, a failed mark push, retro run inside the spkstack repo, implement-idea's report, and spkmode with notes of its own next to a run's lessons.
+- 2026-12-23 implement-todo: review passed after 0 fix rounds. Pushed
