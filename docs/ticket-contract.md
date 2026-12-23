@@ -87,7 +87,7 @@ Sections:
 - **Questions**: a numbered list, each a short question followed by `Recommended: <answer>` when it is a decision. Only while `status: needs-info`. Answers move into the acceptance criteria, and this section is emptied.
 - **Adjustments**: change requests from the user, one checkbox each: `- [ ] <date>: <the user's words>`. Ticked by the skill that made the change: `- [x] <date>: <words> (done in <sha>)` or `(not made: <reason>)`. An unticked adjustment blocks the push.
 - **Review**: the latest `/spkstack:review` table for this ticket, written by the skill that ran it, with the commit it reviewed.
-- **Log**: one line per event, newest last: `- <YYYY-MM-DD> <skill>: <what happened> (<sha>)`. A lesson is a line of its own (see Lessons).
+- **Log**: one line per event, newest last: `- <YYYY-MM-DD> <skill>: <what happened> (<sha>)`. A lesson is a line of its own (see Lessons), and so is a flaky test (see Flaky tests).
 
 Never invent facts, prices, URLs, or names. Mark gaps `TODO` and set `status: needs-info` with the question in Questions.
 
@@ -201,7 +201,7 @@ Any skill that pushes a ticket runs these, in the ticket's worktree:
 
 1. `git fetch origin`, then `git rebase origin/<base>`. A conflict outside `work/`: if it cannot be resolved with confidence, `git rebase --abort`, park, stop. Resolved, it needs a new review before the push. A conflict only in `work/`: keep the worktree's copy of this ticket's file, with any lesson mark `origin/<base>` has (see Lessons), and both sides of anything else (two tickets ticking the same epic), then carry on with the review result it has.
 2. Version rule: set the version one step above `origin/<base>`'s, if it is not already above, in a `W<id>: bump version` commit.
-3. If the rebase brought new commits, or step 2 changed a file: run the checks through `checks-lock.pl` (see One full check run at a time). Red: park, stop.
+3. If the rebase brought new commits, or step 2 changed a file: run the checks through `checks-lock.pl` (see One full check run at a time). Red: go by Flaky tests. Still red: park, stop.
 4. Check the push gate. Any line fails: park, stop.
 5. Commit the ticket file (status `done`, Review, Log) and the epic's ticked line: `work: W<id> done`. On a yes to rare findings, the same commit adds their ticket with the next free id, and the Review's `Rare findings:` line ends with `Filed as W<new id>.` Back here after a rejected push: if `origin/<base>` now has a file with that id, give the filed ticket the next free one, in its file name, its `id`, and the Review.
 6. `git push origin HEAD:<base>`. Rejected: back to step 1, at most 3 times, then park.
@@ -230,6 +230,33 @@ A single test file or a lint of changed files does not need it.
 - A suspended script (Ctrl-Z, SIGSTOP) keeps the lock until it is resumed or killed. The waiting message gives its pid.
 - A call inside a run of the same repo runs its command at once, under the lock the outer run holds. Let the outer run wait for it: one left in the background can outlast the lock. A process left over from a run that ended waits like any other call.
 - Exit code 125 means it could not lock and the command did not run. It needs `git`, `perl` (part of macOS, and installed with git on most Linux systems), and a file system with `flock`. Where it cannot run (no `perl`, plain Windows, a read-only git directory), run the checks without it, one full run at a time in this session, and say so in the ticket's Log or the report.
+
+## Flaky tests
+
+A test that fails in a full check run and passes alone, and that the ticket cannot have broken, is flaky. It gets a `bug` ticket the first time it is seen, so later tickets do not pay for it again. The build, the fix, a base fix, and the main session in the Push steps or a base push take every test that failed in a red full run through this:
+
+1. Read the load right after the red run: `uptime`, and the number of cores.
+2. **Could the ticket have broken it?** Yes when its changes (`git diff origin/<base>`, and untracked files) touch the test or anything the test runs or reads: code, fixtures, config, dependencies. Yes when the ticket is about that test, or, in a base fix, when CI failed on it. Yes when you cannot tell. Then it is a normal red check, even if it passes alone.
+3. Otherwise run that test alone, or its file when the runner cannot pick one test. This needs no lock. It fails: a normal red check. Whether `origin/<base>` fails it too is worth a look only when that is cheap.
+4. It passes: write this line in the ticket's Log before going on, one per test:
+
+   ```
+   - <YYYY-MM-DD> <skill>: flaky test `<file>` > `<test name>`: <the failure, as the run printed it>. Passes alone. Load <the three averages>, <n> cores
+   ```
+
+   When the file is the test, leave out ``> `<test name>` ``. A base fix has no Log: the line goes in its commit message, or after `not fixed base: ` when it commits nothing.
+5. Fix the normal red checks, if any. Then run the full checks once more, through `checks-lock.pl`:
+   - Green: go on. The line stays.
+   - The same test fails again, in this run or a later one of the same build, fix, or push: the checks stay red, even if it passes alone again. Park.
+   - Another flaky test fails instead: write its line too. The checks stay red. Park, with no third run.
+
+Never get past a flaky test by raising its time limit, skipping it, deleting it, adding a retry, or running until it is green. Its own ticket fixes it.
+
+`/spkstack:implement-todo` reads the lines and files the tickets (its step 4.2). In a worktree that is not pushed yet, find them with:
+
+```
+git diff origin/<base>...HEAD -- ':(top,glob)work/*.md' | grep -E '^\+- [0-9-]+ [a-z-]+: flaky test `'
+```
 
 ## Evidence
 
@@ -340,7 +367,7 @@ At every point where it would stop and ask, it does this instead:
 | Not a git checkout, no `origin` remote, dirty tree, base branch missing on the remote, not inside a linked worktree | Nothing | `skipped: <problem>` |
 | Ticket is not eligible | Nothing. No other ticket is picked | `skipped: <rule that failed>` |
 | Acceptance criteria are ambiguous, or the ticket needs facts only the user can supply | Write the questions in Questions, each with `Recommended:` when it is a decision, set `status: needs-info`, commit `work: W<id> needs-info`. No code | `needs-info W<id>` |
-| A check stays red, evidence cannot be captured, or `TODO`s remain | Commit what was built, set `status: parked` with the reason in the Log | `parked W<id>: <reason>` |
+| A check stays red (after the one repeat a flaky test gets), evidence cannot be captured, or `TODO`s remain | Commit what was built, set `status: parked` with the reason in the Log | `parked W<id>: <reason>` |
 | Built, checks green, evidence captured | Commit, with the Plan and Log filled in | `built W<id>` |
 
 The last line of output is exactly one of:
