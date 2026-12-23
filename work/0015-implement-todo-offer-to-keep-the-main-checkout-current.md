@@ -33,6 +33,14 @@ Level codebase: with the user's yes at the queue approval, the main checkout fol
 - Several sessions can share one main checkout, so check its state right before each update.
 
 ## Plan
+- Approach: one approval, two answers. A plain "yes" covers the checkout updates, and the approval text says so next to the answer that leaves them out. The steps live in `implement-todo` step 4.5, the exception itself in the contract's Worktrees. One rule for when: after every push the run makes, `work:` pushes and the run report included, so the checkout is level at the end.
+- Clean means no staged or changed tracked file. Untracked files do not count, since git refuses a merge that would overwrite one.
+- "Status line" in the criteria was written before W16. The reason and the install command go on the event line under it: `docs/status-line.md` keeps things no ticket waits on out of the first line.
+- Files: `docs/ticket-contract.md`, `skills/implement-todo/SKILL.md`, the lines that restate it in `docs/status-line.md`, `docs/build-ticket.md`, `docs/fix-ticket.md`, `skills/implement-idea/SKILL.md`, `README.md`, a verify file, and the version. `skills/spkmode/SKILL.md` says nothing about the main checkout.
+- Imitated: the rare findings rule, a contract rule that `implement-todo` carries out, and `work/evidence/14/` for the fixture and the evidence.
+- Evidence: two throwaway repos with a local bare origin and one ticket each, run by fresh agents with scripted replies. In one the checkout stays clean and the ticket changes a manifest and lockfile. In the other a tracked file is edited after the approval, as a user would mid-run.
+- Out of scope: installing, restarting an app, updating before the first push.
+- Risk: a shared checkout changes between the check and the merge. `--ff-only` and git's own refusal to overwrite local changes cover that.
 
 ## Questions
 

@@ -23,7 +23,7 @@ Read `../plan-implementation/SKILL.md` and follow its steps 1 to 5 with the idea
 
 ## 2. Approve once
 
-At plan-implementation's step 5, show the spec draft and the ticket table as it says, and add under the table what approval covers here: the files are written and pushed to `<base>` in one `work:` commit, then every ticket is built in its own worktree, reviewed by a fresh agent, fixed until it passes, and pushed to `<base>` once its push gate passes, as implement-todo's step 3 lists. Ask once. Apply edits and ask again until the user approves.
+At plan-implementation's step 5, show the spec draft and the ticket table as it says, and add under the table what approval covers here: the files are written and pushed to `<base>` in one `work:` commit, then every ticket is built in its own worktree, reviewed by a fresh agent, fixed until it passes, and pushed to `<base>` once its push gate passes, as implement-todo's step 3 lists. Include its main checkout line in full, with the two answers: this approval settles it for step 4. Ask once. Apply edits and ask again until the user approves.
 
 ## 3. Write
 
@@ -31,7 +31,7 @@ Follow plan-implementation's step 6. Skip its step 7.
 
 ## 4. Implement
 
-Read `../implement-todo/SKILL.md` and follow it from step 1 with the new epic's id. Its step 3 is already approved: show the queue under the status line, without asking, and go straight to step 4. Every ticket that is `needs-info` is grilled there, while the rest are built.
+Read `../implement-todo/SKILL.md` and follow it from step 1 with the new epic's id. Its step 3 is already approved, with the answer about the main checkout the user gave in step 2: show the queue under the status line, without asking, and go straight to step 4. Every ticket that is `needs-info` is grilled there, while the rest are built.
 
 ## 5. Report
 

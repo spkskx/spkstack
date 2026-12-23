@@ -21,7 +21,7 @@ Arguments (may be empty): $ARGUMENTS
 - Never set `hold: false`, and never set an epic `done`.
 - Do not edit tickets or epics, except: the user's answers to questions (step 5), adjustments and `hold` from chat (step 4.7), the Review section, `status`, and Log lines the Push steps write, the ticket a yes to rare findings files (step 4.5), and the run report (step 6).
 - One writing subagent at a time, build or fix. Each works in its ticket's own worktree.
-- After preflight, never change the main checkout's working tree: no checkout, pull, or file edit there. The user may be running the app in it. Only `git fetch origin` and `git worktree` commands run from it.
+- After preflight, never change the main checkout's working tree: no checkout, pull, or file edit there. The user may be running the app in it. Only `git fetch origin`, `git worktree`, and commands that only read run from it. The one exception, with the user's yes in step 3, is the fast-forward in step 4.5. Never stash, reset, or merge there in any other way, and never install anything.
 - The main session never edits code itself. Code changes come only from build and fix subagents.
 - At most 3 tickets built and not yet pushed at once.
 - Every text the user can see, from the queue approval to the report, starts with the status line in `../../docs/status-line.md` (step 4). A one-sentence note before a tool call is such a text: give it the line, or do not write it.
@@ -75,13 +75,13 @@ Then say what approval covers:
 - At most 3 tickets are built and not yet pushed at once.
 - While the run goes on, a change typed in chat for a ticket becomes an adjustment, `hold W<id>` / `unhold W<id>` sets its `hold`, and anything new makes the run ask whether to file it as a ticket.
 - With an epic, the run report is appended to its Log and pushed.
-- The main checkout is not touched after preflight. `git pull` there shows the pushed work.
+- The main checkout at `<path>` is kept current: after each push it is fast-forwarded to `origin/<base>`, so the pushed work can be tried right away. A dev server running there will reload. It happens only while that checkout is on `<base>`, with no uncommitted changes and no commits of its own; otherwise it is left alone and you are told why. Nothing is installed: you are told when a manifest or lockfile changed. A plain "yes" includes this. Answer "yes, but leave my checkout alone" to approve the queue without it: nothing there is touched after preflight.
 
-Ask once and wait. If the user drops tickets, remove them (and any that wait only on them become blocked), show the queue again, and ask again. If nothing runs, waits, asks, or is adopted, and the base is green, skip to step 6.
+Say the last one in full, the two answers included, even when the rest is shortened. Ask once and wait. If the user drops tickets, remove them (and any that wait only on them become blocked), show the queue again, and ask again. If nothing runs, waits, asks, or is adopted, and the base is green, skip to step 6.
 
 ## 4. The loop
 
-Keep this state in the main session: Runs, Waits, tickets with questions out, tickets whose rare findings the user was asked about, with the answer, and the open set: tickets built and not yet pushed, each with its worktree, head commit, review result for that head, fix round count, and whether it is stuck. Also the base branch's CI state.
+Keep this state in the main session: Runs, Waits, tickets with questions out, tickets whose rare findings the user was asked about, with the answer, and the open set: tickets built and not yet pushed, each with its worktree, head commit, review result for that head, fix round count, and whether it is stuck. Also the base branch's CI state, and whether the user's yes covers updating the main checkout.
 
 Start the questions of every ticket in Asks (step 5) right away: write them to the user before the first build starts. Start subagents in the background where the harness allows, so the loop goes on while they work. Otherwise run each to completion between loop turns. Every subagent prompt says: work in `<path>`, prefix every shell command with `cd <path> &&`, use absolute paths under it, never touch the main checkout at `<main checkout path>`, and the user's approval in this run is the approval the run requires.
 
@@ -113,12 +113,19 @@ Start the questions of every ticket in Asks (step 5) right away: write them to t
    - Pushed: remove it from the open set, report it, and move every ticket in Waits whose dependencies are now all `done` into Runs, in order. If the repo has CI, read each workflow's result for the pushed commit on later turns, as Push step 7 says: when its run was `cancelled`, the result is the newer commit's. Red means a base fix. A cancelled run does not.
    - Pushed on a yes: the rare findings' ticket went out in the same push (Push step 5). Name it in the push's event line and the report. It does not join this run's queue unless the user asks.
    - Parked by a Push step: it needs a fix, unless the only failed line is `hold`, which waits for the user.
+   - **Update the main checkout.** Only when the user's yes covers it, and after every push this run makes to `<base>`: a ticket, a base fix, and `work:` commits, the run report included. Other sessions may share that checkout, so check it again each time, right before the update:
+     1. From the main checkout: `git fetch origin`, and note `git rev-parse HEAD` as `<old>`.
+     2. It is on `<base>` (`git symbolic-ref --short HEAD`), with no merge, rebase, cherry-pick, or revert in progress (`git status` names one). It is clean: `git status --porcelain --untracked-files=no` prints nothing. It is only behind: `git rev-list --left-right --count HEAD...origin/<base>` prints `0` and then more than `0`. `0 0` is already current: nothing to do.
+     3. All true: `git merge --ff-only origin/<base>`. Git refuses when it would overwrite an untracked file: that is a reason too, not something to clear away.
+     4. Anything not true, or git refused: change nothing and say why in the event line ("main checkout not updated: uncommitted changes in `src/app.ts`"). Say it again only when the reason changes. The next push checks again.
+     5. Either way, look for manifests and lockfiles (`package.json`, `pnpm-lock.yaml`, `go.mod`, `uv.lock`, and the like) in `git diff --name-only <old> origin/<base>`. Name each new one in the event line with the install command the repo itself uses (its `CLAUDE.md`, `README.md`, or CI, else the one that goes with the lockfile): to run now when the checkout moved, after the pull when it did not. Do not run it.
 6. **End.** The run is over when no subagent is running, no questions are out (the rare findings one included), no chat question is waiting, no build can start (Runs is empty, building has stopped, or the open set holds 3), and every ticket left in the open set is stuck or on hold.
 7. **Chat.** Read each message as it arrives, without stopping the loop. Sort it, and ask in one line when it is unclear:
    - An answer to questions that are out: step 5. An answer about rare findings: step 4.4.
    - `hold W<id>` or `unhold W<id>`: for a ticket in the open set, set `hold` in its worktree copy and commit `work: W<id> hold` (or `unhold`). For one not yet built, set it on the base branch in a `work:` commit pushed from a fresh worktree `<root>/tracking`. A ticket already pushed cannot be held: say so.
    - A change for a ticket in the open set: append it to the ticket's Adjustments in its worktree, as `- [ ] <date>: ` and the user's words unchanged, and commit `work: W<id> adjustment`. The ticket now needs a fix. For a ticket already pushed, treat it as new scope.
    - New scope: ask whether to file it as a ticket, without blocking the loop. On a yes, write it in the contract's ticket format with the next id, push it as a `work:` commit from `<root>/tracking`, and add it to the end of Runs if it is eligible.
+   - "Leave my checkout alone", or "keep my checkout current": it holds from the next push on.
 8. **Wait** about 2 minutes, with whatever wait the harness offers, then go back to 4.1.
 
 Write to the user only when something changes, or to answer them. Every message starts with the status line, as `../../docs/status-line.md` defines it: how many tickets are on `<base>` out of the queue, what is running, and what the user has to do, or "Nothing needed from you". That includes a question, an answer to a chat message, and a note between two steps ("W1's review passed, pushing it"). Something new the user has to do is a change: say it before the next tool call, not in the message that ends the run.
@@ -135,6 +142,7 @@ W12 built at ../app-worktrees/12
 W12 review: fail 1 not met (1 blocking, 0 rare)
 W12 fix round 1: review 1 not met, 1 adjustment
 W12 round 1: pushed abc1234. W13 joins the queue
+main checkout updated to abc1234. package-lock.json changed: run `npm ci` there
 W14 round 3: not fixed: conflict in src/app.ts. Kept at ../app-worktrees/14
 W16 round 2: only rare findings left (1). Push it and file them?
 W16 round 2: pushed def5678. Rare findings filed as W21
@@ -160,6 +168,7 @@ Start with the status line, saying `Done` or `Not done`. Right under it, list wh
 - Base branch: green, or what is left.
 - Skipped, needs-info, blocked, not built (and why), unclear.
 - Lessons the builds noted for `/spkstack:develop-skill` (examples not copied, repeated corrections).
-- Next: `git pull` in the main checkout. With tickets left, run `/spkstack:implement-todo` again once the list at the top is settled: it adopts parked tickets. If every ticket of an epic is `done`, say the epic can be marked `done`; do not mark it.
+- Main checkout, read again just before the report: current with `origin/<base>`, or how many commits behind and why (not approved, or the reason it was left alone), and any commits of its own. Every manifest or lockfile this run changed, with its install command.
+- Next: when the checkout is behind, how to bring it up to date: `git pull --ff-only` there, after what blocks it is settled (commit or put away the changes, switch to `<base>`). With commits of its own, that pull fails: say so, and leave how to join them to the user. When it is current, no `git pull` line. With tickets left, run `/spkstack:implement-todo` again once the list at the top is settled: it adopts parked tickets. If every ticket of an epic is `done`, say the epic can be marked `done`; do not mark it.
 
-With an epic, and only if the user approved a queue in step 3, append the same report to its Log as a block headed `- <date> implement-todo:`, in a fresh worktree `<root>/tracking` detached at `origin/<base>`: commit `work: W<epic> run report`, push with `git push origin HEAD:<base>` (rebase and retry up to 3 times), and remove the worktree. If the push fails, tell the user and show the error. This push can cancel a run that was still going: if the report gave one as still going, wait once after the push as in 4.8, read it again, and tell the user the newer sha and its result, or that it is still going.
+With an epic, and only if the user approved a queue in step 3, append the same report to its Log as a block headed `- <date> implement-todo:`, in a fresh worktree `<root>/tracking` detached at `origin/<base>`: commit `work: W<epic> run report`, push with `git push origin HEAD:<base>` (rebase and retry up to 3 times), and remove the worktree. Then update the main checkout as in step 4.5. If the push fails, tell the user and show the error. This push can cancel a run that was still going: if the report gave one as still going, wait once after the push as in 4.8, read it again, and tell the user the newer sha and its result, or that it is still going.

@@ -6,7 +6,7 @@ Read `ticket-contract.md` in this folder before starting.
 
 ## Limits
 
-- Work only in the worktree the caller gave: `../<repo>-worktrees/<id>`, or `../<repo>-worktrees/base`. Prefix every shell command with `cd <path> &&`. Never touch the main checkout.
+- Work only in the worktree the caller gave: `../<repo>-worktrees/<id>`, or `../<repo>-worktrees/base`. Prefix every shell command with `cd <path> &&`. Never touch the main checkout: only the caller may update it.
 - Do not create, push, or delete branches. Do not push. Do not force-push.
 - Do not change a ticket's scope to make a check pass, a criterion met, or an adjustment made: no deleting or skipping tests, no disabling checks, no editing the acceptance criteria. If that is the only way, leave it and say so in the Log.
 - Never set `hold: false`.

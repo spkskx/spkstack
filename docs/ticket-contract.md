@@ -261,14 +261,15 @@ An adjustment is a change the user asks for on a ticket that is not `done`: a li
 
 ## Worktrees
 
-Builds and fixes run in a linked git worktree, so the main checkout is never touched while the run goes on.
+Builds and fixes run in a linked git worktree, so the main checkout is not touched while the run goes on, with the one exception below.
 
 - Path: `../<repo>-worktrees/<id>`, relative to the main checkout's root. `<repo>` is the repository's directory name, `<id>` the ticket's id. A fix to the base branch itself uses `../<repo>-worktrees/base`.
 - The caller creates it, from the main checkout, after `git fetch origin`: `git worktree add --detach <path> origin/<base>`. A worktree left by an earlier run is reused: it holds the parked commits.
 - Subagents do not keep `cd` between commands. The caller's prompt gives the path and says to prefix every command with `cd <path> &&`.
 - A skill knows it is in a linked worktree when `git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`. Inside one it never checks out a branch.
 - The worktree is removed after its push (Push steps 8), or when the run made no commits worth keeping. A parked worktree is kept until `implement-todo` pushes it or the user drops the ticket.
-- The main checkout falls behind `origin/<base>` as work is pushed. Skills say so in their report: `git pull` brings it up to date.
+- **The one exception**: with the user's yes at the queue approval, the main session of `/spkstack:implement-todo` fast-forwards the main checkout to `origin/<base>` after its pushes (its step 4.5). Only when, checked right before each update, that checkout is on the base branch, clean, and only behind `origin/<base>`. Only with `git fetch origin` and `git merge --ff-only origin/<base>`. Anything else leaves it as it is, and the user is told why. Never a stash, reset, branch switch, or any other merge, and never by a subagent.
+- Without that yes, or when an update was not possible, the main checkout falls behind `origin/<base>` as work is pushed. Skills say so in their report, with how to bring it up to date.
 
 ## Unattended runs
 

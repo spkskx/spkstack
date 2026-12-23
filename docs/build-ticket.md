@@ -6,7 +6,7 @@ Read `ticket-contract.md` and `constraints.md`, in this folder, before starting.
 
 ## Limits
 
-- Work only in the worktree the caller gave. Prefix every shell command with `cd <path> &&`. Never touch the main checkout.
+- Work only in the worktree the caller gave. Prefix every shell command with `cd <path> &&`. Never touch the main checkout: only the caller may update it.
 - Do not create, push, or delete branches. Do not push. Do not force anything.
 - Do not touch secrets, infra dashboards, DNS, or billing. If the ticket needs those, write numbered manual steps in its Log and park.
 - Do not invent facts, figures, URLs, quotes, or legal or product claims. Use only sources the user or the ticket gave. Mark gaps `TODO` and park.
