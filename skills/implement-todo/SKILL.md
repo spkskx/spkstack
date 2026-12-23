@@ -45,7 +45,7 @@ Also read:
    - Nothing: every ticket under `work/` that is not `done` or `dropped`, open epics first in their Tickets order, then tickets with no epic by priority and id. Add every parked ticket.
 2. Sort each ticket into one group:
    - **Done**: `done` or `dropped`.
-   - **Adopt**: parked in a worktree. It joins the open set as is and needs a fix, unless its latest Review still counts and step 4.4 asks about it or the user already said yes. Its fix round count is the highest `fix round <n>` in its Log, else 0.
+   - **Adopt**: parked in a worktree. It joins the open set as is. Its latest Review is its result when only `work/` changed since, with the user's yes if it has the `Rare findings:` line. Step 4 then decides: a review when its head has none, a fix, the rare findings question, or a push. Its fix round count is the highest `fix round <n>` in its Log, else 0.
    - **Runs**: eligible under the contract's Eligibility section.
    - **Asks**: `needs-info`. Grilled in step 5, then it joins Runs.
    - **Waits**: `ready` or `needs-info`, and every unmet dependency is a ticket in this queue. It joins Runs once those are pushed.
