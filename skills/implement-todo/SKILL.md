@@ -9,7 +9,7 @@ compatibility: Requires git, subagents, and the spkstack review skill. The GitHu
 
 Build, review, fix, and push a queue of planned tickets in one run. Each ticket is built by a subagent in its own worktree following `../../docs/build-ticket.md`, reviewed by a fresh subagent running `/spkstack:review` in unattended mode, fixed by a subagent following `../../docs/fix-ticket.md` when its gate fails, and pushed to the base branch once the push gate passes. Tickets that depend on a pushed ticket join the queue. Parked tickets from earlier runs are picked up, and a red base branch is fixed first. A `needs-info` ticket is grilled in the main session while the run goes on. One approval up front covers the whole run. No branches, GitHub issues, or pull requests.
 
-All paths here are relative to this skill's base directory. Read `../../docs/ticket-contract.md` once at the start: it defines eligibility, worktrees, `hold`, adjustments, the push gate, the Push steps, and the result lines. Questions are asked as `../../docs/grilling.md` describes; read it the first time a ticket needs the user. Every message to the user, from the queue approval to the report, starts with the status line in `../../docs/status-line.md` (step 4). Each subagent gets the model and effort for its kind of work from `../../docs/models.md`: builds and fixes the implementing row, reviews the reviewing row.
+All paths here are relative to this skill's base directory. Read `../../docs/ticket-contract.md` once at the start: it defines eligibility, worktrees, `hold`, adjustments, the push gate, the Push steps, and the result lines. Questions are asked as `../../docs/grilling.md` describes; read it the first time a ticket needs the user. Each subagent gets the model and effort for its kind of work from `../../docs/models.md`: builds and fixes the implementing row, reviews the reviewing row.
 
 Arguments (may be empty): $ARGUMENTS
 
@@ -24,6 +24,7 @@ Arguments (may be empty): $ARGUMENTS
 - After preflight, never change the main checkout's working tree: no checkout, pull, or file edit there. The user may be running the app in it. Only `git fetch origin` and `git worktree` commands run from it.
 - The main session never edits code itself. Code changes come only from build and fix subagents.
 - At most 3 tickets built and not yet pushed at once.
+- Every text the user can see, from the queue approval to the report, starts with the status line in `../../docs/status-line.md` (step 4). A one-sentence note before a tool call is such a text: give it the line, or do not write it.
 - Write concisely. No em dashes. No emoji.
 
 ## 1. Preflight
@@ -82,7 +83,7 @@ Ask once and wait. If the user drops tickets, remove them (and any that wait onl
 
 Keep this state in the main session: Runs, Waits, tickets with questions out, tickets whose rare findings the user was asked about, with the answer, and the open set: tickets built and not yet pushed, each with its worktree, head commit, review result for that head, fix round count, and whether it is stuck. Also the base branch's CI state.
 
-Start the questions of every ticket in Asks (step 5) right away. Start subagents in the background where the harness allows, so the loop goes on while they work. Otherwise run each to completion between loop turns. Every subagent prompt says: work in `<path>`, prefix every shell command with `cd <path> &&`, use absolute paths under it, never touch the main checkout at `<main checkout path>`, and the user's approval in this run is the approval the run requires.
+Start the questions of every ticket in Asks (step 5) right away: write them to the user before the first build starts. Start subagents in the background where the harness allows, so the loop goes on while they work. Otherwise run each to completion between loop turns. Every subagent prompt says: work in `<path>`, prefix every shell command with `cd <path> &&`, use absolute paths under it, never touch the main checkout at `<main checkout path>`, and the user's approval in this run is the approval the run requires.
 
 1. **Fix or build.** Only when no writing subagent is running.
    - If CI on `<base>` is red: fix the base (step 4.4) and do nothing else until it is green.
@@ -120,7 +121,7 @@ Start the questions of every ticket in Asks (step 5) right away. Start subagents
    - New scope: ask whether to file it as a ticket, without blocking the loop. On a yes, write it in the contract's ticket format with the next id, push it as a `work:` commit from `<root>/tracking`, and add it to the end of Runs if it is eligible.
 8. **Wait** about 2 minutes, with whatever wait the harness offers, then go back to 4.1.
 
-Write to the user only when something changes, or to answer them. Every message starts with the status line, as `../../docs/status-line.md` defines it: how many tickets are on `<base>` out of the queue, what is running, and what the user has to do, or "Nothing needed from you". That includes a question, an answer to a chat message, and a short note between two steps. Something new the user has to do is a change: say it right away, not in the message that ends the run.
+Write to the user only when something changes, or to answer them. Every message starts with the status line, as `../../docs/status-line.md` defines it: how many tickets are on `<base>` out of the queue, what is running, and what the user has to do, or "Nothing needed from you". That includes a question, an answer to a chat message, and a note between two steps ("W1's review passed, pushing it"). Something new the user has to do is a change: say it before the next tool call, not in the message that ends the run.
 
 ```
 Not done: 5 of 12 on main. W89 building, W93 in review. Nothing needed from you.

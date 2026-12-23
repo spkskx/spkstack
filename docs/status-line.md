@@ -20,7 +20,9 @@ Done: 12 of 12 on main. Nothing running. Nothing needed from you.
 - **What is running**: each ticket being worked on, with `building`, `in review`, `fix round <n>`, or `pushing`, and `<base> is red, fixing`. Otherwise `Nothing running`.
 - **What the user has to do**: everything that waits on them, each named in a few words. The queue approval, an open question (a ticket's, the rare findings one, one about new scope), a `hold`, a stuck ticket, a denied permission, a step or a check only they can do. It stays in the line until it is settled. `Nothing needed from you` only when there is none. `git pull` in the main checkout is not one.
 
-It is true at the moment the message is sent: a build started just before counts as running.
+Every text the user can see counts as a message, a one-sentence note before a tool call included. If a note is not worth the line, do not write it.
+
+The line is true at the moment the message is sent: a build started just before counts as running.
 
 ## After it
 
