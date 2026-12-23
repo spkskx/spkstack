@@ -51,21 +51,21 @@ Level check: a check run cannot wait forever on its own outer run without saying
 
 ## Review
 
-Reviewed: 9682766 (8 commits, after fix round 2), 2026-12-23. Result: `review: fail 2 not met (1 blocking, 1 rare)`
+Reviewed: 3f394d3 (10 commits, after fix round 3), 2026-12-23. Result: `review: fail 2 not met (1 blocking, 1 rare)`
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
-| A call inside a run without the variable runs under the outer lock, or exits with a message naming cause and variable; a leftover waits its turn | not met (rare) | Runs at once with the variable unset, wrong, or cleared, 5 levels deep, under `xargs -P8`, from another worktree, in a `setsid` child. Input that breaks it: the outer run waits for a call without the variable that is detached and reparented, or that cannot run `ps`. It prints cause and variable, then waits. `origin/main` waits too and names no cause |
-| `tests/checks-lock.py` has a test that fails on the old script | met | 16 passed, 3 failed on `origin/main`'s script, 19 passed on the new one |
+| A call inside a run without the variable runs under the outer lock, or exits with a message naming cause and variable; a leftover waits its turn | not met (rare) | Normal use holds. Input that breaks it: the outer run waits for a call without the variable that is detached and reparented, or that cannot run `ps`. It prints cause and variable, then waits. `origin/main` waits too and names no cause |
+| `tests/checks-lock.py` has a test that fails on the old script | met | 21 passed on this script, 16 passed and 5 failed on `origin/main`'s |
 | Contract: "text only feeds the waiting message" corrected | met | `docs/ticket-contract.md`, One full check run at a time |
-| Contract: `env -i` must pass the variable, or why not needed | met | same section, matches the reviewer's probes |
+| Contract: `env -i` must pass the variable, or why not needed | met | same section |
 | `setup` 7.1 and `develop-skill` 4.7 name `../../docs/checks-lock.pl` | met | both lines |
-| All other tests still pass | met | 19 of 19, 0 overlaps in 200 race rounds |
-| Added: refuses to run the checks where `/dev/urandom` cannot be read, worse than `origin/main` | not met (blocking) | `docs/checks-lock.pl` `new_run_id`. Input: `sandbox-exec -p '(version 1)(allow default)(deny file-read* (literal "/dev/urandom"))' perl checks-lock.pl echo ran`. New: exit 125, command not run. `origin/main`: prints `ran`, exit 0 (could be a check). From reading only: `show_run_id` also refuses when its `pipe` or `fork` fails |
+| All other tests still pass | met | 21 of 21, 0 overlaps in 200 race rounds |
+| Added: a helper that does not answer delays the run, a stop signal, and the next run by up to 10 s, worse than `origin/main` | not met (blocking) | `docs/checks-lock.pl` waits up to 10 s for the display child with INT, TERM, and HUP blocked, and up to 10 s for `ps`. Input: `PERL5OPT` loading a module that reads stdin: 10.0 s where `origin/main` takes 0.0 s, TERM answered after 9.0 s instead of 0.0 s. A fake `ps` that hangs: a waiter starts after 10.5 s instead of 1.6 s, and the hung `ps` is left behind after a signal (could be a check) |
 | Evidence | met | matches the reviewer's runs |
 | Comments | met | none |
 
-Scope: in scope. Tautological tests: 5 added, none found. Notes, no row: the piped script row of the last review is fixed. 240 signals during start, `kill -9` of the script and its watchdog, closed standard streams, and mixed old and new versions were fine. Not exercised: Linux, a real container.
+Scope: in scope. Tautological tests: 7 added, none found. Notes, no row: the inputs of the blocking row are contrived, and every delay ends with the right exit code. The blocking rows of the earlier reviews are fixed. 200 rounds of mixed old and new scripts with random signals: 0 overlaps. Not exercised: Linux, a real container.
 
 ## Log
 - 2026-12-23 retro: filed from kramacut, follow-up of W17
