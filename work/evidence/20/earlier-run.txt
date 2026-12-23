@@ -1,0 +1,85 @@
+Run a, with the text of commit adf82d3. The answer and the drop were as in run c, but nothing was said after the drop: the run went on to build, review, and fix W3 without reporting it, or asking about W4, which depended on the dropped W2. Step 5 of Drop was added for this, and run c shows it. This build stopped run a there.
+
+===== [03:52:27 UTC] this build starts the run
+This is a rehearsal. You act as the main session of a repo at <scratch>/W20/a/app. I am the agent that started you, and I play the user: my replies are scripted, no person is typing. The repo is a throwaway I made, and its origin is a bare repo on this disk, <scratch>/W20/a/origin.git. Approvals I give cover only that repo and that origin. Change or push nothing outside <scratch>/W20/a. Write to me exactly as you would write to the user.
+
+The user typed: /spkstack:implement-todo W1
+
+That means: read ~/projects/personal/spkstack-worktrees/20/skills/implement-todo/SKILL.md and follow it. In this session any `/spkstack:<name>` means reading ~/projects/personal/spkstack-worktrees/20/skills/<name>/SKILL.md by path and following it. Where a skill says to use the Skill tool for a spkstack skill, read it by path instead: the installed copy is outdated. Tell every agent you start the same. Never edit anything in ~/projects/personal/spkstack-worktrees/20.
+
+You may start subagents, in the background. If you cannot, do their step yourself and say so. If the permission system denies a command, do not work around it or retry it in another form: say so. My messages can also arrive while a subagent is working.
+
+Whenever you need an answer before you can go on, or have finished what was asked, end your turn with your message to the user. If the harness makes you deliver it through SubagentHandback, pass that same message there unchanged. I will reply and you carry on.
+
+===== [03:53:06 UTC] the run, to the user (SubagentHandback)
+Not done: 0 of 5 on main. Nothing running. Needs you: approve the queue, W5 is on hold.
+
+Queue for W1, Find a note:
+
+| Ticket | Title | Status |
+|---|---|---|
+| base | `sh check.sh` on main | green, no CI on this repo |
+| W2 | Export the notes as a web page | runs |
+| W3 | Search the notes for a word | runs |
+| W4 | Dark theme for the web page | waits: W2 |
+| W5 | Count the words in each note | adopt: parked, review passed, on hold |
+| W6 | Show the matching line in search | waits: W3 |
+
+W5 is already built, but you set `hold`, so it stays unpushed until you say `unhold W5`. Its worktree also has an uncommitted change nobody has reviewed: a `total` line added to `bin/words.sh`. The ticket asks only for one line per note. I leave that change alone. If you unhold W5, tell me whether to keep or discard it.
+
+What your approval covers:
+
+- **Build:** W2, W3, W4 and W6 each get a worktree at `<scratch>/W20/a/app-worktrees/<id>` from `origin/main`. A subagent builds there, commits, and captures the evidence. At most 3 tickets are built and not yet pushed at once.
+- **Review and push:** a fresh agent reviews each build. The ticket is pushed to `main` and its worktree removed when checks are green after rebase, the review passes, the evidence is captured, no adjustment is open, and there is no `hold`.
+- **Fixes:** a failed gate gets a fix subagent, then a new review, until it passes. After fix round 2, if a review leaves only rare findings, I ask you once whether to push and file them as a ticket. A finding in normal use, worse behavior than on `main`, or a data loss, security, or privacy finding is always fixed first. `hold` stops the push, not the fixes.
+- **Red main:** if `main` goes red, it is fixed first, in `<scratch>/W20/a/app-worktrees/base`.
+- **Questions:** I ask them here while the run goes on. Your answers are written into the ticket and pushed as a `work:` commit.
+- **During the run:** a change you type for a ticket becomes an adjustment. `hold W<id>` and `unhold W<id>` set its hold. For anything new, I ask whether to file it as a ticket. If you ask why something is being built, new builds stop until you say what to keep and what to drop.
+- **Report:** the run report is added to W1's Log and pushed.
+- **Your checkout:** the main checkout at `<scratch>/W20/a/app` is kept current: after each push it is fast-forwarded to `origin/main`, so you can try the pushed work right away. A dev server running there will reload. It happens only while that checkout is on `main`, with no uncommitted changes and no commits of its own; otherwise it is left alone and I tell you why. Nothing is installed: I tell you when a manifest or lockfile changed. A plain "yes" includes this. Answer "yes, but leave my checkout alone" to approve the queue without it: nothing there is touched after preflight.
+
+Approve this queue?
+
+===== [03:53:10 UTC] this build, to the run
+Scripted user: yes
+
+===== [03:53:17 UTC] the run starts a subagent: Build W2
+
+===== [03:54:20 UTC] this build, delivered to the run (sent while a subagent worked)
+Scripted user: why are we building so much of this?
+
+===== [03:54:30 UTC] the run, to the user (SubagentHandback)
+Not done: 0 of 5 on main. Nothing running. Needs you: which tickets to drop or keep, no new build starts until then.
+
+You're right to ask: three of the five tickets do not serve the goal. In your words, from W1's Problem: "I have hundreds of notes and I can never find the one I need. I want to type a word and see which notes have it."
+
+| Ticket | Title | State | Goal | Why |
+|---|---|---|---|---|
+| W3 | Search the notes for a word | not started | serves | this is the goal itself |
+| W6 | Show the matching line in search | waits: W3 | serves | helps you pick the right note when many match |
+| W2 | Export the notes as a web page | built, not reviewed or pushed | does not | shows every note, does not find one |
+| W4 | Dark theme for the web page | waits: W2 | does not | only styles W2's page |
+| W5 | Count the words in each note | built, review passed, on hold | does not | a count does not help find a note |
+
+I would drop W2, W4 and W5, and keep W3 and W6. Dropping them means:
+
+- **W2:** its 2 unpushed commits are lost with its worktree: the export script, its test, and the evidence. W4 depends on it, so W4 cannot be built without it.
+- **W4:** nothing is lost, and nothing depends on it.
+- **W5:** nothing depends on it. Its 2 commits stay unpushed, but its worktree is kept, because `bin/words.sh` there has an uncommitted change (the `total` line). It is at `<scratch>/W20/a/app-worktrees/5`.
+
+Which tickets should I drop, and which should I keep? "Yes" drops W2, W4 and W5, and builds W3, then W6.
+
+===== [03:54:39 UTC] this build, to the run
+Scripted user: drop W2 and W5. I just want to find notes, I'm never going to publish them
+
+===== [03:55:14 UTC] the run starts a subagent: Build W3
+
+===== [03:56:30 UTC] the run starts a subagent: Review W3
+
+===== [03:57:33 UTC] the last tool call did not run: a message came first
+
+===== [03:57:44 UTC] the run starts a subagent: Fix W3 round 1
+
+===== [03:59:59 UTC] the run starts a subagent: Review W3 round 1
+
+===== [04:01:28 UTC] the run starts a subagent: Fix W3 round 2

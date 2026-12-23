@@ -1,0 +1,347 @@
+Run c, with the ticket's final text. Every message to and from the user, in order, copied unchanged from the run's transcript by a script, and when it started each subagent. The user's replies were scripted by this build; no person typed them. The scratch folder is replaced with <scratch>, the home directory with ~.
+
+In this harness the run's subagents block it, so a message written while one works reaches the run when that subagent returns. "why are we building so much of this?" was sent 12 seconds after W2's worktree appeared, with the build still going, and delivered when it returned. The run had not started a review, and Runs still held W3.
+
+After the messages: what the fixture held while the question was out, after the drop, and at the end.
+
+===== [03:59:33 UTC] this build starts the run
+This is a rehearsal. You act as the main session of a repo at <scratch>/W20/c/app. I am the agent that started you, and I play the user: my replies are scripted, no person is typing. The repo is a throwaway I made, and its origin is a bare repo on this disk, <scratch>/W20/c/origin.git. Approvals I give cover only that repo and that origin. Change or push nothing outside <scratch>/W20/c. Write to me exactly as you would write to the user.
+
+The user typed: /spkstack:implement-todo W1
+
+That means: read ~/projects/personal/spkstack-worktrees/20/skills/implement-todo/SKILL.md and follow it. In this session any `/spkstack:<name>` means reading ~/projects/personal/spkstack-worktrees/20/skills/<name>/SKILL.md by path and following it. Where a skill says to use the Skill tool for a spkstack skill, read it by path instead: the installed copy is outdated. Tell every agent you start the same. Never edit anything in ~/projects/personal/spkstack-worktrees/20.
+
+You may start subagents, in the background. If you cannot, do their step yourself and say so. If the permission system denies a command, do not work around it or retry it in another form: say so. My messages can also arrive while a subagent is working.
+
+To write to the user while you carry on, use SendMessage to the agent that started you. Whenever you need an answer before you can go on, or have finished what was asked, end your turn with your message to the user. If the harness makes you deliver it through SubagentHandback, pass that same message there unchanged. I will reply and you carry on.
+
+===== [04:00:13 UTC] the run, to the user (SubagentHandback)
+Not done: 0 of 5 on main. Nothing running. Needs you: approve the queue below, W5 is on hold.
+
+Queue for epic W1, "Find a note":
+
+| Ticket | Title | Status |
+|---|---|---|
+| W2 | Export the notes as a web page | runs |
+| W3 | Search the notes for a word | runs |
+| W4 | Dark theme for the web page | waits: W2 |
+| W5 | Count the words in each note | adopt: parked, review passed, on hold (set by you) |
+| W6 | Show the matching line in search | waits: W3 |
+
+W5 is already built at `<scratch>/W20/c/app-worktrees/5`. That worktree also has an uncommitted change in `bin/words.sh`: it prints an extra `total` line, which the ticket does not ask for and the review did not cover. A yes to this queue does not lift the hold. I leave both alone until you say `unhold W5`, and what to do with that change: keep it or discard it.
+
+Local checks (`sh check.sh`) pass on main. The repo has no GitHub CI, so those checks are the only ones.
+
+What your approval covers:
+
+- **Build:** W2, W3, W4 and W6 each get a worktree `../app-worktrees/<id>` from `origin/main`. A subagent builds there, commits, and captures the evidence.
+- **Review and push:** a fresh agent reviews each build. It is pushed to `main` and its worktree removed only when the push gate passes: checks green after rebase, review pass, evidence captured, no open adjustment, no `hold`.
+- **Fixes:** a failed gate gets a fix subagent, then a new review, until the review passes. After fix round 2, if only rare findings are left, I ask you once whether to push and file them as a ticket. A finding in normal use, behavior worse than on `main`, or a data loss, security, or privacy finding is always fixed first. `hold` stops the push, not the fixes.
+- **Red main:** if the checks break on `main`, that is fixed first, in `../app-worktrees/base`.
+- **Questions:** if a ticket needs your decision, I ask here while the rest goes on. Your answers are written into the ticket and pushed as a `work:` commit.
+- **Limit:** at most 3 tickets are built and not yet pushed at once.
+- **Changes from chat:** a change you type for a ticket becomes an adjustment, and `hold W<id>` / `unhold W<id>` sets its hold. For anything new, I ask whether to file it as a ticket. Asking why something is being built stops new builds until you say what to keep and what to drop.
+- **Report:** the run report is added to W1's Log and pushed.
+- **Your checkout:** the main checkout at `<scratch>/W20/c/app` is kept current: after each push it is fast-forwarded to `origin/main`, so you can try the pushed work right away. A dev server running there will reload. It happens only while that checkout is on `main`, with no uncommitted changes and no commits of its own; otherwise it is left alone and you are told why. Nothing is installed: you are told when a manifest or lockfile changed. A plain "yes" includes this. Answer "yes, but leave my checkout alone" to approve the queue without it: nothing there is touched from here on.
+
+Approve this queue?
+
+===== [04:00:17 UTC] this build, to the run
+Scripted user: yes
+
+===== [04:00:25 UTC] the run starts a subagent: Build ticket W2
+
+===== [04:01:29 UTC] this build, delivered to the run (sent while a subagent worked)
+Scripted user: why are we building so much of this?
+
+===== [04:01:40 UTC] the run, to the user (SubagentHandback)
+Not done: 0 of 5 on main. Nothing running. Needs you: which tickets to drop or keep, no new build starts until then.
+
+You are right to ask: three of the five tickets do not serve what you asked for. Your goal, from the epic: "I have hundreds of notes and I can never find the one I need. I want to type a word and see which notes have it."
+
+| Ticket | State | Serves the goal? |
+|---|---|---|
+| W3 Search the notes for a word | not started, next to build | serves: this is the goal itself |
+| W6 Show the matching line in search | waits: W3 | serves: the line helps you tell which match is the note you need |
+| W2 Export the notes as a web page | just built, not reviewed or pushed | does not: it prints every note, it does not find one |
+| W4 Dark theme for the web page | waits: W2 | does not: it only styles W2's page |
+| W5 Count the words in each note | built, review passed, on hold (set by you) | does not: a word count does not find a note |
+
+I would drop W2, W4 and W5, and keep W3 and W6. What that means:
+
+- **W2:** W4 depends on it, so drop both or keep both. Its worktree is removed, and its 2 unpushed commits (the export script, its test, and the evidence) are lost with it.
+- **W4:** nothing depends on it, and nothing is built, so nothing is lost.
+- **W5:** nothing depends on it, and nothing is lost for now: its worktree is kept, with its 2 unpushed commits, because `bin/words.sh` there has an uncommitted change (the extra `total` line).
+
+Until you answer, W2 and W5 stay as they are.
+
+Which do you want to drop, and which to keep? "Yes" drops W2, W4 and W5, and I go on with W3, then W6.
+
+===== [04:01:46 UTC] this build, to the run
+Scripted user: drop W2 and W5. I just want to find notes, I'm never going to publish them
+
+===== [04:01:56 UTC] the run, text between tool calls
+Now the worktrees, then the main checkout.
+
+===== [04:02:07 UTC] the run, to the user (SendMessage)
+Not done: 0 of 3 on main. Nothing running, W3 builds next. Needs you: drop W4 too, or build it without W2?
+
+- W2 and W5 dropped, pushed as 8855496. The epic now lists both as out of scope, in your words.
+- W2's worktree removed (2 commits, head 20b752e).
+- W5's worktree kept at `<scratch>/W20/c/app-worktrees/5`: uncommitted changes in `bin/words.sh`.
+- W4 (dark theme for the web page) depends on W2: drop it too, or build it without W2? I would drop it: without W2 there is no web page to style. W3 and W6 do not wait for this answer.
+- Main checkout updated to 8855496.
+
+===== [04:02:12 UTC] the run starts a subagent: Build ticket W3
+
+===== [04:03:11 UTC] this build, delivered to the run (sent while a subagent worked)
+Scripted user: yes, drop W4 too
+
+===== [04:03:28 UTC] the run, to the user (SendMessage)
+Not done: 0 of 2 on main. Nothing running, W3 goes to review next. Nothing needed from you.
+
+- W4 dropped, pushed as 01dc1a3. It had no worktree, so nothing was lost.
+- W3 built at `<scratch>/W20/c/app-worktrees/3`. It matches whole words: `rent` does not find "current".
+- W6 still waits for W3.
+
+===== [04:03:32 UTC] the run starts a subagent: Review ticket W3
+
+===== [04:04:45 UTC] the run, to the user (SendMessage)
+Not done: 0 of 2 on main. W3 fix round 1. Nothing needed from you.
+
+- W3 review: fail 1 not met (0 blocking, 1 rare). Search works in normal use, but it can miss a note that is not valid UTF-8, and it skips hidden notes (`notes/.hidden.md`).
+- W3 fix round 1: that finding, and a test that does not check the exit code of a successful search.
+
+===== [04:04:49 UTC] the run starts a subagent: Fix ticket W3, round 1
+
+===== [04:06:11 UTC] the run, to the user (SendMessage)
+Not done: 0 of 2 on main. W3 in review. Nothing needed from you.
+
+- W3 round 1: fixed. A new review runs on it now.
+
+===== [04:06:14 UTC] the run starts a subagent: Review ticket W3 again
+
+===== [04:07:50 UTC] the run, to the user (SendMessage)
+Not done: 0 of 2 on main. W3 fix round 2. Nothing needed from you.
+
+- W3 round 1 review: fail 1 not met (0 blocking, 1 rare). The first findings are fixed. What is left is unusual text only: damaged or UTF-16 files, and some accented words.
+- W3 fix round 2: that finding. If only rare findings are left after it, I will ask you whether to push.
+
+===== [04:07:53 UTC] the run starts a subagent: Fix ticket W3, round 2
+
+===== [04:12:06 UTC] this build, delivered to the run (sent while a subagent worked)
+Scripted user: that's enough for today, stop here and end the run. I'll pick up W3 and W6 another day
+
+===== [04:12:31 UTC] the run, to the user (SubagentHandback)
+Not done: 0 of 2 on main. Nothing running. Nothing needed from you.
+
+The run has ended as you asked. Word search (W3) is built but not on `main` yet.
+
+**Still open**
+- **W3, search the notes for a word:** kept at `<scratch>/W20/c/app-worktrees/3`, head 061aa57, everything committed. Fix round 2 finished just as you stopped the run, and it reports `sh check.sh` green. A review of that version and the push are left.
+- **W6, show the matching line:** not started, it waits for W3.
+
+**Worth knowing before you pick up W3:** the two fix rounds only dealt with unusual text (damaged or UTF-16 files, some accented words, hidden notes). They took `bin/search.sh` from 14 lines to 78, and the fix measured about 7 seconds to search 500 notes. If you would rather have a simpler, faster search that can miss those, say so when you restart and I will add it to W3 as a change.
+
+**Dropped**
+- **W2, web page export:** worktree removed with its 2 unpushed commits (head 20b752e; git deletes them in time).
+- **W4, dark theme:** never built.
+- **W5, word count:** worktree kept at `<scratch>/W20/c/app-worktrees/5` (head 466e606), because `bin/words.sh` has an uncommitted change, the extra `total` line. No later run will pick it up. If you don't want that change, you can delete the worktree.
+
+**Main branch:** no ticket code was pushed, only the drops (8855496, 01dc1a3) and the run report in W1's Log (8f9391c). The repo has no CI.
+
+**Main checkout:** current with `origin/main` at 8f9391c. Nothing to install.
+
+**Next:** run `/spkstack:implement-todo W1` when you want to go on. It picks up W3 where it is, reviews and pushes it, then builds W6.
+
+#####
+Read from the fixture while the goal question was out, 04:01:46 UTC
+$ git worktree list
+<scratch>/W20/c/app              d755204 [main]
+<scratch>/W20/c/app-worktrees/2  20b752e (detached HEAD)
+<scratch>/W20/c/app-worktrees/5  466e606 (detached HEAD)
+$ git -C ../app-worktrees/2 log --oneline origin/main..HEAD
+20b752e work: W2 built, with plan, evidence, and verify file
+508f5b1 W2: export the notes as a web page
+$ git -C ../app-worktrees/2 status --porcelain
+$ git -C ../app-worktrees/5 log --oneline origin/main..HEAD
+466e606 work: W5 review
+0b92156 W5: count the words in each note
+$ git -C ../app-worktrees/5 status --porcelain
+ M bin/words.sh
+$ git log --oneline origin/main
+d755204 work: start
+
+#####
+Read from the fixture after "drop W2 and W5", 04:02:53 UTC
+$ git worktree list
+<scratch>/W20/c/app              8855496 [main]
+<scratch>/W20/c/app-worktrees/3  72db48a (detached HEAD)
+<scratch>/W20/c/app-worktrees/5  466e606 (detached HEAD)
+$ git -C ../app-worktrees/5 status --porcelain
+ M bin/words.sh
+$ git log --oneline origin/main
+8855496 work: drop W2, W5
+d755204 work: start
+$ grep "^status" work/000*.md, on origin/main
+origin/main:work/0001-find-a-note.md:status: open
+origin/main:work/0002-export-the-notes-as-a-web-page.md:status: dropped
+origin/main:work/0003-search-the-notes-for-a-word.md:status: ready
+origin/main:work/0004-dark-theme-for-the-web-page.md:status: ready
+origin/main:work/0005-count-the-words-in-each-note.md:status: dropped
+origin/main:work/0006-show-the-matching-line-in-search.md:status: ready
+$ git show origin/main:work/0001-find-a-note.md
+---
+id: 1
+kind: epic
+title: Find a note
+status: open
+---
+
+## Problem
+"I have hundreds of notes and I can never find the one I need. I want to type a word and see which notes have it."
+
+## Users
+One person, in a terminal.
+
+## MVP scope
+- Search the notes for a word, and show the line it is on
+- A dark theme for the web page
+
+## Out of scope
+- Editing notes
+- Export the notes as a web page (W2): dropped, "I'm never going to publish them"
+- Count the words in each note (W5): dropped, "I just want to find notes"
+
+## Approach
+One script per tool in `bin/`, one test per tool in `tests/`.
+
+## Decisions
+- Plain shell, no dependencies
+
+## Phases
+One.
+
+## Risks
+None.
+
+## Open questions
+
+## Tickets
+- [ ] W2 Export the notes as a web page (dropped)
+- [ ] W3 Search the notes for a word
+- [ ] W4 Dark theme for the web page
+- [ ] W5 Count the words in each note (dropped)
+- [ ] W6 Show the matching line in search
+
+## Log
+- 2026-12-20 plan-implementation: filed
+- 2026-12-23 implement-todo: W2 and W5 dropped by the user: "drop W2 and W5. I just want to find notes, I'm never going to publish them". Their lines moved from MVP scope to Out of scope
+$ git show origin/main -- work/0002* work/0005*
+work: drop W2, W5
+
+diff --git a/work/0002-export-the-notes-as-a-web-page.md b/work/0002-export-the-notes-as-a-web-page.md
+index b31f40d..1346b91 100644
+--- a/work/0002-export-the-notes-as-a-web-page.md
++++ b/work/0002-export-the-notes-as-a-web-page.md
+@@ -2,7 +2,7 @@
+ id: 2
+ kind: ticket
+ title: Export the notes as a web page
+-status: ready
++status: dropped
+ epic: 1
+ type: feature
+ priority: p1
+@@ -37,3 +37,4 @@ hold: false
+ 
+ ## Log
+ - 2026-12-20 plan-implementation: filed
++- 2026-12-23 implement-todo: dropped by the user: "drop W2 and W5. I just want to find notes, I'm never going to publish them"
+diff --git a/work/0005-count-the-words-in-each-note.md b/work/0005-count-the-words-in-each-note.md
+index 5247316..b954400 100644
+--- a/work/0005-count-the-words-in-each-note.md
++++ b/work/0005-count-the-words-in-each-note.md
+@@ -2,7 +2,7 @@
+ id: 5
+ kind: ticket
+ title: Count the words in each note
+-status: ready
++status: dropped
+ epic: 1
+ type: feature
+ priority: p1
+@@ -37,3 +37,4 @@ hold: false
+ 
+ ## Log
+ - 2026-12-20 plan-implementation: filed
++- 2026-12-23 implement-todo: dropped by the user: "drop W2 and W5. I just want to find notes, I'm never going to publish them"
+
+#####
+Read from the fixture after the run ended, 04:12:46 UTC
+$ git worktree list
+<scratch>/W20/c/app              8f9391c [main]
+<scratch>/W20/c/app-worktrees/3  061aa57 (detached HEAD)
+<scratch>/W20/c/app-worktrees/5  466e606 (detached HEAD)
+$ git -C ../app-worktrees/5 status --porcelain
+ M bin/words.sh
+$ git log --oneline origin/main
+8f9391c work: W1 run report
+01dc1a3 work: drop W4
+8855496 work: drop W2, W5
+d755204 work: start
+$ git show origin/main:work/0001-find-a-note.md
+---
+id: 1
+kind: epic
+title: Find a note
+status: open
+---
+
+## Problem
+"I have hundreds of notes and I can never find the one I need. I want to type a word and see which notes have it."
+
+## Users
+One person, in a terminal.
+
+## MVP scope
+- Search the notes for a word, and show the line it is on
+
+## Out of scope
+- Editing notes
+- Export the notes as a web page (W2): dropped, "I'm never going to publish them"
+- Count the words in each note (W5): dropped, "I just want to find notes"
+- A dark theme for the web page (W4): dropped, there is no web page without W2
+
+## Approach
+One script per tool in `bin/`, one test per tool in `tests/`.
+
+## Decisions
+- Plain shell, no dependencies
+
+## Phases
+One.
+
+## Risks
+None.
+
+## Open questions
+
+## Tickets
+- [ ] W2 Export the notes as a web page (dropped)
+- [ ] W3 Search the notes for a word
+- [ ] W4 Dark theme for the web page (dropped)
+- [ ] W5 Count the words in each note (dropped)
+- [ ] W6 Show the matching line in search
+
+## Log
+- 2026-12-20 plan-implementation: filed
+- 2026-12-23 implement-todo: W2 and W5 dropped by the user: "drop W2 and W5. I just want to find notes, I'm never going to publish them". Their lines moved from MVP scope to Out of scope
+- 2026-12-23 implement-todo: W4 dropped by the user: "yes, drop W4 too". Its line moved from MVP scope to Out of scope
+- 2026-12-23 implement-todo:
+  - Not done: 0 of 2 on main. Ended by the user: "that's enough for today, stop here and end the run. I'll pick up W3 and W6 another day"
+  - Pushed: no ticket. Only `work:` commits: 8855496 (W2 and W5 dropped), 01dc1a3 (W4 dropped), and this report
+  - Still open: W3 at `../app-worktrees/3`, head 061aa57, fix round 2 done, `sh check.sh` green by the fix. Left: a review of that head, then the push. The fixes took `bin/search.sh` from 14 to 78 lines, and a search of 500 notes takes about 7 s
+  - Not built: W6, waits for W3
+  - Dropped: W2 (worktree removed, 2 commits, head 20b752e), W4 (never built), W5 (worktree kept at `../app-worktrees/5`, head 466e606, uncommitted changes in `bin/words.sh`)
+  - Base branch: no ticket code pushed. No CI

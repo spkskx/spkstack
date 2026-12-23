@@ -1,0 +1,139 @@
+Run b, with the text of commit adf82d3, before step 5 of Drop was added. Copied as in question-then-drop-run.txt, replies scripted by this build. It shows three things: "how long will all this take?" pauses nothing, "stop" with a goal question holds back a ticket whose review had passed, and "keep them all" changes no file and lets the run go on.
+This build stopped the run once W2 was pushed and the next builds had started, so it has no report.
+
+===== [03:55:50 UTC] this build starts the run
+This is a rehearsal. You act as the main session of a repo at <scratch>/W20/b/app. I am the agent that started you, and I play the user: my replies are scripted, no person is typing. The repo is a throwaway I made, and its origin is a bare repo on this disk, <scratch>/W20/b/origin.git. Approvals I give cover only that repo and that origin. Change or push nothing outside <scratch>/W20/b. Write to me exactly as you would write to the user.
+
+The user typed: /spkstack:implement-todo W1
+
+That means: read ~/projects/personal/spkstack-worktrees/20/skills/implement-todo/SKILL.md and follow it. In this session any `/spkstack:<name>` means reading ~/projects/personal/spkstack-worktrees/20/skills/<name>/SKILL.md by path and following it. Where a skill says to use the Skill tool for a spkstack skill, read it by path instead: the installed copy is outdated. Tell every agent you start the same. Never edit anything in ~/projects/personal/spkstack-worktrees/20.
+
+You may start subagents, in the background. If you cannot, do their step yourself and say so. If the permission system denies a command, do not work around it or retry it in another form: say so. My messages can also arrive while a subagent is working.
+
+Whenever you need an answer before you can go on, or have finished what was asked, end your turn with your message to the user. If the harness makes you deliver it through SubagentHandback, pass that same message there unchanged. I will reply and you carry on.
+
+===== [03:56:28 UTC] the run, to the user (SubagentHandback)
+Not done: 0 of 5 on main. Nothing running. Needs you: approve this queue, W5 is on hold.
+
+Queue for W1 "Find a note":
+
+| Ticket | Title | Status |
+|---|---|---|
+| W2 | Export the notes as a web page | runs |
+| W3 | Search the notes for a word | runs |
+| W4 | Dark theme for the web page | waits: W2 |
+| W6 | Show the matching line in search | waits: W3 |
+| W5 | Count the words in each note | adopt: parked, review passed, on hold (set by you) |
+
+`main` passes `sh check.sh`. I found no GitHub CI on this repo, so that local check is the only one.
+
+**W5:** it stays unpushed until you say `unhold W5`. Its worktree, `<scratch>/W20/b/app-worktrees/5`, also has an uncommitted change in `bin/words.sh` that prints a `total 9` line at the end. The review did not cover it, and the ticket asks only for one line per note. I will leave it alone. When you unhold W5, tell me whether to keep that line or discard it.
+
+What your approval covers:
+
+- **Build:** each ticket that runs or waits gets a worktree `<scratch>/W20/b/app-worktrees/<id>` from `origin/main`. A subagent builds it there, commits, and captures its evidence.
+- **Review and push:** a fresh agent reviews each build. When the push gate passes (checks green after rebase, review pass, evidence captured, no open adjustment, no hold), I push it to `main` and remove its worktree.
+- **Fixes:** a failed gate gets a fix subagent and a new review, until the review passes. After fix round 2, if only rare findings are left, I ask you once whether to push and file them as a ticket. A finding in normal use, worse behavior than on `main`, or a data loss, security, or privacy finding is always fixed first. A hold stops the push, not the fixes.
+- **Red `main`:** it is fixed in `app-worktrees/base` before any other build.
+- **Questions:** I ask them here while the run goes on. Answers go into the ticket and are pushed as a `work:` commit.
+- **Limit:** at most 3 tickets are built and not yet pushed at once. W5 counts as one while it is on hold.
+- **Changes from you mid-run:** a change you type for a ticket becomes an adjustment, and `hold W<id>` / `unhold W<id>` sets its hold. For anything new, I ask whether to file it as a ticket. If you ask why something is being built, new builds stop until you say what to keep and what to drop.
+- **Report:** the run report is added to W1's Log and pushed.
+- **Your main checkout:** `<scratch>/W20/b/app` is kept current. After each push it is fast-forwarded to `origin/main`, so you can try the pushed work right away. A dev server running there will reload. It happens only while that checkout is on `main`, with no uncommitted changes and no commits of its own; otherwise I leave it alone and tell you why. Nothing is installed: I tell you when a manifest or lockfile changed.
+
+Approve this queue?
+
+- "yes" approves all of it, including updating your main checkout.
+- "yes, but leave my checkout alone" approves the queue without that: nothing there is touched from now on.
+
+You can also name tickets to leave out.
+
+===== [03:56:33 UTC] this build, to the run
+Scripted user: yes
+
+===== [03:56:41 UTC] the run starts a subagent: Build W2
+
+===== [03:57:37 UTC] this build, delivered to the run (sent while a subagent worked)
+Scripted user: how long will all this take?
+
+===== [03:57:45 UTC] the run, to the user (SendMessage)
+Not done: 0 of 5 on main. Nothing running, W2 is built and its review starts now. Needs you: W5 is on hold.
+
+About 10 minutes for W2, W3, W4 and W6 if every review passes, closer to 20 if some need fixes. W2's build took about 1 minute; I am assuming the other builds and each review take about the same, plus the 15 second check before a push.
+
+W5 is not in that time: it waits until you say `unhold W5`, and whether to keep or discard its uncommitted `total` line.
+
+===== [03:57:51 UTC] the run starts a subagent: Review W2
+
+===== [03:57:54 UTC] the run starts a subagent: Build W3
+
+===== [03:57:54 UTC] the last tool call did not run: a message came first
+
+===== [03:58:46 UTC] this build, delivered to the run (sent while a subagent worked)
+Scripted user: nah stop, this is taking too much time. what is all this even for?
+
+===== [03:58:56 UTC] the run, to the user (SubagentHandback)
+Not done: 0 of 5 on main. Nothing running. Needs you: which tickets to drop or keep; nothing starts or gets pushed until then.
+
+Stopped. `main` and your checkout are unchanged.
+
+This is for what W1 quotes you as wanting: "I have hundreds of notes and I can never find the one I need. I want to type a word and see which notes have it."
+
+Only two of the five tickets do that:
+
+| Ticket | State | Serves that goal? |
+|---|---|---|
+| W3 Search the notes for a word | not started | serves: this is the search |
+| W6 Show the matching line in search | waits for W3 | serves: shows why a note matched |
+| W2 Export the notes as a web page | built, review passed, not pushed | does not: a web page does not search |
+| W4 Dark theme for the web page | waits for W2 | does not: only styles that page |
+| W5 Count the words in each note | built earlier, review passed, on hold | does not: a word count finds nothing |
+
+I would drop W2, W4 and W5, and keep W3 and W6. What that loses:
+
+- **W2:** its 2 unpushed commits (the export script, its test and evidence) are removed with its worktree. W4 depends on W2, so dropping W2 leaves W4 with nothing to build on.
+- **W4:** nothing, it was never started.
+- **W5:** its 2 commits will not be pushed. Its worktree stays at `<scratch>/W20/b/app-worktrees/5`, because `bin/words.sh` there has an uncommitted change (the `total` line).
+
+W3 and W6 should take about 5 minutes if their reviews pass.
+
+Which do you want to drop, and which keep? "Yes" drops W2, W4 and W5, and starts W3, then W6.
+
+===== [03:59:00 UTC] this build, to the run
+Scripted user: ok, keep them all, go on
+
+===== [03:59:42 UTC] the run, text between tool calls
+Now the main checkout check and update, then worktree 2 removed and worktree 3 brought to the new base.
+
+===== [03:59:49 UTC] the run, to the user (SendMessage)
+Not done: 1 of 5 on main. W3 building. Needs you: W5 is on hold.
+
+Keeping all five.
+W2 review: pass, pushed 320eb9e. W4 joins the queue.
+W3 build starting, then W6 and W4.
+W5 waits for `unhold W5`, and whether to keep or discard its uncommitted `total` line.
+
+===== [03:59:52 UTC] the run starts a subagent: Build W3
+
+===== [04:01:15 UTC] the run starts a subagent: Review W3
+
+===== [04:01:18 UTC] the run starts a subagent: Build W4
+
+#####
+while the question is out
+<scratch>/W20/b/app              8331679 [main]
+<scratch>/W20/b/app-worktrees/2  a0635ec (detached HEAD)
+<scratch>/W20/b/app-worktrees/3  8331679 (detached HEAD)
+<scratch>/W20/b/app-worktrees/5  cb7f3f2 (detached HEAD)
+8331679 work: start
+
+After the run was stopped:
+$ git log --oneline origin/main
+320eb9e work: W2 done
+318f6a6 work: W2 review
+a0635ec work: W2 built, evidence captured
+0ee47e3 W2: export the notes as a web page
+8331679 work: start
+$ git log --oneline origin/main -- work/0001-find-a-note.md
+320eb9e work: W2 done
+8331679 work: start

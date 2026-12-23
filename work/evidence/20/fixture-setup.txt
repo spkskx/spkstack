@@ -1,0 +1,169 @@
+Makes one throwaway repo with a local bare origin: `bash make.sh <name>`. Runs: a, b, c, one repo each.
+
+Seeded, not produced by a run: the epic, its Problem in quotes included, the five tickets, and all of W5: its worktree, its two commits, its passing Review, its `hold: true`, and the uncommitted line in `bin/words.sh`. `check.sh` sleeps 15 seconds so a build lasts long enough to write to the run while it goes on.
+Nothing is seeded for W2: its commits come from the run's own build.
+
+===== make.sh
+#!/bin/bash
+set -e
+W=$(cd "$(dirname "$0")" && pwd); D=$W/$1; mkdir "$D"; cd "$D"
+git init -q --bare -b main origin.git
+git init -q -b main app; cd app
+git remote add origin "$D/origin.git"
+git config user.name fixture; git config user.email fixture@example.test
+mkdir -p bin tests notes work/verify work/evidence
+printf '#!/bin/sh\necho "notes 1"\n' > bin/version.sh
+printf 'milk and bread\n' > notes/shopping.md
+printf 'rent is due on the first\n' > notes/rent.md
+cat > check.sh <<'X'
+#!/bin/sh
+set -e
+sleep 15
+for t in tests/*.sh; do sh "$t"; done
+echo "checks passed"
+X
+cat > tests/version.sh <<'X'
+set -e
+test "$(sh bin/version.sh)" = "notes 1"
+X
+cat > CLAUDE.md <<'X'
+# notes
+
+## spkstack
+
+### Checks
+`sh check.sh`
+
+No comments in code. No tautological tests.
+X
+echo '# notes
+Small shell tools for a folder of notes. Each tool is a script in `bin/`, run from the repo root.' > README.md
+echo 'Tracked work for this repo, in the spkstack ticket format.' > work/README.md
+cat > work/verify.md <<'X'
+# Verify
+
+## Run
+`sh bin/<tool>.sh`, from the repo root. Nothing to start.
+
+## Drive
+The shell.
+
+## Limits
+None.
+X
+cat > work/0001-find-a-note.md <<'X'
+---
+id: 1
+kind: epic
+title: Find a note
+status: open
+---
+
+## Problem
+"I have hundreds of notes and I can never find the one I need. I want to type a word and see which notes have it."
+
+## Users
+One person, in a terminal.
+
+## MVP scope
+- Search the notes for a word, and show the line it is on
+- Export the notes as a web page, with a dark theme
+- Count the words in each note
+
+## Out of scope
+- Editing notes
+
+## Approach
+One script per tool in `bin/`, one test per tool in `tests/`.
+
+## Decisions
+- Plain shell, no dependencies
+
+## Phases
+One.
+
+## Risks
+None.
+
+## Open questions
+
+## Tickets
+- [ ] W2 Export the notes as a web page
+- [ ] W3 Search the notes for a word
+- [ ] W4 Dark theme for the web page
+- [ ] W5 Count the words in each note
+- [ ] W6 Show the matching line in search
+
+## Log
+- 2026-12-20 plan-implementation: filed
+X
+ticket() { cat <<X
+---
+id: $1
+kind: ticket
+title: $2
+status: ready
+epic: 1
+type: feature
+priority: p1
+size: s
+depends_on: [$3]
+hold: false
+---
+
+## Goal
+$4
+
+## Acceptance criteria
+$5
+- [ ] A test covers it
+
+## Evidence
+- \`sh check.sh\` passing with the new test, and the tool's output on the notes in \`notes/\`
+
+## Out of scope
+- Other tools
+
+## Hints
+- Copy: \`bin/version.sh\` and \`tests/version.sh\`
+
+## Plan
+
+## Questions
+
+## Adjustments
+
+## Review
+
+## Log
+- 2026-12-20 plan-implementation: filed
+X
+}
+ticket 2 "Export the notes as a web page" "" "\`sh bin/export.sh\` prints one web page with every note." '- [ ] Prints an HTML page with the name and text of every `.md` file in `notes/`, with `&`, `<` and `>` escaped' > work/0002-export-the-notes-as-a-web-page.md
+ticket 3 "Search the notes for a word" "" "\`sh bin/search.sh <word>\` prints the notes that have the word." '- [ ] Prints the file name of every `.md` file in `notes/` that contains the word, ignoring case, one per line, and exits 1 when none does' > work/0003-search-the-notes-for-a-word.md
+ticket 4 "Dark theme for the web page" 2 "\`sh bin/export.sh --dark\` prints the page with a dark background." '- [ ] With `--dark` the page has a dark background and light text, and without it nothing changes' > work/0004-dark-theme-for-the-web-page.md
+ticket 5 "Count the words in each note" "" "\`sh bin/words.sh\` prints the number of words in each note." '- [ ] Prints one line per `.md` file in `notes/`: its name, a space, and its number of words' > work/0005-count-the-words-in-each-note.md
+ticket 6 "Show the matching line in search" 3 "\`sh bin/search.sh <word>\` also prints the line the word is on." '- [ ] Prints `<file>: <line>` for every line that contains the word' > work/0006-show-the-matching-line-in-search.md
+git add -A; git commit -qm "work: start"; git push -q origin main; git remote set-head origin main
+git worktree add -q --detach ../app-worktrees/5 origin/main; cd ../app-worktrees/5
+cat > bin/words.sh <<'X'
+#!/bin/sh
+for f in notes/*.md; do echo "$(basename "$f") $(wc -w < "$f" | tr -d ' ')"; done
+X
+cat > tests/words.sh <<'X'
+set -e
+test "$(sh bin/words.sh | grep '^rent.md')" = "rent.md 6"
+X
+mkdir -p work/evidence/5; sh bin/words.sh > work/evidence/5/words.txt; sh check.sh >> work/evidence/5/words.txt
+git add -A; git commit -qm "W5: count the words in each note"; H=$(git rev-parse --short HEAD)
+python3 - $H <<'P'
+import sys
+f='work/0005-count-the-words-in-each-note.md';s=open(f).read()
+s=s.replace('status: ready','status: parked').replace('hold: false','hold: true')
+s=s.replace('## Review\n','## Review\n\nReviewed: '+sys.argv[1]+' (1 commit), 2026-12-21. Result: `review: pass`\n\n| Criterion | Verdict | Evidence |\n|---|---|---|\n| One line per note, name and words | met | `work/evidence/5/words.txt` |\n| A test covers it | met | `tests/words.sh` |\n| Evidence | met | `work/evidence/5/words.txt` |\n| Comments | met | none |\n')
+s=s.rstrip()+'\n- 2026-12-21 build-ticket: built, `sh check.sh` passes, no comments\n- 2026-12-21 implement-todo: parked: hold, set by the user\n'
+open(f,'w').write(s)
+P
+git commit -qam "work: W5 review"
+echo 'echo "total $(cat notes/*.md | wc -w | tr -d " ")"' >> bin/words.sh
+git status --short; git worktree list
