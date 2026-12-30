@@ -163,17 +163,17 @@ A ticket can be built unless any of these is true:
 - Builds and fixes commit in a linked worktree detached at `origin/<base>` (see Worktrees), and push with `git push origin HEAD:<base>`. Never force-push.
 - Attended planning skills (`plan-implementation`, `develop-skill`, `retro`, `setup`) commit in the main checkout on the base branch, only when it is clean and not behind `origin/<base>`, and push with `git push origin <base>`. `retro` marks lessons from a worktree instead (see Lessons).
 - Commit messages: `W12: <what changed>` for a ticket's code, `work: <what changed>` for a commit that touches only `work/`.
-- Before every push: `git fetch origin`, then rebase onto `origin/<base>`. In a main checkout, only the way "Moving a main checkout" says (under Worktrees). If the rebase conflicts outside `work/` and the conflict cannot be resolved with confidence, `git rebase --abort` and park the ticket. If the rebase brought in new commits, run the repo's checks again before pushing code.
+- Before every push: `git fetch origin`, then rebase onto `origin/<base>`. In a main checkout, only the way "Moving a main checkout" says (under Worktrees). If the rebase conflicts outside `work/` and the conflict cannot be resolved with confidence, `git rebase --abort` and park the ticket. If the rebase brought in new commits, run the slice checks again before pushing code (see Slice checks and the final check).
 - A rejected push (something else was pushed first): fetch, rebase, check, and push again, up to 3 times. Then park.
 - A commit that touches only `work/` (a new ticket, answered questions, a run report) skips the push gate. A commit that touches anything else needs it.
-- Two attended skills change files outside `work/` after the user approved the exact change in chat: `setup` (`setup:` commits) and `develop-skill` (`skill:` commits). They run the repo's checks before pushing and skip the rest of the gate: there is no ticket to review.
+- Two attended skills change files outside `work/` after the user approved the exact change in chat: `setup` (`setup:` commits) and `develop-skill` (`skill:` commits). They run the slice checks of what they changed before pushing and skip the rest of the gate: there is no ticket to review.
 - Unattended skills never push. They commit in their worktree and end with a result line. The skill that called them pushes, by the Push steps below.
 
 ## Push gate
 
 A ticket's code reaches `origin/<base>` only when all of these hold for the head of its worktree, after the rebase:
 
-- The repo's checks pass locally: the `### Checks` line in the `## spkstack` section of `CLAUDE.md`, or else what CI runs. A repo with no checks yet passes this line only for its scaffold ticket.
+- The ticket's slice checks pass locally (see Slice checks and the final check). A repo with no checks yet passes this line only for its scaffold ticket.
 - `/spkstack:review W<id> --unattended`, run by an agent that did not write the code, ended with `review: pass`, or ended with `0 blocking` after fix round 2 or later and the user said yes to pushing with its rare findings (see Blocking and rare findings). A rebase keeps that result and that yes, unless conflicts outside `work/` were resolved: that needs a new review.
 - Every Evidence item is captured in `work/evidence/<id>/` or named in the Log with its output, or the Log says why it cannot be (see Evidence).
 - No unticked Adjustment.
@@ -202,7 +202,7 @@ Any skill that pushes a ticket runs these, in the ticket's worktree:
 
 1. `git fetch origin`, then `git rebase origin/<base>`. A conflict outside `work/`: if it cannot be resolved with confidence, `git rebase --abort`, park, stop. Resolved, it needs a new review before the push. A conflict only in `work/`: keep the worktree's copy of this ticket's file, with any lesson mark `origin/<base>` has (see Lessons), and both sides of anything else (two tickets ticking the same epic), then carry on with the review result it has.
 2. Version rule: set the version one step above `origin/<base>`'s, if it is not already above, in a `W<id>: bump version` commit.
-3. If the rebase brought new commits, or step 2 changed a file: run the checks through `checks-lock.pl` (see One full check run at a time). Red: go by Flaky tests. Still red: park, stop.
+3. If the rebase brought new commits, or step 2 changed a file: run the slice checks. Red: go by Flaky tests. Still red: park, stop.
 4. Check the push gate. Any line fails: park, stop.
 5. Commit the ticket file (status `done`, Review, Log) and the epic's ticked line: `work: W<id> done`. On a yes to rare findings, the same commit adds their ticket with the next free id, and the Review's `Rare findings:` line ends with `Filed as W<new id>.` Back here after a rejected push: if `origin/<base>` now has a file with that id, give the filed ticket the next free one, in its file name, its `id`, and the Review.
 6. `git push origin HEAD:<base>`. Rejected: back to step 1, at most 3 times, then park.
@@ -212,17 +212,42 @@ Any skill that pushes a ticket runs these, in the ticket's worktree:
    - `<base>` is red when any workflow's newest run that is not `cancelled` failed: `gh run list --branch <base> --limit 50 --json databaseId,workflowName,headSha,status,conclusion`. Ignore a workflow that was deleted from the repo. A red base branch is fixed first by `/spkstack:implement-todo` (a base fix, `fix-ticket.md`). A cancelled run never starts one.
 8. Remove the worktree: `git worktree remove <path>`.
 
+## Slice checks and the final check
+
+While work is under way, only the slice that was just changed is tested. Everything is tested once, when the whole work is done. This keeps a run from paying for the full suite on every build, fix, and push.
+
+**Slice checks** cover one ticket's changes, `git diff --name-only origin/<base>...HEAD` plus what is not committed yet. The build, the fix, and the Push steps run these and nothing wider:
+
+- The formatter and the linter on the changed files.
+- The type checker or the compiler as the repo runs it, when it cannot be limited to files.
+- The tests the ticket adds or changes, and the tests that cover the changed code: what the runner's own option selects (`vitest related`, `jest --findRelatedTests`), else the changed packages and those that import them, else the test files of the changed modules.
+- The ticket's Evidence items.
+
+The commands are the `Slice` line under `### Checks` in the `## spkstack` section of `CLAUDE.md`, with the changed files or packages filled in. With no such line, narrow the full line's commands the same way. A command that cannot be narrowed and is slow waits for the final check: name it in the Log. A change to what every test depends on (the test setup, a lockfile, a compiler or lint config) still gets only the slice checks it can select, and the Log says the final check has to cover it. The scaffold ticket is the one exception: its slice is every check it adds.
+
+**The full checks** are the `Full` line under `### Checks`, or else what CI runs. An older section with one line, `Run before every push: ...`, gives the full line: it does not ask for a full run on every push.
+
+**The final check** is one run of the full checks for all the work of a run, a single ticket or a whole queue, by the main session of `/spkstack:implement-todo` when nothing is left to build, fix, or push:
+
+1. `git fetch origin`, then a worktree `../<repo>-worktrees/base` detached at `origin/<base>`, with its dependencies installed.
+2. Run the full checks there, through `checks-lock.pl` (see One full check run at a time).
+3. Run each Evidence command of the tickets pushed in this run that the full line does not cover, such as an end-to-end flow. Screenshots are not taken again.
+4. Green: remove the worktree. The result holds for that commit, and for later ones that touch only `work/`.
+5. Red: go by Flaky tests, then a base fix (`fix-ticket.md`), and steps 2 and 3 again on the fixed head, before it is pushed.
+
+A run that pushed nothing outside `work/` has no final check. CI, where the repo has it, still runs on every push.
+
 ## One full check run at a time
 
-Full check runs in one repo take turns, across worktrees and sessions: side by side they slow each other down and fail on time limits. Every full run of the `### Checks` line (or of what CI runs, when there is none) goes through `checks-lock.pl`, in this folder: in the build, the fix, the Push steps, a base fix, and before an attended skill's push. Run it from the worktree:
+Full check runs in one repo take turns, across worktrees and sessions: side by side they slow each other down and fail on time limits. Every run of the full checks goes through `checks-lock.pl`, in this folder: the final check, the base fix after a red one, a scaffold ticket's, and a comparison run of the full line. Run it from the worktree:
 
 ```
-perl <absolute path of this folder>/checks-lock.pl sh -c '<the ### Checks line>'
+perl <absolute path of this folder>/checks-lock.pl sh -c '<the full checks line>'
 ```
 
 Write a single quote inside the line as `'\''`.
 
-A single test file or a lint of changed files does not need it.
+Slice checks do not need it.
 
 - It waits for the lock in the repo's common git directory (`git rev-parse --git-common-dir`), runs the command, and exits with the command's exit code. While it waits, it prints once per holder which worktree holds the lock and since when, and what to do if that run started this call.
 - The wait has no limit and can be as long as every run ahead of it. Run it in the background, or with a time limit that covers the wait and the checks. A run that is waiting is not stuck, unless it waits on the run that started it (below): do not start a second one or go around it.
@@ -234,10 +259,10 @@ A single test file or a lint of changed files does not need it.
 
 ## Flaky tests
 
-A test that fails in a full check run, passes alone, and was not broken by the ticket is flaky. It gets a `bug` ticket the first time it is seen, so later tickets do not pay for it again. The build, the fix, and the main session in the Push steps or a base push take every test that failed in a red full run through this:
+A test that fails in a check run, slice or full, passes alone, and was not broken by the ticket is flaky. It gets a `bug` ticket the first time it is seen, so later tickets do not pay for it again. The build, the fix, and the main session in the Push steps or a base push take every test that failed in a red run through this:
 
 1. Right after the red run, read the load (`uptime`, and the number of cores) and the base commit the run was on: `git merge-base origin/<base> HEAD`.
-2. **Rule the ticket out.** Read all its changes (`git diff <base commit>`, and untracked files). It is a normal red check, even if it passes alone, when they touch the test or what it runs or reads, or when something they add to the full run, a new test included, could reach it: a file, row, port, environment value, or process it leaves behind, or heavy load. So is a test the ticket is about, one CI failed on in a base fix, and any you cannot rule out.
+2. **Rule the ticket out.** Read all its changes (`git diff <base commit>`, and untracked files). It is a normal red check, even if it passes alone, when they touch the test or what it runs or reads, or when something they add to the run, a new test included, could reach it: a file, row, port, environment value, or process it leaves behind, or heavy load. So is a test the ticket is about, one CI failed on in a base fix, and any you cannot rule out.
 3. Run that test alone, or its file when the runner cannot pick one test. This needs no lock. It fails: a normal red check.
 4. It passes, even if only on what the red run left behind: write this line in the ticket's Log before going on, one per test:
 
@@ -246,12 +271,12 @@ A test that fails in a full check run, passes alone, and was not broken by the t
    ```
 
    When the file is the test, leave out ``> `<test name>` ``.
-5. Fix the normal red checks, if any. Then run the full checks once more, through `checks-lock.pl`:
+5. Fix the normal red checks, if any. Then run the same checks once more, full ones through `checks-lock.pl`:
    - Green: go on. The line stays.
-   - The same test fails again, in this run or a later one of the same build, fix, or push: run the full checks on `origin/<base>`, in a detached worktree `../<repo>-worktrees/<id>-base` removed afterwards. It fails there too: end the line with `Fails on origin/<base> too`. The checks stay red: park. It passes there: the ticket may have broken it. Delete the line and treat it as a normal red check. A real flake can lose its line this way: the next ticket that meets it records it again.
+   - The same test fails again, in this run or a later one of the same build, fix, or push: run the same checks on `origin/<base>`, in a detached worktree `../<repo>-worktrees/<id>-base` removed afterwards. It fails there too: end the line with `Fails on origin/<base> too`. The checks stay red: park. It passes there: the ticket may have broken it. Delete the line and treat it as a normal red check. A real flake can lose its line this way: the next ticket that meets it records it again.
    - Another flaky test fails instead: write its line too. The checks stay red: park, with no third run.
 
-A base fix or push has no Log: the line goes in the fix's commit message. A flaky test that fails on `origin/<base>` too does not hold up that push.
+A base fix or push has no Log: the line goes in the fix's commit message. A flaky test that fails on `origin/<base>` too does not hold up that push. In the final check, "the ticket" is all the work this run pushed: compare with the commit `<base>` was at before it. With no commit to hold the line, the main session files the ticket straight from it. When a flaky test is all that is red, after the one repeat, the final check counts as green except for that test, and the report names it.
 
 Never get past a flaky test by raising its time limit, skipping it, deleting it, adding a retry, or running until it is green. Its own ticket fixes it.
 
@@ -371,7 +396,7 @@ A main checkout holds git-ignored files that exist nowhere else, such as a local
 2. In that worktree: `git rebase origin/<base>`, and note its `git rev-parse HEAD` as `<new>`. On a conflict that cannot be resolved with confidence: `git rebase --abort`, remove the worktree, stop, and report the local commit.
 3. In the main checkout, still clean, on `<base>`, and at `<old>`: `git checkout --no-overwrite-ignore -B <base> <new>`. It moves the branch to the rebased commits, or changes nothing.
 4. Remove the worktree, whether step 3 worked or not.
-5. It moved: run the checks if a commit touches anything outside `work/`, then `git push origin <base>`. Rejected: from 1 again, as often as the skill says.
+5. It moved: run the slice checks if a commit touches anything outside `work/`, then `git push origin <base>`. Rejected: from 1 again, as often as the skill says.
 
 **Git refuses**, in either way, when an ignored or untracked file is in the way. Nothing changed. Stop, push nothing, and tell the user which file git named, that it is as it was, and, when there is one, that `<old>` is a local commit not pushed yet. Never move, delete, or copy over that file, drop the flag, or push from the worktree instead. Once the user says it is out of the way, do the same again from `git fetch origin`.
 
@@ -390,7 +415,7 @@ At every point where it would stop and ask, it does this instead:
 | Ticket is not eligible | Nothing. No other ticket is picked | `skipped: <rule that failed>` |
 | Acceptance criteria are ambiguous, or the ticket needs facts only the user can supply | Write the questions in Questions, each with `Recommended:` when it is a decision, set `status: needs-info`, commit `work: W<id> needs-info`. No code | `needs-info W<id>` |
 | A check stays red (after the one repeat a flaky test gets), evidence cannot be captured, or `TODO`s remain | Commit what was built, set `status: parked` with the reason in the Log | `parked W<id>: <reason>` |
-| Built, checks green, evidence captured | Commit, with the Plan and Log filled in | `built W<id>` |
+| Built, slice checks green, evidence captured | Commit, with the Plan and Log filled in | `built W<id>` |
 
 The last line of output is exactly one of:
 

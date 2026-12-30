@@ -1,22 +1,23 @@
 ---
 name: implement-todo
-description: Build the tickets already planned in the repo's work/ folder and push each to main after one approval. Builds each in its own worktree in a subagent, has a fresh agent review it, fixes what fails, pushes it once the push gate passes, then builds the tickets that waited on it. Also picks up parked tickets and fixes a red main branch first. Use when the user wants to implement the todo, build the tickets, work an epic, do the next ticket, clear the backlog, finish parked work, or run the plan end to end, optionally with W<epic> or ticket ids.
+description: Build the tickets already planned in the repo's work/ folder and push each to main after one approval. Builds each in its own worktree in a subagent, has a fresh agent review it, fixes what fails, pushes it once the push gate passes, then builds the tickets that waited on it. Tests only each ticket's slice on the way, and everything once at the end. Also picks up parked tickets and fixes a red main branch first. Use when the user wants to implement the todo, build the tickets, work an epic, do the next ticket, clear the backlog, finish parked work, or run the plan end to end, optionally with W<epic> or ticket ids.
 argument-hint: "[W<epic> | W<id> ...]"
 compatibility: Requires git, subagents, and the spkstack review skill. The GitHub CLI (gh) is used only to read CI results. Run from the main checkout of a git repository with an origin remote.
 ---
 
 # implement-todo
 
-Build, review, fix, and push a queue of planned tickets in one run. Each ticket is built by a subagent in its own worktree following `../../docs/build-ticket.md`, reviewed by a fresh subagent running `/spkstack:review` in unattended mode, fixed by a subagent following `../../docs/fix-ticket.md` when its gate fails, and pushed to the base branch once the push gate passes. Tickets that depend on a pushed ticket join the queue. Parked tickets from earlier runs are picked up, and a red base branch is fixed first. A `needs-info` ticket is grilled in the main session while the run goes on. One approval up front covers the whole run. No branches, GitHub issues, or pull requests.
+Build, review, fix, and push a queue of planned tickets in one run. Each ticket is built by a subagent in its own worktree following `../../docs/build-ticket.md`, reviewed by a fresh subagent running `/spkstack:review` in unattended mode, fixed by a subagent following `../../docs/fix-ticket.md` when its gate fails, and pushed to the base branch once the push gate passes. Tickets that depend on a pushed ticket join the queue. Parked tickets from earlier runs are picked up, and a red base branch is fixed first. A `needs-info` ticket is grilled in the main session while the run goes on. Each ticket is tested on its own slice only, and the full checks run once, when the queue is done. One approval up front covers the whole run. No branches, GitHub issues, or pull requests.
 
-All paths here are relative to this skill's base directory. Read `../../docs/ticket-contract.md` once at the start: it defines eligibility, worktrees, `hold`, adjustments, the push gate, the Push steps, and the result lines. Questions are asked as `../../docs/grilling.md` describes; read it the first time a ticket needs the user. Each subagent gets the model and effort for its kind of work from `../../docs/models.md`: builds and fixes the implementing row, reviews the reviewing row.
+All paths here are relative to this skill's base directory. Read `../../docs/ticket-contract.md` once at the start: it defines eligibility, worktrees, `hold`, adjustments, the push gate, the Push steps, slice checks and the final check, and the result lines. Questions are asked as `../../docs/grilling.md` describes; read it the first time a ticket needs the user. Each subagent gets the model and effort for its kind of work from `../../docs/models.md`: builds and fixes the implementing row, reviews the reviewing row.
 
 Arguments (may be empty): $ARGUMENTS
 
 ## Hard limits
 
 - Do nothing outward-facing (pushes) before the user approves the queue in step 3.
-- Build only the tickets in the approved queue, plus tickets the user says yes to filing mid-run (step 4.7).
+- Build only the tickets in the approved queue, plus tickets the user says yes to adding mid-run (step 4.7). Nothing else starts until the queue is done.
+- Never run the full checks for one ticket's build, fix, or push: only its slice checks. The full checks run in the final check (step 4.6).
 - Push only through the contract's Push steps, when the push gate passes. Never force-push. No branches, issues, or pull requests.
 - Never set `hold: false`, and never set an epic `done` or `dropped`. A ticket is `dropped` only when the user names it (step 4.7).
 - Do not edit tickets or epics, except: the user's answers to questions (step 5), adjustments and `hold` from chat (step 4.7), the Review section, `status`, and Log lines the Push steps write, the ticket a yes to rare findings files (step 4.5), the Log line for a no to them (step 4.4), the ticket for a flaky test and the mark on its Log line (step 4.2, covered by the approval in step 3), dropping what the user names (step 4.7, Drop), lesson lines and their marks (step 6), and the run report (step 6).
@@ -68,13 +69,14 @@ Show the queue:
 Then say what approval covers:
 
 - Each ticket that runs or waits gets a worktree `../<repo>-worktrees/<id>` from `origin/<base>`. A subagent builds it there, commits, and captures its evidence.
-- A fresh agent reviews each build. When the push gate passes (checks green after rebase, review pass, evidence captured, no unticked adjustment, no `hold`), it is pushed to `<base>` and its worktree removed.
+- A fresh agent reviews each build. When the push gate passes (the ticket's slice checks green after rebase, review pass, evidence captured, no unticked adjustment, no `hold`), it is pushed to `<base>` and its worktree removed.
 - A gate that fails gets a fix subagent in the same worktree, then a new review. Rounds go on until the review passes. After fix round 2, when a review leaves only rare findings, you are asked once whether to push and file them as a ticket. A finding in normal use, worse behavior than on `<base>`, or a data loss, security, or privacy finding is always fixed first. `hold` stops the push, not the fixes.
+- Builds, fixes, and pushes test only the ticket's own slice. When every ticket is through, the full checks run once on `<base>`, and what they find is fixed before the run counts as done.
 - A red base branch is fixed in `../<repo>-worktrees/base` before any build, and again if CI goes red after a push.
 - Questions are asked here while the run goes on. Answers are written into the ticket and pushed as a `work:` commit.
 - At most 3 tickets are built and not yet pushed at once. Only the ticket of a flaky test that one of them is stuck on, if you add it, may start past that.
-- A test that fails in a full check run but passes alone, and that the ticket cannot have broken, gets one more full run and a `bug` ticket, filed and pushed as a `work:` commit without asking, unless an open ticket already names it. That ticket is not built in this run unless you ask.
-- While the run goes on, a change typed in chat for a ticket becomes an adjustment, `hold W<id>` / `unhold W<id>` sets its `hold`, and anything new makes the run ask whether to file it as a ticket. Asking why something is being built stops new builds until you say what to keep and what to drop.
+- A test that fails in a check run but passes alone, and that the ticket cannot have broken, gets one more run and a `bug` ticket, filed and pushed as a `work:` commit without asking, unless an open ticket already names it. That ticket is not built in this run unless you ask.
+- While the run goes on, a change typed in chat for a ticket becomes an adjustment, `hold W<id>` / `unhold W<id>` sets its `hold`, and anything new makes the run ask whether to file it as a ticket for after this work. Asking why something is being built stops new builds until you say what to keep and what to drop.
 - With an epic, the run report is appended to its Log and pushed. Lessons noticed on the way are written into ticket Logs and pushed too, and you are asked once at the end what to do with them.
 - The main checkout at `<path>` is kept current: after each push it is fast-forwarded to `origin/<base>`, so the pushed work can be tried right away. A dev server running there will reload. It happens only while that checkout is on `<base>`, with no uncommitted changes and no commits of its own; otherwise it is left alone and you are told why. Nothing is installed: you are told when a manifest or lockfile changed. A plain "yes" includes this. Answer "yes, but leave my checkout alone" to approve the queue without it: nothing there is touched after preflight.
 
@@ -121,8 +123,8 @@ Start the questions of every ticket in Asks (step 5) right away: write them to t
    - `fixed W<id>`: clear its review result. Review runs again on the new head.
    - `nothing to do W<id>` while a trigger still holds: treat it as `not fixed W<id>: <the trigger>`.
    - `not fixed W<id>: <reason>`: report it and mark the ticket stuck: no new fix until its head changes outside `work/` or the user adds an adjustment. Stuck on a flaky test: do not push it, and name that test's ticket as what to build first. If the user adds that one to the run, it goes to the front of Runs. Once it is pushed, the ticket needs a fix again and is no longer stuck.
-   - The base: create or reuse `<root>/base` detached at `origin/<base>`, and start the same subagent for the base. A flaky test is in its commit message, and is filed as in step 4.2. On `fixed base`, push it from that worktree (fetch, rebase, run the checks through `../../docs/checks-lock.pl`, a flaky test as the contract says, `git push origin HEAD:<base>`) and remove the worktree. On `not fixed base`, stop building, offer to file a `bug` ticket, and report it.
-5. **Push.** For each ticket in the open set with `review: pass` on its head, or the user's yes to that review's rare findings, no fix running, and no subagent writing in its worktree: run the contract's Push steps in its worktree from the main session (git and the repo's checks only, full runs through `../../docs/checks-lock.pl`; a step that would need a code change parks it for a fix).
+   - The base: create or reuse `<root>/base` detached at `origin/<base>`, and start the same subagent for the base. A flaky test is in its commit message, and is filed as in step 4.2. On `fixed base`, push it from that worktree (fetch, rebase, run the slice checks of the fix, or after a red final check the full checks through `../../docs/checks-lock.pl`, a flaky test as the contract says, `git push origin HEAD:<base>`) and remove the worktree. On `not fixed base`, stop building, offer to file a `bug` ticket, and report it.
+5. **Push.** For each ticket in the open set with `review: pass` on its head, or the user's yes to that review's rare findings, no fix running, and no subagent writing in its worktree: run the contract's Push steps in its worktree from the main session (git and the ticket's slice checks only; a step that would need a code change parks it for a fix).
    - Pushed: remove it from the open set, report it, and move every ticket in Waits whose dependencies are now all `done` into Runs, in order. If the repo has CI, read each workflow's result for the pushed commit on later turns, as Push step 7 says: when its run was `cancelled`, the result is the newer commit's. Red means a base fix. A cancelled run does not.
    - Pushed on a yes: the rare findings' ticket went out in the same push (Push step 5). Name it in the push's event line and the report. It does not join this run's queue unless the user asks.
    - Parked by a Push step: it needs a fix, unless the only failed line is `hold`, which waits for the user.
@@ -132,12 +134,17 @@ Start the questions of every ticket in Asks (step 5) right away: write them to t
      3. All true: `git merge --ff-only --no-overwrite-ignore origin/<base>`, with every flag: a plain fast-forward silently replaces a git-ignored file the push also adds, and `git status` does not show it. Git then refuses when an untracked or ignored file is in the way: that is a reason too, with the file it names, not something to clear away.
      4. Anything not true, or git refused: change nothing and say why in the event line ("main checkout not updated: uncommitted changes in `src/app.ts`"). Say it again only when the reason changes. The next push checks again.
      5. Either way, look for manifests and lockfiles (`package.json`, `pnpm-lock.yaml`, `go.mod`, `uv.lock`, and the like) in `git diff --name-only <old>...origin/<base>` (three dots: only what came from `<base>`, not the user's own commits). Name each new one in the event line with the install command the repo itself uses (its `CLAUDE.md`, `README.md`, or CI, else the one that goes with the lockfile): to run now when the checkout moved, after the update when it did not. Do not run it.
-6. **End.** The run is over when no subagent is running, no questions are out (the rare findings one and a goal question included), no chat question is waiting, no build can start (Runs is empty, building has stopped, or the limit of 3 holds its next ticket back), and every ticket left in the open set is stuck or on hold.
+6. **Final check, then end.** When everything below holds, and this run pushed something outside `work/` that no final check covers yet, run the contract's final check once, from the main session, in the background. Say so in the status line (`Final check running`).
+   - Green: the run is over. Record the commit it ran on.
+   - Red: start a base fix (step 4.4) with the failed output, and name the pushed tickets that most likely caused it. The full checks run again on the fix before it is pushed: green there is the final check, unless `<base>` moved outside `work/` since. On `not fixed base`, do not run it again on the same commit: the run ends `Not done`.
+   - Tickets stuck or on hold do not hold it back: it covers what was pushed. The user ends the run early: run it all the same, unless they say to skip it. The report then says the pushed work was only tested in slices.
+
+   The run is over when, besides that, no subagent is running, no questions are out (the rare findings one and a goal question included), no chat question is waiting, no build can start (Runs is empty, building has stopped, or the limit of 3 holds its next ticket back), and every ticket left in the open set is stuck or on hold.
 7. **Chat.** Read each message as it arrives, without stopping the loop. Sort it, and ask in one line when it is unclear:
    - An answer to questions that are out: step 5. An answer about rare findings: step 4.4.
    - `hold W<id>` or `unhold W<id>`: for a ticket in the open set, set `hold` in its worktree copy and commit `work: W<id> hold` (or `unhold`). For one not yet built, set it on the base branch in a `work:` commit pushed from a fresh worktree `<root>/tracking`. A ticket already pushed cannot be held: say so.
    - A change for a ticket in the open set: append it to the ticket's Adjustments in its worktree, as `- [ ] <date>: ` and the user's words unchanged, and commit `work: W<id> adjustment`. The ticket now needs a fix. For a ticket already pushed, treat it as new scope.
-   - New scope: ask whether to file it as a ticket, without blocking the loop. On a yes, write it in the contract's ticket format with the next id, push it as a `work:` commit from `<root>/tracking`, and add it to the end of Runs if it is eligible.
+   - New scope: ask whether to file it as a ticket, without blocking the loop. On a yes, write it in the contract's ticket format with the next id, and push it as a `work:` commit from `<root>/tracking`. It waits until this queue is done. Add it to the end of Runs only when the user says to build it in this run.
    - **The user questions the goal**, the amount of work, or its use ("why are we building this", "this takes too long"). A question only about time or progress ("how long will this take?") is not one. A message that also asks for a change gets both.
      1. A goal question is now out: start no new build. Subagents already running go on. If the user says stop, in this message or later, do **Stop** below as well.
      2. Answer right away. Read the epic and the remaining tickets, and `git status --porcelain` and the commits not on `origin/<base>` in each one's worktree. Then give:
@@ -177,6 +184,7 @@ W14 round 3: not fixed: conflict in src/app.ts. Kept at ../app-worktrees/14
 W16 round 2: only rare findings left (1). Push it and file them?
 W16 round 2: pushed def5678. Rare findings filed as W21
 W15 needs-info
+final check green on def5678: 412 tests
 W17, W18 dropped. W17's worktree removed (2 commits, 0a1b2c3). W18's kept at ../app-worktrees/18: uncommitted changes in src/app.ts
 W19 depends on W17: drop it too, or build it without W17?
 ```
@@ -204,6 +212,7 @@ Start with the status line, saying `Done` or `Not done`. Right under it, list wh
 - Still open: each ticket with its worktree path, round count, and what is left (the `not fixed` reason, `hold`, the rare findings question), so a later run can adopt it.
 - Flaky tests: each one met, with the ticket filed or already open for it, and the tickets that met it.
 - Dropped: each ticket, with the head sha of the commits removed with its worktree (git deletes them in time), or the path of a worktree kept for its uncommitted changes and the files that hold them. Tickets still blocked by a drop.
+- Final check: green, with the commit it ran on and the commands, or what failed and what is left. Not run: why.
 - Base branch: green, or what is left.
 - Skipped, needs-info, blocked, not built (and why), unclear.
 - Lessons: each open one as `W<id>, project: <text>` or `W<id>, spkstack: <text>`. One that is only in the worktree of a ticket not pushed is named as such, and not asked about: the run that pushes the ticket does. None: leave this out.

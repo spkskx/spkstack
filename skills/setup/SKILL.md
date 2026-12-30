@@ -24,6 +24,7 @@ Read all three at the start of a run and take each file's `## Rule block` as wri
 - In `CLAUDE.md`, change only the `## spkstack` section. Leave every other line as it is.
 - Do not write tooling config, scripts, or CI for a language with no profile until the user says yes to the proposal in step 4.
 - Do not touch global `~/.claude` files, Claude Code hooks, or git hooks.
+- Test only what this run changed (step 7.1). Never run the repo's full test suite to check a change to the section or to `work/`.
 - Write concisely. No em dashes. No emoji.
 
 ## 1. Preflight
@@ -81,7 +82,8 @@ Written by `/spkstack:setup`. Re-run it to change this section.
 
 ### Checks
 
-Run before every push: <the commands from step 4, for example `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test`>
+- Slice, while building one ticket and before its push: <the slice commands from step 4, for example `pnpm exec oxlint --deny-warnings <changed files> && pnpm typecheck && pnpm exec vitest related --run --passWithNoTests <changed files>`>
+- Full, once, when the whole work is done: <the full commands from step 4, for example `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test`>
 
 ### Models
 
@@ -89,7 +91,7 @@ Run before every push: <the commands from step 4, for example `pnpm lint && pnpm
 
 ### Work
 
-Work is tracked in `work/` as described in the [spkstack ticket contract](https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md). No GitHub issues or pull requests: commit on top of `origin/<base>` and push to `<base>` once the checks pass. Before changing a feature, read `work/verify.md` to run the app and `work/verify/<feature>.md` to reach the feature and capture evidence, and update that file when the way to reach the feature changes.
+Work is tracked in `work/` as described in the [spkstack ticket contract](https://github.com/spkskx/spkstack/blob/main/docs/ticket-contract.md). No GitHub issues or pull requests: commit on top of `origin/<base>` and push to `<base>` once the slice checks pass. Run the full checks once, when the whole work is done. Before changing a feature, read `work/verify.md` to run the app and `work/verify/<feature>.md` to reach the feature and capture evidence, and update that file when the way to reach the feature changes.
 ```
 
 Leave out `### Checks` when step 4 adds no commands and the repo has none. Keep an existing `### Workflow` subsection unchanged: `/spkstack:develop-skill` owns it.
@@ -98,12 +100,12 @@ Placement: replace the old section in place. With no section, append it to the e
 
 ## 4. Tooling
 
-- **A profile exists** for the language: follow it. A profile lists the tools, the config files to write, the manifest scripts to add, the CI workflow, and the commands for `### Checks`. Where it conflicts with tooling the repo already has, it says what to do; if it does not, ask.
+- **A profile exists** for the language: follow it. A profile lists the tools, the config files to write, the manifest scripts to add, the CI workflow, and the slice and full commands for `### Checks`. Where it conflicts with tooling the repo already has, it says what to do; if it does not, ask.
 - **No profile**: propose the language's standard formatter and its strictest widely used linter, with the config files, scripts, and CI step you would add. Ask once. On yes, include them in the plan for step 7. On no, write the `CLAUDE.md` section only.
 - **Empty repo, skeleton chosen**: follow `profiles/typescript-skeleton.md`, then `profiles/typescript.md` on the result.
 - **Empty repo, section only, or monorepo**: no tooling.
 
-When the repo already runs checks, reuse its commands in `### Checks` instead of inventing new ones.
+When the repo already runs checks, reuse its commands in `### Checks` as the full line instead of inventing new ones, and narrow them to changed files or packages for the slice line, as "Slice checks and the final check" in `../../docs/ticket-contract.md` says. Try a slice command on one existing file before writing it down: it must select that file's tests and not the whole suite.
 
 ## 5. Models
 
@@ -137,7 +139,12 @@ Ask once and wait. If the user wants changes, apply them, show the plan again, a
 
 On yes:
 
-1. Write the files. Run every command that `### Checks` lists, through `../../docs/checks-lock.pl` (`../../docs/ticket-contract.md`, One full check run at a time), and the install step first if tooling was added. A red check from the new tooling is expected on an existing codebase: do not fix the codebase in this commit. Note which checks fail. If the screenshot command was not tried in step 6, try it now and write the result in Drive or Limits. Never commit `not tried yet`.
+1. Write the files. Then test only what this run changed:
+   - Only the section, the models, or `work/` changed: run no checks.
+   - Tooling was added or changed: the install step, then each command that is new or whose config changed, once. A command the repo already had and this run did not touch is not run, its test suite included.
+   - An empty repo with the skeleton: every command, since all of it is new.
+
+   A red check from the new tooling is expected on an existing codebase: do not fix the codebase in this commit. Note which checks fail. If the screenshot command was not tried in step 6, try it now and write the result in Drive or Limits. Never commit `not tried yet`.
 2. Commit. `git fetch origin`; if `origin/<base>` moved, rebase as "Moving a main checkout" in `../../docs/ticket-contract.md` says, never in the checkout itself. Then `git push origin <base>`. If the push is rejected twice, stop and report the local commit.
 3. If checks are red on an existing codebase, offer to file one `engineering` ticket per failing check in `work/` (for example "Fix existing lint errors", or "Remove comments outside the keep list"), as a second `work:` commit, on a yes.
 
@@ -145,7 +152,7 @@ On yes:
 
 Tell the user, briefly:
 
-- The pushed commit, and whether every check is green.
+- The pushed commit, which checks were run and whether they are green, and which were not run because this setup did not touch them.
 - What the section holds, which tooling was added or proposed and declined, what `work/verify.md` still has as `TODO`, and the screenshot command that worked, or that none did.
 - Any check that fails, with the command that shows it, and any ticket filed for it.
 - The models table.

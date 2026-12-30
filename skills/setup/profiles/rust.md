@@ -63,12 +63,20 @@ jobs:
 
 ## Checks
 
-The `### Checks` line:
+The full line of `### Checks`:
 
 ```
 cargo fmt --all --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test --all-features
 ```
 
+The slice line, for a workspace:
+
+```
+cargo fmt --all --check && cargo clippy -p <crate> --all-targets --all-features -- -D warnings && cargo test -p <crate> --all-features
+```
+
+Repeat `-p` for each changed crate and each one that depends on it directly. In a single crate, leave out `-p` and limit the tests by module path: `cargo test --all-features <module>`.
+
 ## Run
 
-Run each command in `### Checks`. If `cargo fmt --all --check` fails, run `cargo fmt --all` only if the user says yes: it can touch every file. On an existing codebase red clippy is expected: report it, do not fix the code in the setup commit.
+Run each command this setup added or changed, once. Leave a test suite the repo already had alone. If `cargo fmt --all --check` fails, run `cargo fmt --all` only if the user says yes: it can touch every file. On an existing codebase red clippy is expected: report it, do not fix the code in the setup commit.

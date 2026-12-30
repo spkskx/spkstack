@@ -106,12 +106,20 @@ jobs:
 
 ## Checks
 
-The `### Checks` line:
+The full line of `### Checks`:
 
 ```
 test -z "$(gofmt -l .)" && go vet ./... && golangci-lint run && go test ./...
 ```
 
+The slice line:
+
+```
+test -z "$(gofmt -l <changed files>)" && go vet <packages> && golangci-lint run <packages> && go test <packages>
+```
+
+`<packages>` is the changed packages and the ones that import them directly, as `./path/to/pkg`. Leave out deleted files and packages.
+
 ## Run
 
-Run `golangci-lint config verify`, then each command in `### Checks`. If `gofmt -l .` lists files, run `gofmt -w` on them only if the user says yes: it can touch every file. On an existing codebase red vet or lint is expected: report it, do not fix the code in the setup commit.
+Run `golangci-lint config verify`, then each command this setup added or changed, once. Leave a test suite the repo already had alone. If `gofmt -l .` lists files, run `gofmt -w` on them only if the user says yes: it can touch every file. On an existing codebase red vet or lint is expected: report it, do not fix the code in the setup commit.

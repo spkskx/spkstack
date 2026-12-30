@@ -102,12 +102,20 @@ jobs:
 
 ## Checks
 
-The `### Checks` line:
+The full line of `### Checks`:
 
 ```
 uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest
 ```
 
+The slice line:
+
+```
+uv run ruff check <changed files> && uv run ruff format --check <changed files> && uv run pyright && uv run pytest <test files of the changed modules>
+```
+
+pytest has no option that finds the tests of a changed file: pass the test files the ticket changed and those that import a changed module. Leave out deleted files.
+
 ## Run
 
-Run `uv sync --locked`, then each command in `### Checks`. If `ruff format --check .` lists files, run `uv run ruff format .` only if the user says yes: it can touch every file. Do not run `ruff check --fix` either. On an existing codebase red ruff or Pyright is expected: report it, do not fix the code in the setup commit.
+Run `uv sync --locked`, then each command this setup added or changed, once. Leave a test suite the repo already had alone. If `ruff format --check .` lists files, run `uv run ruff format .` only if the user says yes: it can touch every file. Do not run `ruff check --fix` either. On an existing codebase red ruff or Pyright is expected: report it, do not fix the code in the setup commit.

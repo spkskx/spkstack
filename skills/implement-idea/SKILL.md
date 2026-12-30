@@ -7,7 +7,7 @@ compatibility: Requires git, subagents, and the spkstack plan-implementation, im
 
 # implement-idea
 
-`/spkstack:plan-implementation` followed by `/spkstack:implement-todo` on the epic it wrote, in one session, with one approval at the point where both are known. Nothing is skipped: the grilling, the MVP cut, the evidence per ticket, the review by a fresh agent, and the push gate all run as they do in those skills.
+`/spkstack:plan-implementation` followed by `/spkstack:implement-todo` on the epic it wrote, in one session, with one approval at the point where both are known. Nothing is skipped: the grilling, the MVP cut, the evidence per ticket, the review by a fresh agent, the push gate, and the one final check of everything at the end all run as they do in those skills.
 
 Idea (may be empty): $ARGUMENTS
 
@@ -23,7 +23,7 @@ Read `../plan-implementation/SKILL.md` and follow its steps 1 to 5 with the idea
 
 ## 2. Approve once
 
-At plan-implementation's step 5, show the spec draft and the ticket table as it says, and add under the table what approval covers here: the files are written and pushed to `<base>` in one `work:` commit, then every ticket is built in its own worktree, reviewed by a fresh agent, fixed when the review fails (after fix round 2, when only rare findings are left, the user is asked once whether to push and file them as a ticket), and pushed to `<base>` once its push gate passes, as implement-todo's step 3 lists, a ticket filed without asking for a flaky test included. Include its main checkout line in full, with the two answers: this approval settles it for step 4. Ask once. Apply edits and ask again until the user approves.
+At plan-implementation's step 5, show the spec draft and the ticket table as it says, and add under the table what approval covers here: the files are written and pushed to `<base>` in one `work:` commit, then every ticket is built in its own worktree, reviewed by a fresh agent, fixed when the review fails (after fix round 2, when only rare findings are left, the user is asked once whether to push and file them as a ticket), and pushed to `<base>` once its push gate passes, as implement-todo's step 3 lists, tests limited to each ticket's slice until the final check and a ticket filed without asking for a flaky test included. Include its main checkout line in full, with the two answers: this approval settles it for step 4. Ask once. Apply edits and ask again until the user approves.
 
 ## 3. Write
 

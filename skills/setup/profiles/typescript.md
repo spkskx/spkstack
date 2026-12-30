@@ -236,12 +236,21 @@ Tested with StrykerJS 10.1.1 and vitest 5.1. A full run on the skeleton (17 muta
 
 ## Checks
 
-The `### Checks` line, in the repo's manager, with only the scripts that exist:
+The full line of `### Checks`, in the repo's manager, with only the scripts that exist:
 
 ```
 pnpm lint && pnpm format:check && pnpm typecheck && pnpm test
 ```
 
+The slice line:
+
+```
+pnpm exec oxlint --deny-warnings <changed files> && pnpm exec oxfmt --check <changed files> && pnpm typecheck && pnpm exec vitest related --run --passWithNoTests <changed files>
+```
+
+- jest: `pnpm exec jest --findRelatedTests --passWithNoTests <changed files>`.
+- `<changed files>` leaves out deleted files. `tsc` checks the whole project: it cannot be limited to files and still read `tsconfig.json`.
+
 ## Run
 
-After install and writing files, run `format` once so `format:check` is green on files the setup commit writes. Run it on the rest of the repo only if the user says yes: it can touch every file. Then run each script in `### Checks`. On an existing codebase red lint or typecheck is expected: report it, do not fix the code in the setup commit. Then run `test:mutation` once and put its mutation score in the setup report. It is report-only, so a low score does not hold back the push.
+After install and writing files, run `format` once so `format:check` is green on files the setup commit writes. Run it on the rest of the repo only if the user says yes: it can touch every file. Then run each script this setup added or changed, once. Leave a test suite the repo already had alone. On an existing codebase red lint or typecheck is expected: report it, do not fix the code in the setup commit. Then run `test:mutation` once on one small source file that has a test (`--mutate <file>`), to show it works, and put that file and its score in the setup report. Never on the whole repo. With no such file, say it was not tried. It is report-only, so a low score does not hold back the push.
