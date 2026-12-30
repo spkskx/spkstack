@@ -157,6 +157,24 @@ A ticket can be built unless any of these is true:
 
 `hold: true` does not stop a build, only the push. Read status from `origin/<base>` (`git show origin/<base>:work/<file>`) after `git fetch origin`, not from a local checkout that may be behind. Which eligible ticket goes first is up to the skill that picks.
 
+## Scope of a run
+
+The approved queue is the scope, and it does not grow by itself. A run that keeps offering one more thing never ends, and a yes to a recommended button is not the user asking for a feature. What an agent finds or thinks of during a run is one of these:
+
+| Found on the way | What happens |
+|---|---|
+| **A gap in the ticket**: a criterion or an adjustment it does not meet yet | Fixed in the ticket |
+| **A blocker**: a queued ticket cannot meet its criteria without other work | The build or fix parks with `needs W?: <what is missing>` as the reason. The caller asks whether to add that work to the run. The only addition an agent may ask about |
+| **A bug**: something already on `origin/<base>` that is wrong in normal use, with the steps that show it | Filed as a `bug` ticket without asking, unless an open one covers it. Not built in this run |
+| **An idea**: a feature, an option, a better look, a wider version, a refactor, a bug only in rare use | Filed as a ticket at the end of the run, without asking. Not built in the session that filed it unless the user names it (below), and not asked about or recommended while the run goes on |
+
+- In doubt between a bug and an idea, it is an idea. Something the app never promised to do is not a bug.
+- Only the user's own words make new scope: they ask for it in chat without being offered it. Tickets another session files are not offered to the run either.
+- When the user has to judge something (a look, a sound, a text), ask only whether it is good enough. Do not add a list of improvements to the question. If they say what is wrong, that is an adjustment.
+- An idea's ticket: the ticket format above, `type: feature` (or `engineering`), `priority: p3`, `epic: none`, `status: needs-info`, with the question `Build this? Recommended: <yes or no, and why>` first in Questions, and a Log line `- <date> <skill>: idea, filed in the run of W<id>`. The status keeps it from being built before the user has said yes. At most five per run, the most useful ones, and none that an open or `dropped` ticket already covers.
+- **Not in the same session**: no skill builds, grills, or suggests as next an idea's ticket in the session that filed it. A general yes ("continue", "do the rest", "build everything open") does not include it. Only the user naming that ticket and saying to build it now does, and that also answers its `Build this?`. The session keeps the ids it filed in its notes; when unsure, a ticket whose idea line has today's date counts as filed in this session.
+- A no to `Build this?` sets the ticket `dropped`, with the user's words in its Log, so it is not asked again.
+
 ## Commits and pushes
 
 - The base branch is the repo's default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, usually `origin/main`). There are no feature branches. Never create, push, or delete a remote branch.
@@ -174,7 +192,7 @@ A ticket can be built unless any of these is true:
 A ticket's code reaches `origin/<base>` only when all of these hold for the head of its worktree, after the rebase:
 
 - The ticket's slice checks pass locally (see Slice checks and the final check). A repo with no checks yet passes this line only for its scaffold ticket.
-- `/spkstack:review W<id> --unattended`, run by an agent that did not write the code, ended with `review: pass`, or ended with `0 blocking` after fix round 2 or later and the user said yes to pushing with its rare findings (see Blocking and rare findings). A rebase keeps that result and that yes, unless conflicts outside `work/` were resolved: that needs a new review.
+- `/spkstack:review W<id> --unattended`, run by an agent that did not write the code, ended with `review: pass`, or ended with `0 blocking` after fix round 2 or later and the user said yes to pushing with its rare findings (see Blocking and rare findings), or the user said to push at the round limit (see Round limit). A rebase keeps that result and that yes, unless conflicts outside `work/` were resolved: that needs a new review.
 - Every Evidence item is captured in `work/evidence/<id>/` or named in the Log with its output, or the Log says why it cannot be (see Evidence).
 - No unticked Adjustment.
 - `hold: false`.
@@ -193,8 +211,19 @@ Up to and including the review after fix round 1, the mark changes nothing: ever
 
 - The yes covers the findings of that review, on the head it reviewed. A later commit that touches anything outside `work/`, except the version bump, ends it: the new head needs a new review, and a new yes if rare findings are left.
 - It is written under the table in the ticket's Review: `Rare findings: pushed on the user's yes, <date>.` The other lines of the gate still apply.
-- A no is a line in the ticket's Log, in its worktree: `- <YYYY-MM-DD> implement-todo: rare findings: the user said no to pushing with them, after fix round <n>`. It holds for every later review of the ticket, in a later run too: each one that does not pass needs a fix, and the user is not asked again unless they bring it up. If they then say yes, delete the line.
+- A no is a line in the ticket's Log, in its worktree: `- <YYYY-MM-DD> implement-todo: rare findings: the user said no to pushing with them, after fix round <n>`. It holds for every later review of the ticket, in a later run too: up to the round limit, each one that does not pass needs a fix, and the user is not asked again unless they bring it up. If they then say yes, delete the line.
 - On a yes, the rare findings become one ticket, in the same push (Push step 5): the ticket format above, `type: bug`, `priority: p3`, `status: ready`, `epic: none`, one acceptance criterion per finding with the input that shows it, Evidence with each input before and after the fix, and Hints naming the ticket it came from.
+
+### Round limit
+
+Fix rounds do not go on without the user. When a ticket has had 3 fix rounds and still needs a fix, for a failed review, red checks, or anything but an adjustment the user added since, `/spkstack:implement-todo` starts no fix and asks the user what to do, with each finding's input, what happens, and what `origin/<base>` does. A no to rare findings does not lift this limit. The choices, the best one first as recommended:
+
+- **Push and file**: not offered when a finding is about data loss, security, or privacy. It works as a yes to rare findings does, for all findings of that review: the same conditions end it, and they are filed as one ticket in the same push, `priority: p2` when one is blocking. The line under the Review table is `Open findings: pushed on the user's yes, <date>.`
+- **Take the failing part out**: say exactly what goes, the smallest part that settles the finding, and what the ticket still does without it. The caller narrows or moves the criterion, if there is one, and files what was taken out as a ticket (`type` and `epic` of this one, `priority: p3`, `depends_on` this one). The user's words go in as an adjustment, which here may change the scope. It gets one fix round, then the same question again if it still fails.
+- **Go on**: 2 more rounds, then the same question again. It also ends a `not fixed` that had the ticket stuck.
+- **Drop** the ticket.
+
+The answer is a line in the ticket's Log, so a later run keeps it: `- <YYYY-MM-DD> implement-todo: round limit: the user said <answer>, after fix round <n>`.
 
 ## Push steps
 
@@ -204,7 +233,7 @@ Any skill that pushes a ticket runs these, in the ticket's worktree:
 2. Version rule: set the version one step above `origin/<base>`'s, if it is not already above, in a `W<id>: bump version` commit.
 3. If the rebase brought new commits, or step 2 changed a file: run the slice checks. Red: go by Flaky tests. Still red: park, stop.
 4. Check the push gate. Any line fails: park, stop.
-5. Commit the ticket file (status `done`, Review, Log) and the epic's ticked line: `work: W<id> done`. On a yes to rare findings, the same commit adds their ticket with the next free id, and the Review's `Rare findings:` line ends with `Filed as W<new id>.` Back here after a rejected push: if `origin/<base>` now has a file with that id, give the filed ticket the next free one, in its file name, its `id`, and the Review.
+5. Commit the ticket file (status `done`, Review, Log) and the epic's ticked line: `work: W<id> done`. On a yes to rare findings, or to a push at the round limit, the same commit adds their ticket with the next free id, and the Review's `Rare findings:` or `Open findings:` line ends with `Filed as W<new id>.` Back here after a rejected push: if `origin/<base>` now has a file with that id, give the filed ticket the next free one, in its file name, its `id`, and the Review.
 6. `git push origin HEAD:<base>`. Rejected: back to step 1, at most 3 times, then park.
 7. If the repo has CI: `gh run list --branch <base> --commit <full sha> --json workflowName,status,conclusion`. Each workflow that ran counts on its own.
    - A `cancelled` run is neither red nor green: a newer push usually stopped it. For that workflow, read the runs of the newest commit on `<base>` that contains the pushed one: `git fetch origin`, `gh run list --branch <base> --workflow <name> --limit 20 --json headSha,status,conclusion` (newest first), and take the first run that is not `cancelled` and whose `headSha` passes `git merge-base --is-ancestor <pushed sha> <headSha>`. The very newest commit may have no run of that workflow, when a path filter skipped it.
@@ -331,7 +360,7 @@ screenshot after sign-in
 An adjustment is a change the user asks for on a ticket that is not `done`: a line in its Adjustments section. The user adds it by hand, or a skill adds it for them, quoting their words unchanged.
 
 - The fix (`fix-ticket.md`) treats an unticked adjustment as work. It makes the change when it fits the ticket, and ticks the line with the commit, or with why it was not made.
-- An adjustment that changes the ticket's scope is not made. The fix ticks it with that reason and the result is `not fixed`, so the user decides.
+- An adjustment that changes the ticket's scope is not made, except one the user chose at the round limit. The fix ticks it with that reason and the result is `not fixed`, so the user decides.
 - A change to a `done` ticket is a new ticket.
 
 ## Lessons
@@ -426,7 +455,7 @@ needs-info W<id>
 skipped: <reason on one line>
 ```
 
-The caller then runs `review` on a `built` ticket and the Push steps on a pass (or on the user's yes to rare findings), pushes the commit of a `needs-info` ticket (it touches only `work/`, so no gate), and keeps the worktree of a `parked` one.
+The caller then runs `review` on a `built` ticket and the Push steps on a pass (or on the user's yes to rare findings or at the round limit), pushes the commit of a `needs-info` ticket (it touches only `work/`, so no gate), and keeps the worktree of a `parked` one.
 
 ### review (`W<id> --unattended`)
 
@@ -453,4 +482,4 @@ For the base, the lines read `fixed base`, `nothing to do base`, `not fixed base
 
 - `fixed`: there was work (red checks, a failed review, unticked adjustments, a rebase conflict, a version not above the base) and all of it is committed in the worktree. The caller reviews again and pushes.
 - `nothing to do`: none of that holds. Nothing was committed.
-- `not fixed`: anything is left, even after partial fixes. The reason names what is left, including each review criterion not met and each adjustment not made. A rare finding the user said yes to pushing with is not left work.
+- `not fixed`: anything is left, even after partial fixes. The reason names what is left, including each review criterion not met and each adjustment not made. A finding the user said yes to pushing with is not left work.

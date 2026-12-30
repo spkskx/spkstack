@@ -12,6 +12,7 @@ For example:
 Not done: 5 of 12 on main. W89 building, W93 in review. Nothing needed from you.
 Not done: 6 of 12 on main. W90 in review. Filed W131: flaky test `editChat saves`. Nothing needed from you.
 Not done: 7 of 12 on main. W94 building. Needs you: W90's rare findings (push or fix), W91 is on hold.
+Not done: 7 of 12 on main. W94 building. Needs you: W92 still fails after 3 fix rounds (push, cut, go on, or drop).
 Not done: 7 of 12 on main. W94 building. Needs you: which tickets to drop or keep, no new build starts until then.
 Not done: 11 of 12 on main. Nothing running. Needs you: W92 is stuck on a conflict.
 Not done: 12 of 12 on main. Final check running. Nothing needed from you.
@@ -23,7 +24,7 @@ Done: 12 of 12 on main. Nothing running. Filed W131: flaky test `editChat saves`
 - **The queue** is every ticket the user asked for that was not already `done` or `dropped`, blocked ones included, plus the ones added during the run, minus the ones the user dropped. With none, the count reads `nothing left to build`.
 - **What is running**: each ticket being worked on, with `building`, `in review`, `fix round <n>`, or `pushing`, `<base> is red, fixing`, and `Final check running`. Otherwise `Nothing running`.
 - **A flaky test's ticket** filed in this run: `Filed W<id>: flaky test <name>`, in every message from then on, the report's `Done` line included. It is not in the queue, so the count does not change, and it never makes a run `Not done`.
-- **What the user has to do**: everything a ticket or `<base>` waits on them for, each named in a few words. The queue approval, an open question (a ticket's, the rare findings one, one about new scope, which tickets to drop or keep after they questioned the goal), a `hold`, a stuck ticket, a denied permission that stops a ticket, a step or a check only they can do. It stays in the line until it is settled. `Nothing needed from you` only when there is none. Something no ticket waits on is not one, and never makes a run `Not done`: updating the main checkout or installing in it, why that checkout was not updated, a leftover file to delete, an offer (the question about the run's lessons is one). It goes in the details.
+- **What the user has to do**: everything a ticket or `<base>` waits on them for, each named in a few words. The queue approval, an open question (a ticket's, the rare findings one, the round limit one, one about new scope or a blocker, which tickets to drop or keep after they questioned the goal), a `hold`, a stuck ticket, a denied permission that stops a ticket, a step or a check only they can do. It stays in the line until it is settled. `Nothing needed from you` only when there is none. Something no ticket waits on is not one, and never makes a run `Not done`: updating the main checkout or installing in it, why that checkout was not updated, a leftover file to delete, an offer (the question about the run's lessons is one). It goes in the details.
 
 Every text the user can see counts as a message, a one-sentence note before a tool call included. If a note is not worth the line, do not write it.
 

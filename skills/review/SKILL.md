@@ -22,7 +22,9 @@ This is a ticket review, not a code review. For bugs and security, suggest `/cod
 - Read-only. The one exception: in an attended run, after the user says yes, write the table into the ticket's Review section (step 5).
 - Do not change code. Commit, rebase, and push only as step 5 allows, and check nothing out otherwise.
 - Do not run the repo's full checks. Run only the ticket's own tests, or the command that settles one criterion or finding, and only when the diff and the captured evidence do not settle it.
-- Do not hunt for bugs or style issues. Judge the criteria, the evidence, the scope, and whether the tests can fail.
+- Do not hunt for bugs or style issues. Judge the criteria, the evidence, the scope, and whether the tests can fail. Do not generate inputs in bulk (random or made-up projects, every ordering) to find one that fails: use the inputs the criterion, the evidence, and normal use suggest.
+- After a fix round, check that the last review's findings are settled and that the fix broke nothing the criteria name. Do not widen the search to rarer inputs than the last review used.
+- A missing feature or a better design is not a finding when no criterion asks for it. Leave it out of the table.
 - Do not rewrite or suggest replacement tests. Name the problem; fixing it is the builder's job.
 - Every verdict cites evidence: a file and line, a test, a file under `work/evidence/<id>/`, or a command and its output. No evidence means `unclear`, not `met`.
 - Write concisely. No em dashes. No emoji.

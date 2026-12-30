@@ -55,9 +55,10 @@ The current work is what the user named: a ticket, a list of tickets, an epic, a
 
 - A question gets its answer, and the work goes on.
 - A change to the current work goes to the running skill.
-- Other work, or something found on the way: say in one line that it comes after the current work, and offer to file it as a ticket. Switch only when the user says to do it now. Say what is left unfinished when you do.
+- Other work the user asks for: say in one line that it comes after the current work, and offer to file it as a ticket. Switch only when the user says to do it now. Say what is left unfinished when you do.
+- Something you found or thought of: go by the contract's "Scope of a run", also outside a run. Bugs and ideas may be filed as tickets, outside a run only on the user's yes. An idea is not built in the session that filed it, unless the user names that ticket and says to build it now.
 
-When the work is done, suggest the next tickets once, in the table above, and wait for a pick. If the run's report ends with its question about lessons, do it after that is answered.
+When the work is done, stop. Suggest the next tickets once, leaving out ideas filed in this session, in the table above, and wait for a pick. If the run's report ends with its question about lessons, do it after that is answered.
 
 ## 3. Route each request
 
