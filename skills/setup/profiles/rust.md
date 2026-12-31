@@ -2,7 +2,7 @@
 
 For a repo with `Cargo.toml` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 7 plan; nothing is written before that approval, except the answers to the questions this profile asks.
 
-Tested with Rust 1.99 stable, clippy 0.1.99, and rustfmt 1.10. The optional tools below are written from their docs (cargo-deny 0.22, cargo-nextest 0.9.155, proptest 1.12, Miri on nightly) and not yet run in a real repo: on their first use, correct this file where it is wrong.
+Tested with Rust 1.99 stable, clippy 0.1.99, and rustfmt 1.10. The optional tools below are written from their docs (cargo-deny 0.22, cargo-nextest 0.9.155, proptest 1.12, Miri on nightly) and not yet run in a real repo: on their first use, correct this file where it is wrong. Criterion 0.8 and samply 0.13 were tried on a small crate on a Mac.
 
 ## Tools
 
@@ -41,14 +41,16 @@ Ask once, with every tool whose condition holds as one multiple-choice question.
 | cargo-nextest | the repo has tests | the user says the tests are slow, or their CI step takes over a minute |
 | proptest | the code has logic with a rule that holds for every input: a parser, an encode and decode pair, a data structure, arithmetic on money or time | you can name the function and its rule in the question |
 | Miri | `git grep -nw unsafe -- '*.rs'` finds an `unsafe` block, function, or impl, not only a comment or a `forbid(unsafe_code)` attribute | the `unsafe` code has tests that do not go through FFI or the network |
+| Performance: Criterion and samply | the code has work whose speed users feel: parsing, layout, rendering, export, search, or a rewrite that has to match an older version | you can name the functions to time in the question |
 
 Do not offer Kani, Verus, or another prover.
 
-A chosen tool that is missing on this machine (`cargo deny --version`, `cargo nextest --version`, `cargo +nightly miri --version`): give its install command in the plan instead of running it. If the user does not want it installed, add it to CI only and leave it out of `### Checks`.
+A chosen tool that is missing on this machine (`cargo deny --version`, `cargo nextest --version`, `cargo +nightly miri --version`, `samply --version`): give its install command in the plan instead of running it. If the user does not want it installed, add it to CI only and leave it out of `### Checks`.
 
 - cargo-deny: `cargo install --locked cargo-deny`
 - cargo-nextest: `cargo install --locked cargo-nextest`
 - Miri: `rustup toolchain install nightly --component miri,rust-src`
+- samply: `cargo install --locked samply`
 
 ### cargo-deny
 
@@ -103,6 +105,58 @@ cargo +nightly miri test -p <crate with unsafe> --all-features
 - It cannot call most foreign functions or use the network. A test that needs them gets `#[cfg_attr(miri, ignore)]`, in a ticket, not in the setup commit.
 - It only sees what the tests run: a green run does not prove the code sound. Say so in the plan.
 - The first local run asks before it installs anything, so run `cargo +nightly miri setup` once before it.
+
+### Performance
+
+Two standard tools, each for one question:
+
+| Question | Tool | Command |
+|---|---|---|
+| Did this change make a function slower? | [Criterion](https://github.com/criterion-rs/criterion.rs) | `cargo bench -p <crate> --bench <name>` |
+| Where does the CPU time go? | [samply](https://github.com/mstange/samply) | `cargo build --profile profiling`, then `samply record ./target/profiling/<binary>` |
+
+Setup adds:
+
+- `cargo add --dev criterion`, with `-p <crate>` in a workspace, and in that crate's `Cargo.toml`:
+
+  ```toml
+  [[bench]]
+  name = "<name>"
+  harness = false
+  ```
+
+- `benches/<name>.rs`, with one benchmark for each function the user agreed to. Take the input from the repo's own fixtures, in a realistic size, and pass it through `std::hint::black_box`.
+- In the root `Cargo.toml`, release speed with the symbols samply needs:
+
+  ```toml
+  [profile.profiling]
+  inherits = "release"
+  debug = true
+  ```
+
+- A `### Performance` subsection after `### Checks` in the `## spkstack` section, with the commands above, the two baseline commands below, and the rules for reading them.
+
+To compare a change, run the first command before it and the second after it:
+
+```
+cargo bench -p <crate> --bench <name> -- --save-baseline before
+cargo bench -p <crate> --bench <name> -- --baseline before
+```
+
+- Always name the bench with `--bench`. Without it, cargo also starts the unit test runner, which rejects Criterion's options and fails.
+- Criterion prints `Performance has regressed` but exits 0, so read the `change` line: a slowdown fails nothing by itself.
+- Run both on the same machine with nothing else busy, no agents or builds included. On a busy Mac, unchanged code measured 39% slower. Run the second command twice before believing a change.
+- Keep it out of CI and out of the slice and full lines: shared runners are too noisy for a limit. The clippy command already compiles the benches through `--all-targets`, so they cannot rot. To check that they also run, without measuring: `cargo bench -p <crate> --bench <name> -- --test`.
+- An agent runs the benches only for a ticket whose acceptance criteria name a speed, and puts both results in its Evidence.
+
+Neither tool times the whole app: opening a project, drawing a frame, exporting. That takes a script that knows the app, and a rewrite needs one, because Criterion cannot time the old version. Do not write it in the setup commit. Offer one `engineering` ticket for a script that drives the real app through the same steps every time, repeats each one, and writes the medians and the memory used to a file. The ticket says:
+
+- Time the cold first run apart from the repeats: it can be many times slower.
+- Give each run its own empty home folder, so the user's data is neither read nor changed.
+- For memory use what the system has: `footprint -f bytes -p <pid>` on macOS, `/usr/bin/time -v` on Linux. An app with a web view has more processes than its own. On macOS the WebKit ones are not its children: compare `pgrep -f com.apple.WebKit` before and after the start, with no other app opening a web view.
+- Record the baseline on a quiet machine before setting any limit.
+
+Add [dhat](https://github.com/nnethercote/dhat-rs) only when memory looks wrong.
 
 ## CI
 
