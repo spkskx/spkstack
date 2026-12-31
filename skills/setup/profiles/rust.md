@@ -2,7 +2,7 @@
 
 For a repo with `Cargo.toml` at the root. `/spkstack:setup` follows this in step 4. Every change below goes into the step 7 plan; nothing is written before that approval, except the answers to the questions this profile asks.
 
-Tested with Rust 1.99 stable, clippy 0.1.99, and rustfmt 1.10.
+Tested with Rust 1.99 stable, clippy 0.1.99, and rustfmt 1.10. The optional tools below are written from their docs (cargo-deny 0.22, cargo-nextest 0.9.155, proptest 1.12, Miri on nightly) and not yet run in a real repo: on their first use, correct this file where it is wrong.
 
 ## Tools
 
@@ -31,6 +31,79 @@ No clippy lint catches a test that asserts nothing. The rule block from [`../../
 
 Use rustfmt's defaults. Do not write `rustfmt.toml`. If the repo has one, keep it.
 
+## Optional tools
+
+Ask once, with every tool whose condition holds as one multiple-choice question. Leave out a tool the repo already uses, and keep its config. Name what each one adds.
+
+| Tool | Offer when | Recommend when |
+|---|---|---|
+| cargo-deny | the repo has dependencies outside the workspace | always |
+| cargo-nextest | the repo has tests | the user says the tests are slow, or their CI step takes over a minute |
+| proptest | the code has logic with a rule that holds for every input: a parser, an encode and decode pair, a data structure, arithmetic on money or time | you can name the function and its rule in the question |
+| Miri | `git grep -nw unsafe -- '*.rs'` finds an `unsafe` block, function, or impl, not only a comment or a `forbid(unsafe_code)` attribute | the `unsafe` code has tests that do not go through FFI or the network |
+
+Do not offer Kani, Verus, or another prover.
+
+A chosen tool that is missing on this machine (`cargo deny --version`, `cargo nextest --version`, `cargo +nightly miri --version`): give its install command in the plan instead of running it. If the user does not want it installed, add it to CI only and leave it out of `### Checks`.
+
+- cargo-deny: `cargo install --locked cargo-deny`
+- cargo-nextest: `cargo install --locked cargo-nextest`
+- Miri: `rustup toolchain install nightly --component miri,rust-src`
+
+### cargo-deny
+
+Write `deny.toml` at the root:
+
+```toml
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+```
+
+- The command is `cargo deny check advisories sources`. It fails on a dependency with a known vulnerability, a yanked version, or a source other than crates.io. It fetches the advisory database, so it needs the network.
+- Name the checks. A bare `cargo deny check` also checks licenses, and fails on every license that is not in an allow list. Add `licenses` to the command only if the user wants it and names the licenses to allow, as `[licenses] allow = [...]`.
+- Git dependencies the repo already has: list their URLs under `[sources] allow-git`, and private registries under `allow-registry` next to `https://github.com/rust-lang/crates.io-index`. Show them in the plan.
+- A new advisory can turn this red with no code change. Say so in the plan. An advisory with no fix yet goes under `[advisories] ignore` with a `reason` and an `expiry` date.
+
+### cargo-nextest
+
+Replaces `cargo test --all-features` everywhere with:
+
+```
+cargo nextest run --all-features && cargo test --doc --all-features
+```
+
+- nextest does not run doctests, so the second command stays. Leave it out when no crate has a library target: `cargo test --doc` fails there.
+- nextest runs each test in its own process. Tests that share state inside one process can behave differently: say so in the plan.
+- It fails when it finds no tests. The slice line adds `--no-tests=pass`, because a changed crate or module may have none.
+
+### proptest
+
+`cargo add --dev proptest`, with `-p <crate>` in a workspace. Its tests run with the others, so CI and `### Checks` stay the same.
+
+- Do not write property tests in the setup commit. Offer one `engineering` ticket in the second `work:` commit of step 7, naming the function and the rule its first property test checks.
+- The property must not repeat the implementation: [`../../../docs/tautological-tests.md`](../../../docs/tautological-tests.md) applies.
+- A failure is saved under `proptest-regressions/`. Those files are committed, so do not ignore them.
+
+### Miri
+
+Runs the tests in an interpreter that reports undefined behavior. It needs nightly, only for this command: `cargo +nightly` overrides a pinned toolchain.
+
+```
+cargo +nightly miri test -p <crate with unsafe> --all-features
+```
+
+- Name only the crates with `unsafe`. In a single crate, leave out `-p` and give the module path of the unsafe code. It is much slower than `cargo test`.
+- It cannot call most foreign functions or use the network. A test that needs them gets `#[cfg_attr(miri, ignore)]`, in a ticket, not in the setup commit.
+- It only sees what the tests run: a green run does not prove the code sound. Say so in the plan.
+- The first local run asks before it installs anything, so run `cargo +nightly miri setup` once before it.
+
 ## CI
 
 If a workflow under `.github/workflows/` already runs some of these on a push to the base branch, add only the missing steps to that job and show the diff. Otherwise write `.github/workflows/spkstack-checks.yml`:
@@ -56,10 +129,27 @@ jobs:
       - run: cargo test --all-features
 ```
 
+With optional tools, change the workflow as follows:
+
+- cargo-nextest: put `- uses: taiki-e/install-action@v2` with `tool: cargo-nextest` after the cache step, and replace the test step with one step per command.
+- cargo-deny: put `- uses: taiki-e/install-action@v2` with `tool: cargo-deny`, then `- run: cargo deny check advisories sources`, at the end of the job, so a new advisory does not hide the other results.
+- Both: one install step after the cache step, with `tool: cargo-nextest,cargo-deny`.
+- Miri: a second job, so a broken nightly does not hide the other results:
+
+```yaml
+  miri:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install nightly --component miri,rust-src
+      - run: cargo +nightly miri setup
+      - run: cargo +nightly miri test -p <crate with unsafe> --all-features
+```
+
 - `<base>` is the base branch.
 - If the repo has `rust-toolchain.toml` or `rust-toolchain`, use `dtolnay/rust-toolchain@master` with `toolchain:` set to the pinned channel.
 - `--all-targets` lints tests, examples, and benches too. Drop `--all-features` when features cannot be built together, and say so.
-- Before writing, check the latest major of `actions/checkout` and `Swatinem/rust-cache` with `gh api repos/<owner>/<action>/releases/latest --jq .tag_name` and use it. `dtolnay/rust-toolchain` is referenced by channel, not version.
+- Before writing, check the latest major of `actions/checkout`, `Swatinem/rust-cache`, and `taiki-e/install-action` with `gh api repos/<owner>/<action>/releases/latest --jq .tag_name` and use it. `dtolnay/rust-toolchain` is referenced by channel, not version.
 
 ## Checks
 
@@ -76,6 +166,16 @@ cargo fmt --all --check && cargo clippy -p <crate> --all-targets --all-features 
 ```
 
 Repeat `-p` for each changed crate and each one that depends on it directly. In a single crate, leave out `-p` and limit the tests by module path: `cargo test --all-features <module>`.
+
+With optional tools:
+
+| Tool | Full line | Slice line |
+|---|---|---|
+| cargo-nextest | its two commands replace `cargo test --all-features` | `cargo nextest run -p <crate> --all-features --no-tests=pass && cargo test --doc -p <crate> --all-features` replaces `cargo test`; the doctest part only for crates with a library target |
+| cargo-deny | add `&& cargo deny check advisories sources` | the same, only when the ticket changes a `Cargo.toml`, `Cargo.lock`, or `deny.toml` |
+| Miri | add `&&` and its command | the same, only when the ticket changes a crate with `unsafe` |
+
+Write the "only when" conditions next to the slice line in `### Checks`, so an agent building a ticket sees them.
 
 ## Run
 
